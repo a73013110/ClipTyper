@@ -26,7 +26,8 @@ try {
     }
 
     # -warnaserror: a missing publish profile is only a warning and would silently produce a bare apphost.
-    Invoke-Dotnet publish src/ClipTyper.App/ClipTyper.App.csproj -p:PublishProfile=win-x64 -warnaserror
+    # Quoted: PowerShell would split an unquoted -p:Name=Value into two arguments when passing it on.
+    Invoke-Dotnet publish src/ClipTyper.App/ClipTyper.App.csproj '-p:PublishProfile=win-x64' -warnaserror
 
     $exe = Get-Item (Join-Path $PSScriptRoot 'publish/ClipTyper.exe')
     Write-Host ('完成：{0}（{1:N1} MB）' -f $exe.FullName, ($exe.Length / 1MB)) -ForegroundColor Green
