@@ -239,7 +239,7 @@ internal static class Driver
         {
             File.WriteAllText(file, string.Empty, new UTF8Encoding(true));
             using var process = Process.Start(new ProcessStartInfo(exe, arguments) { UseShellExecute = true });
-            var window = WaitForWindow(name, Path.GetFileName(file), TimeSpan.FromSeconds(startSeconds));
+            var window = WaitForEditor(name, Path.GetFileName(file), options.Get("editor"), options.Get("dismiss")?.Split(';') ?? [], TimeSpan.FromSeconds(startSeconds));
             if (window == 0)
             {
                 failures++;
@@ -289,28 +289,83 @@ internal static class Driver
         return failures == 0 ? 0 : 1;
     }
 
-    private static nint WaitForWindow(string processName, string fileName, TimeSpan timeout)
+    /// <summary>
+    /// Waits until the app shows the file: a window titled with its name, or keyboard focus in a control of class
+    /// <paramref name="editorClass"/>. Buttons named in <paramref name="dismiss"/> (first-run dialogs) are pressed.
+    /// </summary>
+    private static nint WaitForEditor(string processName, string fileName, string? editorClass, string[] dismiss, TimeSpan timeout)
     {
         var deadline = DateTime.UtcNow + timeout;
         var seen = new HashSet<string>(StringComparer.Ordinal);
         while (DateTime.UtcNow < deadline)
         {
-            foreach (var process in Process.GetProcessesByName(processName))
+            var ids = Process.GetProcessesByName(processName).Select(p => p.Id).ToHashSet();
+            try
             {
-                process.Refresh();
-                var title = process.MainWindowTitle;
-                if (title.Length > 0 && seen.Add(title))
+                var focused = System.Windows.Automation.AutomationElement.FocusedElement;
+                if (focused is not null && ids.Contains(focused.Current.ProcessId))
                 {
-                    Console.WriteLine($"   window: {title}");
+                    var info = $"focus: {focused.Current.ControlType.ProgrammaticName} class={focused.Current.ClassName} name={focused.Current.Name}";
+                    if (seen.Add(info))
+                    {
+                        Console.WriteLine($"   {info}");
+                    }
+
+                    if (editorClass is not null && focused.Current.ClassName == editorClass)
+                    {
+                        return Program.Native.GetForegroundWindow();
+                    }
                 }
 
-                if (title.Contains(fileName, StringComparison.OrdinalIgnoreCase))
+                foreach (System.Windows.Automation.AutomationElement top in System.Windows.Automation.AutomationElement.RootElement.FindAll(
+                    System.Windows.Automation.TreeScope.Children, System.Windows.Automation.Condition.TrueCondition))
                 {
-                    return process.MainWindowHandle;
+                    if (!ids.Contains(top.Current.ProcessId))
+                    {
+                        continue;
+                    }
+
+                    var title = top.Current.Name;
+                    if (seen.Add("window: " + title))
+                    {
+                        Console.WriteLine($"   window: {title}");
+                        foreach (System.Windows.Automation.AutomationElement control in top.FindAll(System.Windows.Automation.TreeScope.Descendants,
+                            new System.Windows.Automation.OrCondition(
+                                new System.Windows.Automation.PropertyCondition(System.Windows.Automation.AutomationElement.ControlTypeProperty, System.Windows.Automation.ControlType.Button),
+                                new System.Windows.Automation.PropertyCondition(System.Windows.Automation.AutomationElement.ControlTypeProperty, System.Windows.Automation.ControlType.Hyperlink))))
+                        {
+                            Console.WriteLine($"     button: {control.Current.Name}");
+                        }
+                    }
+
+                    if (editorClass is null && title.Contains(fileName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new nint(top.Current.NativeWindowHandle);
+                    }
+
+                    foreach (var label in dismiss)
+                    {
+                        var button = top.FindFirst(System.Windows.Automation.TreeScope.Descendants,
+                            new System.Windows.Automation.PropertyCondition(System.Windows.Automation.AutomationElement.NameProperty, label));
+                        if (button is not null && button.TryGetCurrentPattern(System.Windows.Automation.InvokePattern.Pattern, out var invoke))
+                        {
+                            Console.WriteLine($"   pressing: {label}");
+                            ((System.Windows.Automation.InvokePattern)invoke).Invoke();
+                            seen.RemoveWhere(x => x.StartsWith("window: ", StringComparison.Ordinal));
+                        }
+                    }
                 }
             }
+            catch (System.Windows.Automation.ElementNotAvailableException)
+            {
+                // A window closed while being inspected.
+            }
+            catch (InvalidOperationException)
+            {
+                // Likewise.
+            }
 
-            Thread.Sleep(500);
+            Thread.Sleep(1000);
         }
 
         return 0;
