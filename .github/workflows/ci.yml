@@ -36,3 +36,28 @@ jobs:
           name: ClipTyper-win-x64
           path: publish/ClipTyper.exe
           if-no-files-found: error
+
+  # Screenshots of the app in the light and dark themes, to review interface changes without running the app.
+  screenshots:
+    needs: build
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: ClipTyper-win-x64
+          path: publish
+
+      - name: Capture
+        run: ./.github/scripts/Capture-Screenshots.ps1 -Exe publish/ClipTyper.exe -SampleText tests/ClipTyper.InputLab/sample.sql -OutDir screenshots
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ClipTyper-screenshots
+          path: screenshots
+          if-no-files-found: warn

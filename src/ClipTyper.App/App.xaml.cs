@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using ClipTyper.App.Theming;
 using ClipTyper.App.ViewModels;
 using ClipTyper.Core.Settings;
 using ClipTyper.Core.Typing;
@@ -11,6 +12,7 @@ public partial class App : Application
 {
     private const string SingleInstanceMutexName = @"Local\ClipTyper.SingleInstance";
     private Mutex? _singleInstance;
+    private ThemeManager? _theme;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -28,11 +30,13 @@ public partial class App : Application
         }
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
+        _theme = new ThemeManager(Resources);
 
         var viewModel = new MainViewModel(
             new TypingCoordinator(new Win32TypingPlatform()),
             new SettingsStore(SettingsStore.DefaultPath));
         MainWindow = new MainWindow(viewModel);
+        _theme.Track(MainWindow);
         MainWindow.Show();
     }
 
