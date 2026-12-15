@@ -8,6 +8,7 @@ internal static unsafe partial class NativeMethods
     private const string User32 = "user32.dll";
     private const string Kernel32 = "kernel32.dll";
     private const string DwmApi = "dwmapi.dll";
+    private const string Shell32 = "shell32.dll";
 
     // Virtual keys
     public const int VK_SHIFT = 0x10;
@@ -26,6 +27,7 @@ internal static unsafe partial class NativeMethods
     public const nint WM_RBUTTONDOWN = 0x0204;
     public const nint WM_MBUTTONDOWN = 0x0207;
     public const nint WM_XBUTTONDOWN = 0x020B;
+    public const int WM_CONTEXTMENU = 0x007B;
 
     // Hooks
     public const int WH_KEYBOARD_LL = 13;
@@ -49,6 +51,23 @@ internal static unsafe partial class NativeMethods
     public const uint DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     public const uint DWMWA_CAPTION_COLOR = 35;
     public const uint DWMWA_COLOR_DEFAULT = 0xFFFFFFFF;
+
+    // Notification area (Shell_NotifyIcon)
+    public const uint NIM_ADD = 0x0;
+    public const uint NIM_MODIFY = 0x1;
+    public const uint NIM_DELETE = 0x2;
+    public const uint NIM_SETVERSION = 0x4;
+    public const uint NIF_MESSAGE = 0x01;
+    public const uint NIF_ICON = 0x02;
+    public const uint NIF_TIP = 0x04;
+    public const uint NIF_SHOWTIP = 0x80;
+    public const uint NOTIFYICON_VERSION_4 = 4;
+    public const int NIN_SELECT = 0x0400;
+    public const int NIN_KEYSELECT = 0x0401;
+
+    // Window messages and activation across processes
+    public const uint MSGFLT_ALLOW = 1;
+    public const uint ASFW_ANY = 0xFFFFFFFF;
 
     // Waitable timers
     public const uint CREATE_WAITABLE_TIMER_HIGH_RESOLUTION = 0x00000002;
@@ -142,6 +161,32 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(Kernel32, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetWaitableTimer(SafeWaitHandle hTimer, in long lpDueTime, int lPeriod, nint pfnCompletionRoutine, nint lpArgToCompletionRoutine, [MarshalAs(UnmanagedType.Bool)] bool fResume);
+
+    [LibraryImport(User32, EntryPoint = "RegisterWindowMessageW", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial uint RegisterWindowMessage(string lpString);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool ChangeWindowMessageFilterEx(nint hwnd, uint message, uint action, nint pChangeFilterStruct);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetForegroundWindow(nint hWnd);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool AllowSetForegroundWindow(uint dwProcessId);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool DestroyIcon(nint hIcon);
+
+    [LibraryImport(Shell32, EntryPoint = "Shell_NotifyIconW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool Shell_NotifyIcon(uint dwMessage, NOTIFYICONDATAW* lpData);
+
+    [LibraryImport(Shell32, EntryPoint = "ExtractIconExW", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial uint ExtractIconEx(string lpszFile, int nIconIndex, nint* phiconLarge, nint* phiconSmall, uint nIcons);
 
     [LibraryImport(DwmApi)]
     public static partial int DwmSetWindowAttribute(nint hwnd, uint dwAttribute, void* pvAttribute, uint cbAttribute);

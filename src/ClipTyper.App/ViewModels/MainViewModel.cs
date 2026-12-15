@@ -16,7 +16,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly SettingsStore _settingsStore;
     private readonly AppSettings _loadedSettings;
     private GlobalHotkey? _globalHotkey;
-    private Hotkey _hotkey;
     private CancellationTokenSource? _operation;
 
     public MainViewModel(TypingCoordinator coordinator, SettingsStore settingsStore)
@@ -54,9 +53,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial int ProgressMaximum { get; set; } = 1;
 
-    /// <summary>Keys of the global hotkey, e.g. Ctrl, Shift, V.</summary>
     [ObservableProperty]
-    public partial IReadOnlyList<string> HotkeyKeys { get; private set; } = [];
+    [NotifyPropertyChangedFor(nameof(HotkeyKeys), nameof(TrayToolTip))]
+    public partial Hotkey Hotkey { get; private set; }
+
+    /// <summary>Keys of the global hotkey, e.g. Ctrl, Shift, V.</summary>
+    public IReadOnlyList<string> HotkeyKeys => Hotkey.GetKeyLabels();
+
+    /// <summary>Shown when pointing at the notification-area icon.</summary>
+    public string TrayToolTip => $"ClipTyper\n按 {Hotkey} 輸入剪貼簿文字";
 
     /// <summary>
     /// <see langword="true"/> while the user records a new hotkey. The current one is released meanwhile, so pressing it
@@ -168,7 +173,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var text = EditorText;
         for (var remaining = CountdownSeconds; remaining > 0; remaining--)
         {
-            Status = $"{remaining} 秒後開始輸入，請切換到目標視窗…（按 {_hotkey} 或「停止」取消）";
+            Status = $"{remaining} 秒後開始輸入，請切換到目標視窗…（按 {Hotkey} 或「停止」取消）";
             await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
         }
 
@@ -188,7 +193,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        SetHotkey(hotkey);
+        Hotkey = hotkey;
         Status = $"快捷鍵已設為 {hotkey}。";
         IsRecordingHotkey = false;
     }
@@ -212,17 +217,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void SetHotkey(Hotkey hotkey)
-    {
-        _hotkey = hotkey;
-        HotkeyKeys = hotkey.GetKeyLabels();
-    }
-
     private void RegisterHotkey()
     {
-        if (_globalHotkey is not null && !_globalHotkey.Register(_hotkey))
+        if (_globalHotkey is not null && !_globalHotkey.Register(Hotkey))
         {
-            Status = $"無法註冊快捷鍵 {_hotkey}，可能已被其他程式使用。請換一組快捷鍵。";
+            Status = $"無法註冊快捷鍵 {Hotkey}，可能已被其他程式使用。請換一組快捷鍵。";
         }
     }
 
@@ -273,7 +272,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void ApplySettings(AppSettings settings)
     {
-        SetHotkey(settings.Hotkey);
+        Hotkey = settings.Hotkey;
         CountdownSeconds = settings.CountdownSeconds;
 
         var typing = settings.Typing;
@@ -300,7 +299,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var stored = _loadedSettings;
         return (stored with
         {
-            Hotkey = _hotkey,
+            Hotkey = Hotkey,
             CountdownSeconds = CountdownSeconds,
             Typing = stored.Typing with
             {
