@@ -1,0 +1,179 @@
+using ClipTyper.Core.Typing;
+
+namespace ClipTyper.Tests;
+
+public class TypingCoordinatorTests
+{
+    private static readonly TypingOptions Fast = new() { Pacing = new PacingOptions { StartDelayMs = 0 } };
+
+    [Fact]
+    public async Task Types_normalised_text_into_the_foreground_window()
+    {
+        var platform = new FakePlatform();
+        var progress = new List<TypingProgress>();
+
+        var result = await new TypingCoordinator(platform).TypeAsync("a\r\nb\r\n", Fast, new SyncProgress(progress), TestContext.Current.CancellationToken);
+
+        Assert.Equal(new TypingResult(TypingOutcome.Completed, 3, 3), result);
+        Assert.Equal("a\nb", string.Concat(platform.Sender.Sent.Select(k => k.Character.ToString())));
+        Assert.False(platform.MonitorActive);
+        Assert.True(platform.Pacer!.Disposed);
+        Assert.Equal(TypingPhase.WaitingForKeyRelease, progress[0].Phase);
+        Assert.Equal(new TypingProgress(TypingPhase.Typing, 3, 3, FakePlatform.Editor.Title), progress[^1]);
+    }
+
+    [Fact]
+    public async Task Rejects_text_over_the_maximum_length()
+    {
+        var platform = new FakePlatform();
+        var options = Fast with { MaxLength = 3 };
+
+        var result = await new TypingCoordinator(platform).TypeAsync("abcd", options, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(TypingOutcome.TooLong, result.Outcome);
+        Assert.Empty(platform.Sender.Sent);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("\r\n \r\n")]
+    public async Task Rejects_empty_text(string text)
+    {
+        var result = await new TypingCoordinator(new FakePlatform()).TypeAsync(text, Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(TypingOutcome.EmptyText, result.Outcome);
+    }
+
+    [Fact]
+    public async Task Gives_up_when_keys_stay_held()
+    {
+        var platform = new FakePlatform { KeysReleased = false };
+
+        var result = await new TypingCoordinator(platform).TypeAsync("abc", Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(TypingOutcome.KeysStillHeld, result.Outcome);
+        Assert.Empty(platform.Sender.Sent);
+    }
+
+    [Fact]
+    public async Task Refuses_to_type_into_its_own_window()
+    {
+        var platform = new FakePlatform { Foreground = new TargetWindow(1, "ClipTyper", IsOwnProcess: true) };
+
+        var result = await new TypingCoordinator(platform).TypeAsync("abc", Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(TypingOutcome.TargetIsSelf, result.Outcome);
+    }
+
+    [Fact]
+    public async Task Fails_without_a_foreground_window()
+    {
+        var platform = new FakePlatform { Foreground = null };
+
+        var result = await new TypingCoordinator(platform).TypeAsync("abc", Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(TypingOutcome.NoTargetWindow, result.Outcome);
+    }
+
+    [Fact]
+    public async Task Reports_characters_the_keyboard_only_mode_cannot_type()
+    {
+        var options = Fast with { Mode = Core.Input.InputMode.KeyboardOnly };
+
+        var result = await new TypingCoordinator(new FakePlatform()).TypeAsync("a中", options, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(TypingOutcome.UnsupportedCharacters, result.Outcome);
+        Assert.Contains("中 (U+4E2D)", result.Detail);
+    }
+
+    [Fact]
+    public async Task User_input_interrupts_typing()
+    {
+        var platform = new FakePlatform();
+        platform.Sender.AfterSend = count =>
+        {
+            if (count == 2)
+            {
+                platform.Interrupt!(TypingOutcome.InterruptedByInput);
+            }
+        };
+
+        var result = await new TypingCoordinator(platform).TypeAsync("abcdef", Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(new TypingResult(TypingOutcome.InterruptedByInput, 2, 6), result);
+        Assert.False(platform.MonitorActive);
+    }
+
+    [Fact]
+    public async Task Focus_change_stops_typing()
+    {
+        var platform = new FakePlatform();
+        platform.Sender.AfterSend = count =>
+        {
+            if (count == 4)
+            {
+                platform.Foreground = new TargetWindow(7, "Other", false);
+            }
+        };
+
+        var result = await new TypingCoordinator(platform).TypeAsync("abcdef", Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(new TypingResult(TypingOutcome.FocusChanged, 4, 6), result);
+    }
+
+    [Fact]
+    public async Task Stop_cancels_the_running_session()
+    {
+        var platform = new FakePlatform();
+        var coordinator = new TypingCoordinator(platform);
+        platform.Sender.AfterSend = count =>
+        {
+            if (count == 1)
+            {
+                coordinator.Stop();
+            }
+        };
+
+        var result = await coordinator.TypeAsync("abc", Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(new TypingResult(TypingOutcome.Cancelled, 1, 3), result);
+        Assert.False(coordinator.IsBusy);
+    }
+
+    [Fact]
+    public async Task Caller_cancellation_before_typing_is_reported_as_cancelled()
+    {
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        var options = Fast with { Pacing = new PacingOptions { StartDelayMs = 1_000 } };
+
+        var result = await new TypingCoordinator(new FakePlatform()).TypeAsync("abc", options, cancellationToken: cancellation.Token);
+
+        Assert.Equal(TypingOutcome.Cancelled, result.Outcome);
+    }
+
+    [Fact]
+    public async Task Only_one_session_runs_at_a_time()
+    {
+        var platform = new FakePlatform();
+        var coordinator = new TypingCoordinator(platform);
+        TypingResult? nested = null;
+        platform.Sender.AfterSend = count =>
+        {
+            if (count == 1)
+            {
+                nested = coordinator.TypeAsync("xyz", Fast).GetAwaiter().GetResult();
+            }
+        };
+
+        var result = await coordinator.TypeAsync("abc", Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsCompleted);
+        Assert.Equal(TypingOutcome.Busy, nested?.Outcome);
+    }
+
+    private sealed class SyncProgress(List<TypingProgress> reports) : IProgress<TypingProgress>
+    {
+        public void Report(TypingProgress value) => reports.Add(value);
+    }
+}

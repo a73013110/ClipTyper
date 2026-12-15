@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>ClipTyper</AssemblyName>
+    <RootNamespace>ClipTyper.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ClipTyper.Core\ClipTyper.Core.csproj" />
+    <ProjectReference Include="..\ClipTyper.Windows\ClipTyper.Windows.csproj" />
+  </ItemGroup>
+</Project>
