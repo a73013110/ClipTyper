@@ -6,6 +6,8 @@
     <AssemblyName>ClipTyper</AssemblyName>
     <RootNamespace>ClipTyper.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Also the window and taskbar icon: a WPF window without an Icon takes the large and small icons from the exe. -->
+    <ApplicationIcon>ClipTyper.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
