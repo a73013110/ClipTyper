@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ClipTyper.Core/ClipTyper.Core.csproj" />
+    <Project Path="src/ClipTyper.Windows/ClipTyper.Windows.csproj" />
+    <Project Path="src/ClipTyper.App/ClipTyper.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ClipTyper.Tests/ClipTyper.Tests.csproj" />
+  </Folder>
+</Solution>

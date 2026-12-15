@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore ClipTyper.slnx
+
+      - name: Build
+        run: dotnet build ClipTyper.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution ClipTyper.slnx -c Release --no-build
+
+      - name: Publish
+        run: dotnet publish src/ClipTyper.App/ClipTyper.App.csproj -p:PublishProfile=win-x64 -o artifacts/ClipTyper
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ClipTyper-win-x64
+          path: artifacts/ClipTyper/ClipTyper.exe
+          if-no-files-found: error

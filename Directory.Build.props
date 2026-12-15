@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Lets the Windows-only projects build (not run) on Linux/macOS, e.g. in containers. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Deterministic>true</Deterministic>
+    <Product>ClipTyper</Product>
+    <Version>0.1.0</Version>
+    <Copyright>Copyright © a73013110</Copyright>
+  </PropertyGroup>
+</Project>

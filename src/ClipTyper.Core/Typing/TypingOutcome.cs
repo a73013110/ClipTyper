@@ -1,0 +1,47 @@
+namespace ClipTyper.Core.Typing;
+
+public enum TypingOutcome
+{
+    Completed,
+
+    /// <summary>Stopped on request (Esc, the hotkey again, the Stop button or the caller's token).</summary>
+    Cancelled,
+
+    /// <summary>Stopped because the user pressed a key or clicked a mouse button while typing.</summary>
+    InterruptedByInput,
+
+    /// <summary>Stopped because another window became the foreground window.</summary>
+    FocusChanged,
+
+    /// <summary>Windows refused the injected input, typically because the target runs elevated.</summary>
+    InputBlocked,
+
+    /// <summary>Keys were still held down when the release timeout expired.</summary>
+    KeysStillHeld,
+
+    // Rejections: nothing was typed.
+    Busy,
+    EmptyText,
+    TooLong,
+    NoTargetWindow,
+    TargetIsSelf,
+    UnsupportedCharacters,
+}
+
+/// <param name="Outcome">How the session ended.</param>
+/// <param name="Typed">Number of characters typed.</param>
+/// <param name="Total">Number of characters that were to be typed.</param>
+/// <param name="Detail">Extra information for the user (offending characters, text length, ...).</param>
+public readonly record struct TypingResult(TypingOutcome Outcome, int Typed = 0, int Total = 0, string? Detail = null)
+{
+    public bool IsCompleted => Outcome == TypingOutcome.Completed;
+}
+
+public enum TypingPhase
+{
+    /// <summary>Waiting for the keys still held (usually the hotkey) to be released.</summary>
+    WaitingForKeyRelease,
+    Typing,
+}
+
+public readonly record struct TypingProgress(TypingPhase Phase, int Typed, int Total, string? TargetTitle);
