@@ -7,6 +7,7 @@ internal static unsafe partial class NativeMethods
 {
     private const string User32 = "user32.dll";
     private const string Kernel32 = "kernel32.dll";
+    private const string DwmApi = "dwmapi.dll";
 
     // Virtual keys
     public const int VK_SHIFT = 0x10;
@@ -43,6 +44,11 @@ internal static unsafe partial class NativeMethods
 
     // Clipboard
     public const uint CF_UNICODETEXT = 13;
+
+    // Window frame (DWM)
+    public const uint DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    public const uint DWMWA_CAPTION_COLOR = 35;
+    public const uint DWMWA_COLOR_DEFAULT = 0xFFFFFFFF;
 
     // Waitable timers
     public const uint CREATE_WAITABLE_TIMER_HIGH_RESOLUTION = 0x00000002;
@@ -136,4 +142,7 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(Kernel32, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetWaitableTimer(SafeWaitHandle hTimer, in long lpDueTime, int lPeriod, nint pfnCompletionRoutine, nint lpArgToCompletionRoutine, [MarshalAs(UnmanagedType.Bool)] bool fResume);
+
+    [LibraryImport(DwmApi)]
+    public static partial int DwmSetWindowAttribute(nint hwnd, uint dwAttribute, void* pvAttribute, uint cbAttribute);
 }

@@ -35,4 +35,12 @@ public class HotkeyTests
         Assert.Equal('V', Hotkey.Default.VirtualKey);
         Assert.False(default(Hotkey).IsValid);
     }
+
+    [Fact]
+    public void Key_labels_list_modifiers_in_a_fixed_order_then_the_key()
+    {
+        Assert.True(Hotkey.TryParse("Shift+Win+Ctrl+F5", out var hotkey));
+        Assert.Equal(["Ctrl", "Shift", "Win", "F5"], hotkey.GetKeyLabels());
+        Assert.Empty(default(Hotkey).GetKeyLabels());
+    }
 }
