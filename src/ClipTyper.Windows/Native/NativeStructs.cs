@@ -91,3 +91,24 @@ internal struct MSG
     public int ptY;
     public uint lPrivate;
 }
+
+/// <summary>The Windows Vista and later layout: 976 bytes on x64, 956 on x86.</summary>
+[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+internal unsafe struct NOTIFYICONDATAW
+{
+    public uint cbSize;
+    public nint hWnd;
+    public uint uID;
+    public uint uFlags;
+    public uint uCallbackMessage;
+    public nint hIcon;
+    public fixed char szTip[128];
+    public uint dwState;
+    public uint dwStateMask;
+    public fixed char szInfo[256];
+    public uint uVersion; // A union with uTimeout, which only balloon notifications use.
+    public fixed char szInfoTitle[64];
+    public uint dwInfoFlags;
+    public Guid guidItem;
+    public nint hBalloonIcon;
+}
