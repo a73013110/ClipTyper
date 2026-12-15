@@ -1,0 +1,31 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- High contrast: every brush comes from the user's contrast theme, read when the dictionary is (re)loaded.
+       Same keys as Light.xaml and Dark.xaml. -->
+  <x:Static x:Key="Brush.Window" Member="SystemColors.WindowBrush" />
+  <x:Static x:Key="Brush.Surface" Member="SystemColors.WindowBrush" />
+  <x:Static x:Key="Brush.Field" Member="SystemColors.WindowBrush" />
+  <x:Static x:Key="Brush.Stroke" Member="SystemColors.GrayTextBrush" />
+  <x:Static x:Key="Brush.StrokeStrong" Member="SystemColors.WindowTextBrush" />
+  <x:Static x:Key="Brush.Control" Member="SystemColors.ControlBrush" />
+  <x:Static x:Key="Brush.ControlHover" Member="SystemColors.ControlBrush" />
+  <x:Static x:Key="Brush.ControlPressed" Member="SystemColors.ControlBrush" />
+  <x:Static x:Key="Brush.Text" Member="SystemColors.WindowTextBrush" />
+  <x:Static x:Key="Brush.TextSecondary" Member="SystemColors.WindowTextBrush" />
+  <x:Static x:Key="Brush.TextTertiary" Member="SystemColors.GrayTextBrush" />
+  <x:Static x:Key="Brush.Accent" Member="SystemColors.HighlightBrush" />
+  <x:Static x:Key="Brush.AccentHover" Member="SystemColors.HighlightBrush" />
+  <x:Static x:Key="Brush.AccentPressed" Member="SystemColors.HighlightBrush" />
+  <x:Static x:Key="Brush.OnAccent" Member="SystemColors.HighlightTextBrush" />
+  <x:Static x:Key="Brush.AccentRing" Member="SystemColors.HighlightBrush" />
+  <x:Static x:Key="Brush.AccentSubtle" Member="SystemColors.WindowBrush" />
+  <x:Static x:Key="Brush.Danger" Member="SystemColors.WindowTextBrush" />
+  <x:Static x:Key="Brush.SegmentTrack" Member="SystemColors.WindowBrush" />
+  <x:Static x:Key="Brush.SegmentThumb" Member="SystemColors.HighlightBrush" />
+  <x:Static x:Key="Brush.SegmentSelectedText" Member="SystemColors.HighlightTextBrush" />
+  <x:Static x:Key="Brush.ThumbStroke" Member="SystemColors.WindowTextBrush" />
+  <x:Static x:Key="Brush.SwitchTrack" Member="SystemColors.WindowBrush" />
+  <x:Static x:Key="Brush.SwitchThumb" Member="SystemColors.WindowTextBrush" />
+  <x:Static x:Key="Brush.ScrollThumb" Member="SystemColors.GrayTextBrush" />
+  <x:Static x:Key="Brush.ScrollThumbHover" Member="SystemColors.WindowTextBrush" />
+</ResourceDictionary>

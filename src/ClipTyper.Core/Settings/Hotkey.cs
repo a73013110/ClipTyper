@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ClipTyper.Core.Input;
@@ -96,24 +95,28 @@ public readonly record struct Hotkey
         return TryCreate(modifiers, virtualKey, out hotkey);
     }
 
-    public override string ToString()
+    /// <summary>The keys to press, modifiers first in a fixed order, e.g. <c>["Ctrl", "Shift", "V"]</c>; empty when invalid.</summary>
+    public IReadOnlyList<string> GetKeyLabels()
     {
         if (!IsValid)
         {
-            return string.Empty;
+            return [];
         }
 
-        var builder = new StringBuilder();
+        var labels = new List<string>(ModifierNames.Length + 1);
         foreach (var (modifier, name) in ModifierNames)
         {
             if ((Modifiers & modifier) != 0)
             {
-                builder.Append(name).Append('+');
+                labels.Add(name);
             }
         }
 
-        return builder.Append(KeyNames[VirtualKey]).ToString();
+        labels.Add(KeyNames[VirtualKey]);
+        return labels;
     }
+
+    public override string ToString() => string.Join('+', GetKeyLabels());
 
     private static Dictionary<ushort, string> BuildKeyNames()
     {

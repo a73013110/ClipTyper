@@ -3,98 +3,197 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:ui="clr-namespace:ClipTyper.App.Controls"
         xmlns:vm="clr-namespace:ClipTyper.App.ViewModels"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="ClipTyper"
-        Width="860" Height="680" MinWidth="600" MinHeight="460"
-        WindowStartupLocation="CenterScreen">
+        Width="920" Height="640" MinWidth="640" MinHeight="460"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Brush.Window}"
+        Foreground="{DynamicResource Brush.Text}"
+        FontFamily="{StaticResource Font.UI}"
+        FontSize="{StaticResource FontSize.Body}"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
   <Window.InputBindings>
     <KeyBinding Key="Escape" Command="{Binding StopCommand}" />
   </Window.InputBindings>
 
-  <DockPanel Margin="12">
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-      <Button Content="從剪貼簿載入" Command="{Binding LoadClipboardCommand}" />
-      <Button Content="倒數後送出" Command="{Binding SendEditorTextCommand}" Margin="8,0,0,0" FontWeight="SemiBold" />
-      <Button Content="停止" Command="{Binding StopCommand}" Margin="8,0,0,0" />
-      <TextBlock VerticalAlignment="Center" Margin="16,0,0,0" Foreground="DimGray">
-        <Run Text="在任何視窗按" />
-        <Run Text="{Binding HotkeyText, Mode=OneWay}" FontWeight="SemiBold" Foreground="Black" />
-        <Run Text="即可輸入剪貼簿內容；輸入中再按一次、按 Esc 或任意鍵即可中斷。" />
-      </TextBlock>
-    </StackPanel>
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
 
-    <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="200" />
-      </Grid.ColumnDefinitions>
-      <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                 ToolTip="{Binding Status}" />
-      <ProgressBar Grid.Column="1" Height="14" Margin="12,0,0,0"
-                   Value="{Binding ProgressValue, Mode=OneWay}" Maximum="{Binding ProgressMaximum, Mode=OneWay}" />
+    <!-- Toolbar: how to use the hotkey on the left, actions on the right. -->
+    <Grid Margin="24,14,20,14">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <ItemsControl Style="{StaticResource KeyCaps}" ItemsSource="{Binding HotkeyKeys}" />
+        <TextBlock Style="{StaticResource Text.Secondary}" Margin="6,0,0,0" VerticalAlignment="Center"
+                   Text="在任何視窗按下，即可輸入剪貼簿文字" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button AutomationProperties.AutomationId="LoadClipboardButton" Content="從剪貼簿載入"
+                ui:Ui.Icon="{StaticResource Icon.Paste}" Command="{Binding LoadClipboardCommand}"
+                Visibility="{Binding IsChecked, ElementName=SettingsToggle, Converter={StaticResource VisibleWhenFalse}}" />
+        <ToggleButton x:Name="SettingsToggle" AutomationProperties.AutomationId="SettingsToggle"
+                      AutomationProperties.Name="設定" ToolTip="設定" Margin="8,0,0,0"
+                      Style="{StaticResource Button.Quiet}" ui:Ui.Icon="{StaticResource Icon.Settings}" />
+      </StackPanel>
     </Grid>
 
-    <Expander DockPanel.Dock="Bottom" Header="設定" Margin="0,8,0,0">
-      <Grid Margin="8,4,0,0">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <!-- Editor page -->
+    <Border Grid.Row="1" Margin="24,0" Style="{StaticResource Page}"
+            Visibility="{Binding IsChecked, ElementName=SettingsToggle, Converter={StaticResource VisibleWhenFalse}}">
+      <Border Style="{StaticResource Card}">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <TextBox AutomationProperties.AutomationId="Editor" AutomationProperties.Name="要輸入的文字"
+                   Style="{StaticResource TextBox.Editor}"
+                   ui:Ui.Placeholder="在這裡貼上或輸入文字。按「倒數後送出」，再於倒數期間點選目標視窗。"
+                   Text="{Binding EditorText, UpdateSourceTrigger=PropertyChanged}" />
+          <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Brush.Stroke}" Padding="18,7">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding EditorSummary}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding EditorSummary}" />
+          </Border>
+        </Grid>
+      </Border>
+    </Border>
 
-        <TextBlock Style="{StaticResource SettingLabel}" Text="全域快捷鍵" />
-        <TextBox Grid.Column="1" x:Name="HotkeyBox" Width="160" HorizontalAlignment="Left" Margin="0,4,24,4"
-                 IsReadOnly="True" IsReadOnlyCaretVisible="False" Text="{Binding HotkeyText, Mode=OneWay}"
-                 ToolTip="點一下後直接按下想要的組合鍵"
-                 PreviewKeyDown="OnHotkeyBoxPreviewKeyDown" GotKeyboardFocus="OnHotkeyBoxGotFocus" LostKeyboardFocus="OnHotkeyBoxLostFocus" />
-        <TextBlock Grid.Column="2" Style="{StaticResource SettingLabel}" Text="倒數秒數" />
-        <TextBox Grid.Column="3" Style="{StaticResource NumberBox}" Text="{Binding CountdownSeconds}" />
+    <!-- Settings page -->
+    <Border Grid.Row="1" Style="{StaticResource Page}"
+            Visibility="{Binding IsChecked, ElementName=SettingsToggle, Converter={StaticResource VisibleWhenTrue}}">
+      <ScrollViewer AutomationProperties.AutomationId="SettingsScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel MaxWidth="680" Margin="24,4,24,24">
+          <TextBlock Style="{StaticResource Text.Title}" Margin="2,0,0,20" Text="設定" />
 
-        <TextBlock Grid.Row="1" Style="{StaticResource SettingLabel}" Text="輸入方式" />
-        <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,4,24,4" MinWidth="160"
-                  ItemsSource="{Binding InputModes}" DisplayMemberPath="Value" SelectedValuePath="Key"
-                  SelectedValue="{Binding InputMode}" />
-        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource SettingLabel}" Text="最大字數" />
-        <TextBox Grid.Row="1" Grid.Column="3" Style="{StaticResource NumberBox}" Text="{Binding MaxLength}" />
+          <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="快捷鍵">
+            <ui:SettingRow Header="全域快捷鍵" Description="點一下後按下新的組合鍵。需搭配 Ctrl、Alt 或 Win，F1–F24 可單獨使用；按 Esc 取消。">
+              <ui:ShortcutRecorder AutomationProperties.Name="全域快捷鍵" Keys="{Binding HotkeyKeys}"
+                                   Command="{Binding RecordHotkeyCommand}" IsRecording="{Binding IsRecordingHotkey}" />
+            </ui:SettingRow>
+            <ui:SettingRow Header="倒數秒數" Description="按「倒數後送出」後，留給你切換到目標視窗的時間。">
+              <TextBox Style="{StaticResource TextBox.Number}" ui:Ui.Suffix="秒" AutomationProperties.Name="倒數秒數"
+                       Text="{Binding CountdownSeconds}" />
+            </ui:SettingRow>
+          </HeaderedItemsControl>
 
-        <TextBlock Grid.Row="2" Style="{StaticResource SettingLabel}" Text="每字間隔（毫秒）" />
-        <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource NumberBox}" Text="{Binding CharDelayMs}" />
-        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource SettingLabel}" Text="Enter 後間隔（毫秒）" />
-        <TextBox Grid.Row="2" Grid.Column="3" Style="{StaticResource NumberBox}" Text="{Binding NewlineDelayMs}" />
+          <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="輸入">
+            <ui:SettingRow Header="輸入方式" Description="{Binding SelectedItem.Description, ElementName=InputModeList}">
+              <ListBox x:Name="InputModeList" Style="{StaticResource Segmented}" AutomationProperties.Name="輸入方式"
+                       ItemsSource="{Binding InputModes}" DisplayMemberPath="Title" SelectedValuePath="Mode"
+                       SelectedValue="{Binding InputMode}" />
+            </ui:SettingRow>
+            <ui:SettingRow Header="最大字數" Description="超過就拒絕輸入，避免誤把超大的剪貼簿內容打出去。">
+              <TextBox Style="{StaticResource TextBox.Number}" ui:Ui.Suffix="字" AutomationProperties.Name="最大字數"
+                       Text="{Binding MaxLength}" />
+            </ui:SettingRow>
+          </HeaderedItemsControl>
 
-        <TextBlock Grid.Row="3" Style="{StaticResource SettingLabel}" Text="每批字數（0 = 不分批）" />
-        <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource NumberBox}" Text="{Binding ChunkSize}" />
-        <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource SettingLabel}" Text="每批後暫停（毫秒）" />
-        <TextBox Grid.Row="3" Grid.Column="3" Style="{StaticResource NumberBox}" Text="{Binding ChunkPauseMs}" />
+          <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="節奏">
+            <ui:SettingRow Header="每字間隔" Description="遠端桌面掉字時調高。">
+              <TextBox Style="{StaticResource TextBox.Number}" ui:Ui.Suffix="ms" AutomationProperties.Name="每字間隔"
+                       Text="{Binding CharDelayMs}" />
+            </ui:SettingRow>
+            <ui:SettingRow Header="Enter 後間隔" Description="讓會自動縮排的編輯器先處理完新的一行。">
+              <TextBox Style="{StaticResource TextBox.Number}" ui:Ui.Suffix="ms" AutomationProperties.Name="Enter 後間隔"
+                       Text="{Binding NewlineDelayMs}" />
+            </ui:SettingRow>
+            <ui:SettingRow Header="每批字數" Description="每打這麼多字就多停一下，讓遠端跟上；0 表示不分批。">
+              <TextBox Style="{StaticResource TextBox.Number}" ui:Ui.Suffix="字" AutomationProperties.Name="每批字數"
+                       Text="{Binding ChunkSize}" />
+            </ui:SettingRow>
+            <ui:SettingRow Header="每批後暫停">
+              <TextBox Style="{StaticResource TextBox.Number}" ui:Ui.Suffix="ms" AutomationProperties.Name="每批後暫停"
+                       Text="{Binding ChunkPauseMs}" />
+            </ui:SettingRow>
+          </HeaderedItemsControl>
 
-        <StackPanel Grid.Row="4" Grid.ColumnSpan="4" Orientation="Horizontal">
-          <CheckBox Content="Tab 轉成空白，寬度" IsChecked="{Binding ConvertTabsToSpaces}" Margin="0,4,4,4" />
-          <TextBox Style="{StaticResource NumberBox}" Width="40" Text="{Binding TabWidth}" IsEnabled="{Binding ConvertTabsToSpaces}" />
-          <CheckBox Content="移除每行開頭縮排（目標編輯器會自動縮排時使用）" IsChecked="{Binding StripLeadingIndentation}" />
+          <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="文字整理">
+            <ui:SettingRow Header="Tab 轉成空白" Description="目標編輯器把 Tab 當成自動完成時使用。">
+              <CheckBox AutomationProperties.Name="Tab 轉成空白" IsChecked="{Binding ConvertTabsToSpaces}" />
+            </ui:SettingRow>
+            <ui:SettingRow Header="Tab 寬度" IsEnabled="{Binding ConvertTabsToSpaces}">
+              <TextBox Style="{StaticResource TextBox.Number}" ui:Ui.Suffix="格" AutomationProperties.Name="Tab 寬度"
+                       Text="{Binding TabWidth}" />
+            </ui:SettingRow>
+            <ui:SettingRow Header="移除每行開頭縮排" Description="目標編輯器（例如 SSMS）會自動縮排時使用，避免縮排越來越深。">
+              <CheckBox AutomationProperties.Name="移除每行開頭縮排" IsChecked="{Binding StripLeadingIndentation}" />
+            </ui:SettingRow>
+            <ui:SettingRow Header="移除行尾空白">
+              <CheckBox AutomationProperties.Name="移除行尾空白" IsChecked="{Binding TrimTrailingWhitespace}" />
+            </ui:SettingRow>
+            <ui:SettingRow Header="移除結尾空行" Description="避免最後一個 Enter 在命令列直接執行。">
+              <CheckBox AutomationProperties.Name="移除結尾空行" IsChecked="{Binding TrimTrailingNewlines}" />
+            </ui:SettingRow>
+            <ui:SettingRow Header="不換行空白改成一般空白" Description="網頁或 Word 複製來的文字常含有不換行空白。">
+              <CheckBox AutomationProperties.Name="不換行空白改成一般空白" IsChecked="{Binding ReplaceNonBreakingSpaces}" />
+            </ui:SettingRow>
+          </HeaderedItemsControl>
+
+          <TextBlock Style="{StaticResource Text.Caption}" Margin="2,-12,0,0" Text="設定會在關閉 ClipTyper 時儲存。" />
         </StackPanel>
+      </ScrollViewer>
+    </Border>
 
-        <StackPanel Grid.Row="5" Grid.ColumnSpan="4" Orientation="Horizontal">
-          <CheckBox Content="移除行尾空白" IsChecked="{Binding TrimTrailingWhitespace}" />
-          <CheckBox Content="移除結尾空行（避免最後的 Enter 直接執行）" IsChecked="{Binding TrimTrailingNewlines}" />
-          <CheckBox Content="不換行空白改成一般空白" IsChecked="{Binding ReplaceNonBreakingSpaces}" />
-        </StackPanel>
-      </Grid>
-    </Expander>
+    <!-- Progress of the current countdown or typing. -->
+    <ProgressBar Grid.Row="2" Margin="24,14,24,0" Style="{StaticResource Progress.Thin}"
+                 Value="{Binding ProgressValue, Mode=OneWay}" Maximum="{Binding ProgressMaximum, Mode=OneWay}"
+                 Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
 
-    <TextBox Text="{Binding EditorText, UpdateSourceTrigger=PropertyChanged}"
-             AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
-             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-             FontFamily="Cascadia Mono, Consolas" FontSize="14" Padding="4" />
-  </DockPanel>
+    <!-- Status and the main action. -->
+    <Grid Grid.Row="3" Margin="24,12,24,18" MinHeight="{StaticResource Size.Control}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Ellipse Width="7" Height="7" Margin="0,1,9,0" VerticalAlignment="Center">
+        <Ellipse.Style>
+          <Style TargetType="Ellipse">
+            <Setter Property="Fill" Value="{DynamicResource Brush.TextTertiary}" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                <Setter Property="Fill" Value="{DynamicResource Brush.Accent}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Ellipse.Style>
+      </Ellipse>
+      <TextBlock Grid.Column="1" Margin="0,0,16,0" VerticalAlignment="Center" AutomationProperties.AutomationId="Status"
+                 Style="{StaticResource Text.Secondary}" Text="{Binding Status}" ToolTip="{Binding Status}" />
+      <Button Grid.Column="2" Style="{StaticResource Button.Destructive}" Content="停止" ui:Ui.Icon="{StaticResource Icon.Stop}"
+              Command="{Binding StopCommand}"
+              Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
+      <Button Grid.Column="2" AutomationProperties.AutomationId="SendButton" Content="倒數後送出"
+              ui:Ui.Icon="{StaticResource Icon.Send}" Command="{Binding SendEditorTextCommand}">
+        <Button.Style>
+          <Style TargetType="Button" BasedOn="{StaticResource Button.Primary}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+              <DataTrigger Binding="{Binding IsChecked, ElementName=SettingsToggle}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Button.Style>
+      </Button>
+    </Grid>
+  </Grid>
 </Window>
