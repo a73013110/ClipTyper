@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- End-to-end input lab: a target window that records what it receives, and a driver that types into it
+       (locally or through a Remote Desktop client) with each injection strategy. Windows only. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ClipTyper.Core\ClipTyper.Core.csproj" />
+    <ProjectReference Include="..\..\src\ClipTyper.Windows\ClipTyper.Windows.csproj" />
+  </ItemGroup>
+</Project>

@@ -24,7 +24,7 @@ public sealed class SettingsStoreTests : IDisposable
             CountdownSeconds = 5,
             Typing = new TypingOptions
             {
-                Mode = InputMode.KeyboardOnly,
+                Mode = InputMode.Keyboard,
                 Pacing = new PacingOptions { CharDelayMs = 25, ChunkSize = 0 },
             },
         };
@@ -34,7 +34,7 @@ public sealed class SettingsStoreTests : IDisposable
 
         Assert.Equal(settings.Sanitized(), loaded);
         Assert.Contains("\"Ctrl+Alt+F8\"", File.ReadAllText(SettingsPath));
-        Assert.Contains("\"KeyboardOnly\"", File.ReadAllText(SettingsPath));
+        Assert.Contains("\"Keyboard\"", File.ReadAllText(SettingsPath));
     }
 
     [Theory]
@@ -61,6 +61,26 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(new PacingOptions().NewlineDelayMs, loaded.Typing.Pacing.NewlineDelayMs);
         Assert.Equal(Hotkey.Default, loaded.Hotkey);
     }
+
+    [Theory]
+    [InlineData("Auto", InputMode.Unicode)]
+    [InlineData("UnicodeOnly", InputMode.Unicode)]
+    [InlineData("KeyboardOnly", InputMode.Keyboard)]
+    [InlineData("keyboard", InputMode.Keyboard)]
+    [InlineData("Unknown", InputMode.Unicode)]
+    public void Input_modes_saved_by_earlier_versions_are_read_without_losing_other_settings(string saved, InputMode expected)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, $$"""{ "countdownSeconds": 7, "typing": { "mode": "{{saved}}" } }""");
+
+        var loaded = new SettingsStore(SettingsPath).Load();
+
+        Assert.Equal(expected, loaded.Typing.Mode);
+        Assert.Equal(7, loaded.CountdownSeconds);
+    }
+
+    [Fact]
+    public void Unicode_is_the_default_input_mode() => Assert.Equal(InputMode.Unicode, new AppSettings().Sanitized().Typing.Mode);
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 }
