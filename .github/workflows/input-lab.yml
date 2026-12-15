@@ -13,6 +13,12 @@ permissions:
 
 jobs:
   lab:
+    name: lab (${{ matrix.input-method }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # en-US: the US keyboard. bopomofo: Microsoft Bopomofo in English mode, the usual setup in Taiwan.
+        input-method: [en-US, bopomofo]
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -47,6 +53,20 @@ jobs:
             return $true
           }
           '@ | Set-Content C:\lab\helpers.ps1
+
+      - name: Use Microsoft Bopomofo in English mode
+        if: matrix.input-method == 'bopomofo'
+        run: |
+          $languages = New-WinUserLanguageList en-US
+          $languages.Add('zh-Hant-TW')
+          $languages[1].InputMethodTips.Clear()
+          $languages[1].InputMethodTips.Add('0404:{B115690A-EA02-48D5-A231-E3578D2FDF80}{B2F9C502-1742-11D4-9790-0080C882687E}')
+          Set-WinUserLanguageList $languages -Force
+          Set-WinDefaultInputMethodOverride -InputTip '0404:{B115690A-EA02-48D5-A231-E3578D2FDF80}{B2F9C502-1742-11D4-9790-0080C882687E}'
+          New-Item 'HKCU:\Software\Microsoft\IME\15.0\IMETC' -Force | Out-Null
+          Set-ItemProperty 'HKCU:\Software\Microsoft\IME\15.0\IMETC' -Name 'Default Input Mode' -Value 1 -Type DWord
+          Get-WinUserLanguageList | Format-List LanguageTag, InputMethodTips
+          Get-WinDefaultInputMethodOverride
 
       - name: Local text box
         continue-on-error: true
@@ -89,7 +109,7 @@ jobs:
           exit $code
 
       - name: Remote Desktop loopback
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && matrix.input-method == 'en-US'
         continue-on-error: true
         run: |
           . C:\lab\helpers.ps1
@@ -141,7 +161,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: input-lab
+          name: input-lab-${{ matrix.input-method }}
           path: |
             C:\lab\local
             C:\lab\remote

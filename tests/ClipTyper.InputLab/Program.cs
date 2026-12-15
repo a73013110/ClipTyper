@@ -50,6 +50,9 @@ internal static partial class Program
         Native.SetForegroundWindow(window);
     }
 
+    internal static string LayoutOf(nint window) =>
+        ClipTyper.Windows.Native.NativeMethods.GetKeyboardLayout(ClipTyper.Windows.Native.NativeMethods.GetWindowThreadProcessId(window, out _)).ToString("x8");
+
     internal static partial class Native
     {
         [LibraryImport("user32.dll")]
@@ -201,7 +204,7 @@ internal static class Driver
             var foreground = Program.Native.GetForegroundWindow();
             var layout = new Win32TypingPlatform().GetKeyboardLayout(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false));
             var keystrokes = strategy.Plan(text, layout);
-            Console.WriteLine($"== {id}: ack={ack}, foreground={foreground:x} (wanted {focusWindow:x}), {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
+            Console.WriteLine($"== {id}: ack={ack}, foreground={foreground:x} (wanted {focusWindow:x}), layout={Program.LayoutOf(foreground)}, {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
 
             foreach (var keystroke in keystrokes)
             {
@@ -260,7 +263,7 @@ internal static class Driver
             var foreground = Program.Native.GetForegroundWindow();
             var layout = new Win32TypingPlatform().GetKeyboardLayout(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false));
             var keystrokes = strategy.Plan(text, layout);
-            Console.WriteLine($"== {name}/{strategy.Name}: foreground={foreground:x} (wanted {window:x}), {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
+            Console.WriteLine($"== {name}/{strategy.Name}: foreground={foreground:x} (wanted {window:x}), layout={Program.LayoutOf(foreground)}, {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
             foreach (var keystroke in keystrokes)
             {
                 if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
