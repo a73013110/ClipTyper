@@ -343,15 +343,19 @@ internal static class Driver
                         return new nint(top.Current.NativeWindowHandle);
                     }
 
-                    foreach (var label in dismiss)
+                    foreach (System.Windows.Automation.AutomationElement button in top.FindAll(System.Windows.Automation.TreeScope.Descendants,
+                        new System.Windows.Automation.OrCondition(
+                            new System.Windows.Automation.PropertyCondition(System.Windows.Automation.AutomationElement.ControlTypeProperty, System.Windows.Automation.ControlType.Button),
+                            new System.Windows.Automation.PropertyCondition(System.Windows.Automation.AutomationElement.ControlTypeProperty, System.Windows.Automation.ControlType.Hyperlink))))
                     {
-                        var button = top.FindFirst(System.Windows.Automation.TreeScope.Descendants,
-                            new System.Windows.Automation.PropertyCondition(System.Windows.Automation.AutomationElement.NameProperty, label));
-                        if (button is not null && button.TryGetCurrentPattern(System.Windows.Automation.InvokePattern.Pattern, out var invoke))
+                        var label = button.Current.Name;
+                        if (dismiss.Any(d => d.Length > 0 && label.StartsWith(d, StringComparison.OrdinalIgnoreCase))
+                            && button.TryGetCurrentPattern(System.Windows.Automation.InvokePattern.Pattern, out var invoke))
                         {
                             Console.WriteLine($"   pressing: {label}");
                             ((System.Windows.Automation.InvokePattern)invoke).Invoke();
                             seen.RemoveWhere(x => x.StartsWith("window: ", StringComparison.Ordinal));
+                            break;
                         }
                     }
                 }
