@@ -78,7 +78,7 @@ public class TypingCoordinatorTests
     [Fact]
     public async Task Reports_characters_the_keyboard_only_mode_cannot_type()
     {
-        var options = Fast with { Mode = Core.Input.InputMode.KeyboardOnly };
+        var options = Fast with { Mode = Core.Input.InputMode.Keyboard };
 
         var result = await new TypingCoordinator(new FakePlatform()).TypeAsync("a中", options, cancellationToken: TestContext.Current.CancellationToken);
 
