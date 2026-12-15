@@ -73,18 +73,29 @@ jobs:
           Start-Service TermService
           New-Item C:\lab\remote -ItemType Directory -Force | Out-Null
           icacls C:\lab /grant 'Everyone:(OI)(CI)F' /T | Out-Null
-          $startup = 'C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp'
-          Set-Content "$startup\inputlab.cmd" '@start "" C:\lab\bin\ClipTyper.InputLab.exe target --dir C:\lab\remote'
           cmdkey /generic:TERMSRV/127.0.0.2 /user:labrdp /pass:$pw | Out-Null
           New-Item 'HKCU:\Software\Microsoft\Terminal Server Client' -Force | Out-Null
           Set-ItemProperty 'HKCU:\Software\Microsoft\Terminal Server Client' -Name AuthenticationLevelOverride -Value 0 -Type DWord
-          @(
-            'full address:s:127.0.0.2', 'username:s:labrdp', 'screen mode id:i:1',
-            'desktopwidth:i:1280', 'desktopheight:i:800', 'authentication level:i:0',
-            'prompt for credentials:i:0', 'redirectclipboard:i:0', 'keyboardhook:i:2'
-          ) | Set-Content C:\lab\lab.rdp
-          Start-Process mstsc.exe -ArgumentList 'C:\lab\lab.rdp'
-          if (-not (Wait-File C:\lab\remote\ready.txt 300)) { Save-Screen rdp-not-ready; throw 'remote target did not start' }
+          Start-Process mstsc.exe -ArgumentList '/v:127.0.0.2', '/w:1280', '/h:800'
+          $deadline = (Get-Date).AddSeconds(240)
+          $active = $false
+          while ((Get-Date) -lt $deadline -and -not $active) {
+            Start-Sleep 10
+            $sessions = (query session 2>&1) -join "`n"
+            Write-Host "--- sessions:`n$sessions"
+            Get-Process | Where-Object MainWindowTitle | ForEach-Object { Write-Host "window: $($_.ProcessName) '$($_.MainWindowTitle)'" }
+            $active = $sessions -match 'labrdp\s+\d+\s+Active'
+          }
+          if (-not $active) { Save-Screen rdp-no-session; throw 'remote session did not start' }
+          Start-Sleep 20
+          # Start the target inside the remote session: an interactive-only task runs in the user's session.
+          schtasks /create /tn InputLab /ru labrdp /rp $pw /it /sc once /st 23:59 /f /tr 'C:\lab\bin\ClipTyper.InputLab.exe target --dir C:\lab\remote' | Out-Null
+          schtasks /run /tn InputLab | Out-Null
+          if (-not (Wait-File C:\lab\remote\ready.txt 120)) {
+            Get-Process | Where-Object MainWindowTitle | ForEach-Object { Write-Host "window: $($_.ProcessName) '$($_.MainWindowTitle)'" }
+            schtasks /query /tn InputLab /v /fo list | Select-String 'Status|Last Result'
+            Save-Screen rdp-not-ready; throw 'remote target did not start'
+          }
           Save-Screen rdp-ready
           C:\lab\bin\ClipTyper.InputLab.exe run --dir C:\lab\remote --text tests\ClipTyper.InputLab\sample.sql --focus mstsc
           $code = $LASTEXITCODE
