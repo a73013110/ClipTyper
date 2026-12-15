@@ -49,7 +49,7 @@
 
 ## 設定
 
-設定在視窗下方的「設定」區，關閉程式時存到 `%APPDATA%\ClipTyper\settings.json`。
+按視窗右上角的齒輪開啟設定頁，關閉程式時存到 `%APPDATA%\ClipTyper\settings.json`。介面跟隨 Windows 的淺色／深色模式（設定 → 個人化 → 色彩），切換後立即生效；也支援高對比主題。
 
 | 設定 | 預設 | 說明 |
 | --- | --- | --- |
@@ -101,7 +101,11 @@ src/
     UserInputMonitor      低階鍵盤／滑鼠 hook，在獨立執行緒上偵測真實的按鍵與點擊
     WaitableTimerPacer    高解析度計時器，精確到毫秒且可立即取消
     GlobalHotkey、ClipboardText
+    DesktopTheme          讀取 Windows 淺色／深色設定，讓標題列配合主題
   ClipTyper.App      (WPF，MVVM：CommunityToolkit.Mvvm)
+    Themes/          Tokens（字型、字級、圓角、動態）、Light／Dark／HighContrast 色盤、Controls（所有控制項樣板）
+    Theming/         ThemeManager：依 Windows 主題切換色盤並即時跟隨
+    Controls/        SettingRow、ShortcutRecorder（錄製快捷鍵）、樣板共用的附加屬性
 tests/
   ClipTyper.Tests    (xUnit v3)
   ClipTyper.InputLab 實機輸入測試：把範例文字打進真正的文字框、記事本、Visual Studio 編輯器與遠端桌面
@@ -109,6 +113,8 @@ tests/
 ```
 
 新增平台或輸入方式時，只需要實作 `ITypingPlatform` 或擴充 `InputMode`，核心流程不需要改動。
+
+介面的顏色一律用色盤裡的 `Brush.*`（DynamicResource），字級、圓角、間距用 `Tokens.xaml`；新增畫面時沿用 `Controls.xaml` 的樣式（例如 `Button.Primary`、`TextBox.Number`、`SettingsGroup`），不要在畫面裡直接寫顏色。CI 會在 Windows 上截下淺色與深色兩種主題的畫面（成品 `ClipTyper-screenshots`）。
 
 ## 開發
 
