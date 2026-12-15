@@ -13,4 +13,8 @@ public class NativeLayoutTests
     [Fact]
     public void Keyboard_input_starts_after_the_type_field() =>
         Assert.Equal(IntPtr.Size == 8 ? 24 : 16, Unsafe.SizeOf<KEYBDINPUT>());
+
+    [Fact]
+    public void Color_ref_puts_red_in_the_low_byte() =>
+        Assert.Equal(0x00332211u, ClipTyper.Windows.DesktopTheme.ToColorRef(0x11, 0x22, 0x33));
 }

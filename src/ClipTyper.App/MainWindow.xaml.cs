@@ -1,8 +1,6 @@
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Interop;
 using ClipTyper.App.ViewModels;
-using ClipTyper.Core.Input;
 using ClipTyper.Windows;
 
 namespace ClipTyper.App;
@@ -45,47 +43,4 @@ public partial class MainWindow : Window
 
         return 0;
     }
-
-    private void OnHotkeyBoxPreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (key is Key.Tab)
-        {
-            return; // Keep keyboard navigation working.
-        }
-
-        e.Handled = true;
-        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift
-            or Key.LWin or Key.RWin)
-        {
-            return; // Wait for the main key of the combination.
-        }
-
-        var modifiers = KeyModifiers.None;
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
-        {
-            modifiers |= KeyModifiers.Control;
-        }
-
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
-        {
-            modifiers |= KeyModifiers.Alt;
-        }
-
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
-        {
-            modifiers |= KeyModifiers.Shift;
-        }
-
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Windows))
-        {
-            modifiers |= KeyModifiers.Windows;
-        }
-
-        _viewModel.TrySetHotkey(modifiers, (ushort)KeyInterop.VirtualKeyFromKey(key));
-    }
-
-    private void OnHotkeyBoxGotFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.SuspendHotkey();
-
-    private void OnHotkeyBoxLostFocus(object sender, KeyboardFocusChangedEventArgs e) => _viewModel.ResumeHotkey();
 }

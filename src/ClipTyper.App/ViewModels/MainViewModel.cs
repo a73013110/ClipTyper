@@ -28,14 +28,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Status = "就緒。";
     }
 
-    public static IReadOnlyList<KeyValuePair<InputMode, string>> InputModes { get; } =
+    public static IReadOnlyList<InputModeOption> InputModes { get; } =
     [
-        new(InputMode.Unicode, "Unicode（建議）"),
-        new(InputMode.Keyboard, "按鍵（只給不收 Unicode 的目標，例如虛擬機主控台）"),
+        new(InputMode.Unicode, "Unicode", "建議。直接送出字元本身，不受鍵盤配置、Shift 與輸入法影響。"),
+        new(InputMode.Keyboard, "模擬按鍵", "每個字元都模擬成按鍵，只給不收 Unicode 的目標，例如虛擬機主控台。"),
     ];
 
     [ObservableProperty]
     public partial string EditorText { get; set; } = string.Empty;
+
+    /// <summary>Character and line count of the editor text, e.g. "1,234 個字元 · 56 行"; empty when there is no text.</summary>
+    [ObservableProperty]
+    public partial string EditorSummary { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial string Status { get; set; }
@@ -50,8 +54,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial int ProgressMaximum { get; set; } = 1;
 
+    /// <summary>Keys of the global hotkey, e.g. Ctrl, Shift, V.</summary>
     [ObservableProperty]
-    public partial string HotkeyText { get; set; } = string.Empty;
+    public partial IReadOnlyList<string> HotkeyKeys { get; private set; } = [];
+
+    /// <summary>
+    /// <see langword="true"/> while the user records a new hotkey. The current one is released meanwhile, so pressing it
+    /// records it instead of typing; setting this back to <see langword="false"/> registers the hotkey again.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsRecordingHotkey { get; set; }
 
     // Settings, edited directly in the window and saved on exit.
     [ObservableProperty]
@@ -97,33 +109,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void AttachHotkey(GlobalHotkey globalHotkey)
     {
         _globalHotkey = globalHotkey ?? throw new ArgumentNullException(nameof(globalHotkey));
-        ResumeHotkey();
-    }
-
-    /// <summary>Releases the hotkey while the user records a new one, so pressing it does not trigger typing.</summary>
-    public void SuspendHotkey() => _globalHotkey?.Unregister();
-
-    public void ResumeHotkey()
-    {
-        if (_globalHotkey is not null && !_globalHotkey.Register(_hotkey))
-        {
-            Status = $"無法註冊快捷鍵 {_hotkey}，可能已被其他程式使用。請換一組快捷鍵。";
-        }
-    }
-
-    /// <summary>Records a new hotkey from the key the user pressed. Returns <see langword="false"/> for unsupported keys.</summary>
-    public bool TrySetHotkey(KeyModifiers modifiers, ushort virtualKey)
-    {
-        if (!Hotkey.TryCreate(modifiers, virtualKey, out var hotkey))
-        {
-            Status = "不支援這組按鍵。請用 Ctrl、Alt 或 Win 搭配 A–Z、0–9、F1–F24、Space、Insert 或 Pause。";
-            return false;
-        }
-
-        _hotkey = hotkey;
-        HotkeyText = hotkey.ToString();
-        Status = $"快捷鍵已設為 {hotkey}。";
-        return true;
+        RegisterHotkey();
     }
 
     /// <summary>The global hotkey types the clipboard; pressing it again while busy stops.</summary>
@@ -182,7 +168,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var text = EditorText;
         for (var remaining = CountdownSeconds; remaining > 0; remaining--)
         {
-            Status = $"{remaining} 秒後開始輸入，請切換到目標視窗…（按 {HotkeyText} 或「停止」取消）";
+            Status = $"{remaining} 秒後開始輸入，請切換到目標視窗…（按 {_hotkey} 或「停止」取消）";
             await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
         }
 
@@ -192,7 +178,53 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(IsBusy))]
     private void Stop() => _operation?.Cancel();
 
+    /// <summary>Sets the hotkey from a combination the user pressed, and ends recording when it is valid.</summary>
+    [RelayCommand]
+    private void RecordHotkey(KeyCombination keys)
+    {
+        if (!Hotkey.TryCreate(keys.Modifiers, keys.VirtualKey, out var hotkey))
+        {
+            Status = "不支援這組按鍵。請用 Ctrl、Alt 或 Win 搭配 A–Z、0–9、F1–F24、Space、Insert 或 Pause。";
+            return;
+        }
+
+        SetHotkey(hotkey);
+        Status = $"快捷鍵已設為 {hotkey}。";
+        IsRecordingHotkey = false;
+    }
+
     private bool CanStart() => !IsBusy;
+
+    partial void OnEditorTextChanged(string value) =>
+        EditorSummary = value.Length == 0
+            ? string.Empty
+            : $"{value.Length:N0} 個字元 · {value.AsSpan().Count('\n') + 1:N0} 行";
+
+    partial void OnIsRecordingHotkeyChanged(bool value)
+    {
+        if (value)
+        {
+            _globalHotkey?.Unregister();
+        }
+        else
+        {
+            RegisterHotkey();
+        }
+    }
+
+    private void SetHotkey(Hotkey hotkey)
+    {
+        _hotkey = hotkey;
+        HotkeyKeys = hotkey.GetKeyLabels();
+    }
+
+    private void RegisterHotkey()
+    {
+        if (_globalHotkey is not null && !_globalHotkey.Register(_hotkey))
+        {
+            Status = $"無法註冊快捷鍵 {_hotkey}，可能已被其他程式使用。請換一組快捷鍵。";
+        }
+    }
 
     private async Task TypeAsync(string text, CancellationToken cancellationToken)
     {
@@ -241,8 +273,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void ApplySettings(AppSettings settings)
     {
-        _hotkey = settings.Hotkey;
-        HotkeyText = settings.Hotkey.ToString();
+        SetHotkey(settings.Hotkey);
         CountdownSeconds = settings.CountdownSeconds;
 
         var typing = settings.Typing;

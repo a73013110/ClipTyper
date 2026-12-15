@@ -49,13 +49,13 @@
 
 ## 設定
 
-設定在視窗下方的「設定」區，關閉程式時存到 `%APPDATA%\ClipTyper\settings.json`。
+按視窗右上角的齒輪開啟設定頁，關閉程式時存到 `%APPDATA%\ClipTyper\settings.json`。介面跟隨 Windows 的淺色／深色模式（設定 → 個人化 → 色彩），切換後立即生效；也支援高對比主題。
 
 | 設定 | 預設 | 說明 |
 | --- | --- | --- |
 | 全域快捷鍵 | `Ctrl+Shift+V` | 點一下欄位後直接按下新的組合鍵。需搭配 Ctrl、Alt 或 Win（F1–F24 可單獨使用）。 |
 | 倒數秒數 | 3 | 「倒數後送出」的等待秒數。 |
-| 輸入方式 | 自動 | 見下方說明。 |
+| 輸入方式 | Unicode | 見下方說明。 |
 | 最大字數 | 50000 | 超過就拒絕輸入，避免誤把超大的剪貼簿打出去。 |
 | 每字間隔 | 15 ms | RDP 掉字時調高。 |
 | Enter 後間隔 | 60 ms | 讓會自動縮排的編輯器先處理完新的一行。 |
@@ -71,13 +71,13 @@
 ### 輸入方式
 
 - **Unicode**（建議，預設）：每個文字字元直接以字元本身送出，Enter、Tab 用真正的按鍵。不受鍵盤配置、Shift、輸入法（包含注音的中／英模式）影響，本機與 RDP 都適用。
-- **按鍵**：每個字元都模擬成鍵盤上的按鍵（掃描碼，必要時加 Shift），只給不收 Unicode 的目標使用，例如虛擬機主控台。新版記事本這類程式處理模擬 Shift 的方式不可靠，不建議用在一般程式。文字裡有鍵盤打不出的字元時，整段拒絕送出並列出那些字元。
+- **模擬按鍵**：每個字元都模擬成鍵盤上的按鍵（掃描碼，必要時加 Shift），只給不收 Unicode 的目標使用，例如虛擬機主控台。新版記事本這類程式處理模擬 Shift 的方式不可靠，不建議用在一般程式。文字裡有鍵盤打不出的字元時，整段拒絕送出並列出那些字元。
 
-舊版設定檔裡的「自動」「僅 Unicode」會自動改成「Unicode」，「僅按鍵」改成「按鍵」，其他設定保留。
+舊版設定檔裡的「自動」「僅 Unicode」會自動改成「Unicode」，「僅按鍵」改成「模擬按鍵」，其他設定保留。
 
 ## 疑難排解
 
-- **大小寫、符號不對或變成注音**：確認輸入方式是「Unicode」。「按鍵」模式會經過目標的鍵盤配置與輸入法。
+- **大小寫、符號不對或變成注音**：確認輸入方式是「Unicode」。「模擬按鍵」會經過目標的鍵盤配置與輸入法。
 - **偶爾掉字**：調高「每字間隔」或「每批後暫停」。
 - **RDP 全螢幕時快捷鍵沒反應**：遠端桌面在全螢幕時會把組合鍵直接送到遠端。請在遠端桌面連線的「本機資源 → 鍵盤 → 套用 Windows 組合鍵」選「這台電腦」，或用視窗模式；也可改用「倒數後送出」。
 - **顯示「Windows 拒絕了模擬輸入」**：目標程式以系統管理員身分執行時，一般權限的程式無法送入按鍵（UIPI）。請以系統管理員身分執行 ClipTyper。
@@ -90,7 +90,7 @@
 src/
   ClipTyper.Core     (net10.0，純邏輯，可在任何平台測試)
     Text/            TextNormalizer：換行、控制字元、Tab、縮排、結尾空行
-    Input/           KeystrokePlanner：Enter/Tab → 按鍵；其他字元 → Unicode（或「按鍵」模式下的按鍵，只允許 Shift）
+    Input/           KeystrokePlanner：Enter/Tab → 按鍵；其他字元 → Unicode（或「模擬按鍵」模式下的按鍵，只允許 Shift）
     Typing/          TypingEngine：節奏控制的輸入迴圈
                      TypingCoordinator：一次一個工作階段（等放開按鍵 → 鎖定目標視窗 → 規劃 → 輸入 → 監看中斷）
                      ITypingPlatform：作業系統服務的抽象介面
@@ -101,7 +101,11 @@ src/
     UserInputMonitor      低階鍵盤／滑鼠 hook，在獨立執行緒上偵測真實的按鍵與點擊
     WaitableTimerPacer    高解析度計時器，精確到毫秒且可立即取消
     GlobalHotkey、ClipboardText
+    DesktopTheme          讀取 Windows 淺色／深色設定，讓標題列配合主題
   ClipTyper.App      (WPF，MVVM：CommunityToolkit.Mvvm)
+    Themes/          Tokens（字型、字級、圓角、動態）、Light／Dark／HighContrast 色盤、Controls（所有控制項樣板）
+    Theming/         ThemeManager：依 Windows 主題切換色盤並即時跟隨
+    Controls/        SettingRow、ShortcutRecorder（錄製快捷鍵）、樣板共用的附加屬性
 tests/
   ClipTyper.Tests    (xUnit v3)
   ClipTyper.InputLab 實機輸入測試：把範例文字打進真正的文字框、記事本、Visual Studio 編輯器與遠端桌面
@@ -109,6 +113,8 @@ tests/
 ```
 
 新增平台或輸入方式時，只需要實作 `ITypingPlatform` 或擴充 `InputMode`，核心流程不需要改動。
+
+介面的顏色一律用色盤裡的 `Brush.*`（DynamicResource），字級、圓角、間距用 `Tokens.xaml`；新增畫面時沿用 `Controls.xaml` 的樣式（例如 `Button.Primary`、`TextBox.Number`、`SettingsGroup`），不要在畫面裡直接寫顏色。CI 會在 Windows 上截下淺色與深色兩種主題的畫面（成品 `ClipTyper-screenshots`）。
 
 ## 開發
 
