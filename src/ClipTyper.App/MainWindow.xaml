@@ -82,7 +82,7 @@
           <TextBlock Style="{StaticResource Text.Title}" Margin="2,0,0,20" Text="設定" />
 
           <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="快捷鍵">
-            <ui:SettingRow Header="全域快捷鍵" Description="點一下後按下新的組合鍵。需搭配 Ctrl、Alt 或 Win，F1–F24 可單獨使用；按 Esc 取消。">
+            <ui:SettingRow Header="全域快捷鍵" Description="點一下後按下新的組合鍵。需搭配 Ctrl、Alt 或 Win，F1–F24 可單獨使用。">
               <ui:ShortcutRecorder AutomationProperties.Name="全域快捷鍵" Keys="{Binding HotkeyKeys}"
                                    Command="{Binding RecordHotkeyCommand}" IsRecording="{Binding IsRecordingHotkey}" />
             </ui:SettingRow>
