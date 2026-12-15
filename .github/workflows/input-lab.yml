@@ -73,13 +73,14 @@ jobs:
           $devenv = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property productPath
           Write-Host "devenv: $devenv"
           New-Item C:\lab\vs -ItemType Directory -Force | Out-Null
-          C:\lab\bin\ClipTyper.InputLab.exe app --exe $devenv --args '/Edit "{file}"' --file C:\lab\vs\sample.txt --text tests\ClipTyper.InputLab\sample.sql --start 240 --only auto,unicode,unicode-enter-vk
+          C:\lab\bin\ClipTyper.InputLab.exe app --exe $devenv --args '/Edit "{file}"' --file C:\lab\vs\sample.txt --text tests\ClipTyper.InputLab\sample.sql --start 300 --only auto,unicode,unicode-enter-vk --editor WpfTextView --dismiss 'Skip and add accounts later;Not now, maybe later.;Start Visual Studio;Continue without code'
           $code = $LASTEXITCODE
           . C:\lab\helpers.ps1
           Save-Screen vs-end
           exit $code
 
       - name: Remote Desktop loopback
+        if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         run: |
           . C:\lab\helpers.ps1
