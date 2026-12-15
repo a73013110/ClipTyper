@@ -106,6 +106,9 @@ src/
     Themes/          Tokens（字型、字級、圓角、動態）、Light／Dark／HighContrast 色盤、Controls（所有控制項樣板）
     Theming/         ThemeManager：依 Windows 主題切換色盤並即時跟隨
     Controls/        SettingRow、ShortcutRecorder（錄製快捷鍵）、樣板共用的附加屬性
+    ClipTyper.ico    程式圖示（由 assets/icon 產生）
+assets/
+  icon/              圖示原稿：16、24 px 各自對齊像素的 SVG 與 256 px 的 SVG，以及產生 .ico 的 build_ico.py
 tests/
   ClipTyper.Tests    (xUnit v3)
   ClipTyper.InputLab 實機輸入測試：把範例文字打進真正的文字框、記事本、Visual Studio 編輯器與遠端桌面
@@ -122,6 +125,8 @@ tests/
 dotnet build ClipTyper.slnx
 dotnet test --solution ClipTyper.slnx
 ```
+
+修改圖示時，編輯 `assets/icon` 裡的 SVG，再執行 `python assets/icon/build_ico.py`（需要 `pip install cairosvg pillow`）重新產生 `ClipTyper.ico`。視窗與工作列直接使用 exe 內的圖示，不需要另外設定。
 
 測試使用 Microsoft Testing Platform（設定在 `global.json`）。專案設定了 `EnableWindowsTargeting`，因此在 Linux 也能建置與執行單元測試，但實際輸入只能在 Windows 上驗證。
 
