@@ -1,0 +1,274 @@
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Threading;
+using ClipTyper.Core.Input;
+using ClipTyper.Core.Text;
+using ClipTyper.Windows;
+
+namespace ClipTyper.InputLab;
+
+/// <summary>
+/// <c>target --dir D</c>: a text box that records what it receives, driven through files in D (it may run in
+/// another Windows session, e.g. inside a Remote Desktop session on the same machine).
+/// <c>run --dir D --text F [--focus PROCESS]</c>: types F into the target once per strategy and compares.
+/// </summary>
+internal static partial class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        var options = Options.Parse(args);
+        return args.FirstOrDefault() switch
+        {
+            "target" => Target.Run(options.Require("dir")),
+            "run" => Driver.Run(options),
+            _ => Usage(),
+        };
+    }
+
+    private static int Usage()
+    {
+        Console.Error.WriteLine("usage: target --dir D | run --dir D --text F [--focus PROCESS]");
+        return 2;
+    }
+
+    internal static void BringToFront(nint window)
+    {
+        // Windows only lets the process that received the last input take the foreground; an injected Alt tap
+        // satisfies that rule without typing anything.
+        Native.keybd_event(0x12, 0, 0, 0);
+        Native.keybd_event(0x12, 0, 2, 0);
+        Native.SetForegroundWindow(window);
+    }
+
+    internal static partial class Native
+    {
+        [LibraryImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static partial bool SetForegroundWindow(nint window);
+
+        [LibraryImport("user32.dll")]
+        public static partial nint GetForegroundWindow();
+
+        [LibraryImport("user32.dll")]
+        public static partial void keybd_event(byte vk, byte scan, uint flags, nuint extraInfo);
+    }
+}
+
+internal sealed class Options(Dictionary<string, string> values)
+{
+    public static Options Parse(string[] args)
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (var i = 1; i + 1 < args.Length; i += 2)
+        {
+            values[args[i].TrimStart('-')] = args[i + 1];
+        }
+
+        return new Options(values);
+    }
+
+    public string Require(string name) => values.TryGetValue(name, out var value) ? value : throw new ArgumentException($"--{name} is required");
+
+    public string? Get(string name) => values.GetValueOrDefault(name);
+}
+
+/// <summary>The receiving side. Commands: cmd.txt = "reset ID". Replies: ready.txt, ack-ID.txt, result-ID.txt.</summary>
+internal static class Target
+{
+    private static readonly TimeSpan Idle = TimeSpan.FromSeconds(3);
+
+    public static int Run(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+        var box = new TextBox
+        {
+            AcceptsReturn = true,
+            AcceptsTab = true,
+            TextWrapping = TextWrapping.NoWrap,
+            FontFamily = new FontFamily("Consolas"),
+            FontSize = 14,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        };
+        var window = new Window { Title = "ClipTyper InputLab", Content = box, Width = 1000, Height = 600, Topmost = true };
+
+        string? current = null;
+        var lastChange = DateTime.MaxValue;
+        var written = true;
+        box.TextChanged += (_, _) =>
+        {
+            lastChange = DateTime.UtcNow;
+            written = false;
+        };
+
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        timer.Tick += (_, _) =>
+        {
+            var cmdPath = Path.Combine(dir, "cmd.txt");
+            if (File.Exists(cmdPath))
+            {
+                var parts = File.ReadAllText(cmdPath).Trim().Split(' ', 2);
+                File.Delete(cmdPath);
+                if (parts is ["reset", var id])
+                {
+                    current = id;
+                    box.Clear();
+                    written = true;
+                    lastChange = DateTime.MaxValue;
+                    Program.BringToFront(new WindowInteropHelper(window).Handle);
+                    window.Activate();
+                    box.Focus();
+                    var focused = Program.Native.GetForegroundWindow() == new WindowInteropHelper(window).Handle;
+                    File.WriteAllText(Path.Combine(dir, $"ack-{id}.txt"), focused ? "focused" : "not-focused");
+                }
+            }
+
+            if (current is not null && !written && DateTime.UtcNow - lastChange >= Idle)
+            {
+                File.WriteAllText(Path.Combine(dir, $"result-{current}.txt"), box.Text, new UTF8Encoding(false));
+                written = true;
+            }
+        };
+
+        window.Loaded += (_, _) =>
+        {
+            box.Focus();
+            timer.Start();
+            File.WriteAllText(Path.Combine(dir, "ready.txt"), Environment.UserName);
+        };
+
+        return app.Run(window);
+    }
+}
+
+/// <summary>The typing side: one trial per strategy against a running target.</summary>
+internal static class Driver
+{
+    private sealed record Strategy(string Name, Func<string, IKeyboardLayout, IReadOnlyList<Keystroke>> Plan, int DelayMs = 15);
+
+    private static readonly Strategy[] Strategies =
+    [
+        new("auto", (t, l) => KeystrokePlanner.Create(t, InputMode.Auto, l).Keystrokes),
+        new("auto-slow", (t, l) => KeystrokePlanner.Create(t, InputMode.Auto, l).Keystrokes, 120),
+        new("unicode", (t, l) => KeystrokePlanner.Create(t, InputMode.UnicodeOnly, l).Keystrokes),
+        new("unicode-cr", (t, _) => [.. t.EnumerateRunes().Select(r => Keystroke.ForUnicode(r.Value == '\n' ? new Rune('\r') : r))]),
+        new("auto-cr-after-unicode", (t, l) => CrAfterUnicode(KeystrokePlanner.Create(t, InputMode.Auto, l).Keystrokes)),
+    ];
+
+    public static int Run(Options options)
+    {
+        var dir = options.Require("dir");
+        var raw = File.ReadAllText(options.Require("text"));
+        var text = TextNormalizer.Normalize(raw, new ClipTyper.Core.Text.TextOptions());
+        var focusProcess = options.Get("focus");
+        var only = options.Get("only")?.Split(',');
+
+        var failures = 0;
+        var trial = 0;
+        foreach (var strategy in Strategies.Where(s => only is null || only.Contains(s.Name)))
+        {
+            var id = $"{++trial}-{strategy.Name}";
+            File.WriteAllText(Path.Combine(dir, "cmd.txt"), $"reset {id}");
+            var ack = WaitForFile(Path.Combine(dir, $"ack-{id}.txt"), TimeSpan.FromSeconds(60));
+            Thread.Sleep(500);
+
+            nint focusWindow = 0;
+            if (focusProcess is not null)
+            {
+                focusWindow = Process.GetProcessesByName(focusProcess).Select(p => p.MainWindowHandle).FirstOrDefault(h => h != 0);
+                Program.BringToFront(focusWindow);
+                Thread.Sleep(1000);
+            }
+
+            var foreground = Program.Native.GetForegroundWindow();
+            var layout = new Win32TypingPlatform().GetKeyboardLayout(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false));
+            var keystrokes = strategy.Plan(text, layout);
+            Console.WriteLine($"== {id}: ack={ack}, foreground={foreground:x} (wanted {focusWindow:x}), {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
+
+            foreach (var keystroke in keystrokes)
+            {
+                if (!Win32KeySender.Instance.Send(keystroke))
+                {
+                    Console.WriteLine("   SendInput refused the input");
+                    break;
+                }
+
+                Thread.Sleep(strategy.DelayMs);
+            }
+
+            var result = WaitForFile(Path.Combine(dir, $"result-{id}.txt"), TimeSpan.FromSeconds(60));
+            var received = (result ?? "<no result>").Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+            if (received == text)
+            {
+                Console.WriteLine("   PASS");
+            }
+            else
+            {
+                failures++;
+                Console.WriteLine("   FAIL");
+                Report(text, received);
+            }
+        }
+
+        return failures == 0 ? 0 : 1;
+    }
+
+    private static List<Keystroke> CrAfterUnicode(IReadOnlyList<Keystroke> keystrokes)
+    {
+        var result = new List<Keystroke>(keystrokes.Count);
+        for (var i = 0; i < keystrokes.Count; i++)
+        {
+            var k = keystrokes[i];
+            result.Add(k.IsNewline && i > 0 && keystrokes[i - 1].Kind == KeystrokeKind.Unicode ? Keystroke.ForUnicode(new Rune('\r')) : k);
+        }
+
+        return result;
+    }
+
+    private static void Report(string expected, string received)
+    {
+        var expectedLines = expected.Split('\n');
+        var receivedLines = received.Split('\n');
+        Console.WriteLine($"   lines: expected {expectedLines.Length}, received {receivedLines.Length}");
+        for (var i = 0; i < Math.Max(expectedLines.Length, receivedLines.Length); i++)
+        {
+            var e = i < expectedLines.Length ? expectedLines[i] : "<none>";
+            var r = i < receivedLines.Length ? receivedLines[i] : "<none>";
+            if (e != r)
+            {
+                Console.WriteLine($"   - {i + 1,2} expected: {e}");
+                Console.WriteLine($"   + {i + 1,2} received: {r}");
+            }
+        }
+    }
+
+    private static string? WaitForFile(string path, TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (DateTime.UtcNow < deadline)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    return File.ReadAllText(path);
+                }
+            }
+            catch (IOException)
+            {
+                // Still being written.
+            }
+
+            Thread.Sleep(200);
+        }
+
+        return null;
+    }
+}

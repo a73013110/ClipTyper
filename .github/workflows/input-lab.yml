@@ -1,0 +1,101 @@
+name: Input lab
+
+# Types a sample into a real text box on Windows, locally and through a Remote Desktop loopback session,
+# once per injection strategy, and reports exactly what arrived.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['src/**', 'tests/ClipTyper.InputLab/**', '.github/workflows/input-lab.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Build the lab
+        run: dotnet publish tests/ClipTyper.InputLab -c Release -r win-x64 --self-contained -o C:\lab\bin
+
+      - name: Prepare helpers
+        run: |
+          New-Item C:\lab\shots -ItemType Directory -Force | Out-Null
+          @'
+          function Save-Screen([string]$name) {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("C:\lab\shots\$name.png")
+            $g.Dispose(); $bmp.Dispose()
+          }
+          function Wait-File([string]$path, [int]$seconds) {
+            $deadline = (Get-Date).AddSeconds($seconds)
+            while (-not (Test-Path $path)) { if ((Get-Date) -gt $deadline) { return $false }; Start-Sleep -Milliseconds 500 }
+            return $true
+          }
+          '@ | Set-Content C:\lab\helpers.ps1
+
+      - name: Local text box
+        continue-on-error: true
+        run: |
+          . C:\lab\helpers.ps1
+          New-Item C:\lab\local -ItemType Directory -Force | Out-Null
+          Start-Process C:\lab\bin\ClipTyper.InputLab.exe -ArgumentList 'target', '--dir', 'C:\lab\local'
+          if (-not (Wait-File C:\lab\local\ready.txt 60)) { Save-Screen local-not-ready; throw 'target did not start' }
+          C:\lab\bin\ClipTyper.InputLab.exe run --dir C:\lab\local --text tests\ClipTyper.InputLab\sample.sql
+          $code = $LASTEXITCODE
+          Save-Screen local-end
+          Get-Process ClipTyper.InputLab -ErrorAction SilentlyContinue | Stop-Process
+          exit $code
+
+      - name: Remote Desktop loopback
+        continue-on-error: true
+        run: |
+          . C:\lab\helpers.ps1
+          $pw = 'Lab-' + [guid]::NewGuid().ToString('N').Substring(0, 16) + '!aA1'
+          net user labrdp $pw /add /y | Out-Null
+          net localgroup 'Remote Desktop Users' labrdp /add | Out-Null
+          Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -Value 0
+          Set-Service TermService -StartupType Manual
+          Start-Service TermService
+          New-Item C:\lab\remote -ItemType Directory -Force | Out-Null
+          icacls C:\lab /grant 'Everyone:(OI)(CI)F' /T | Out-Null
+          $startup = 'C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp'
+          Set-Content "$startup\inputlab.cmd" '@start "" C:\lab\bin\ClipTyper.InputLab.exe target --dir C:\lab\remote'
+          cmdkey /generic:TERMSRV/127.0.0.2 /user:labrdp /pass:$pw | Out-Null
+          New-Item 'HKCU:\Software\Microsoft\Terminal Server Client' -Force | Out-Null
+          Set-ItemProperty 'HKCU:\Software\Microsoft\Terminal Server Client' -Name AuthenticationLevelOverride -Value 0 -Type DWord
+          @(
+            'full address:s:127.0.0.2', 'username:s:labrdp', 'screen mode id:i:1',
+            'desktopwidth:i:1280', 'desktopheight:i:800', 'authentication level:i:0',
+            'prompt for credentials:i:0', 'redirectclipboard:i:0', 'keyboardhook:i:2'
+          ) | Set-Content C:\lab\lab.rdp
+          Start-Process mstsc.exe -ArgumentList 'C:\lab\lab.rdp'
+          if (-not (Wait-File C:\lab\remote\ready.txt 300)) { Save-Screen rdp-not-ready; throw 'remote target did not start' }
+          Save-Screen rdp-ready
+          C:\lab\bin\ClipTyper.InputLab.exe run --dir C:\lab\remote --text tests\ClipTyper.InputLab\sample.sql --focus mstsc
+          $code = $LASTEXITCODE
+          Save-Screen rdp-end
+          exit $code
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: input-lab
+          path: |
+            C:\lab\local
+            C:\lab\remote
+            C:\lab\shots

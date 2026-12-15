@@ -5,6 +5,7 @@
     <Project Path="src/ClipTyper.App/ClipTyper.App.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ClipTyper.InputLab/ClipTyper.InputLab.csproj" />
     <Project Path="tests/ClipTyper.Tests/ClipTyper.Tests.csproj" />
   </Folder>
 </Solution>
