@@ -29,7 +29,8 @@ jobs:
         run: dotnet test --solution ClipTyper.slnx -c Release --no-build
 
       - name: Publish
-        run: dotnet publish src/ClipTyper.App/ClipTyper.App.csproj -p:PublishProfile=win-x64 -o artifacts/ClipTyper
+        # -warnaserror: a missing publish profile is only a warning and would silently produce a bare apphost.
+        run: dotnet publish src/ClipTyper.App/ClipTyper.App.csproj -p:PublishProfile=win-x64 -warnaserror -o artifacts/ClipTyper
 
       - uses: actions/upload-artifact@v5
         with:
