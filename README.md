@@ -22,12 +22,13 @@
 需要 Windows 10 1607 以上或 Windows 11（x64）。
 
 - 下載：到 GitHub Actions 的 CI 執行結果，下載 `ClipTyper-win-x64` 成品，裡面的 `ClipTyper.exe` 是單一執行檔，不需另外安裝 .NET。
-- 自行建置（需要 [.NET 10 SDK](https://dotnet.microsoft.com/download)）：
+- 自行發版（需要 [.NET 10 SDK](https://dotnet.microsoft.com/download)）：在專案根目錄執行
 
   ```powershell
-  dotnet publish src/ClipTyper.App/ClipTyper.App.csproj -p:PublishProfile=win-x64
-  # 產出：src/ClipTyper.App/bin/publish/win-x64/ClipTyper.exe
+  .\publish.cmd
   ```
+
+  會先跑完所有測試，再產出單一執行檔 `publish\ClipTyper.exe`（`publish` 資料夾不會進 git）。`publish.cmd` 只是用不更動執行原則的方式呼叫 `publish.ps1`；已允許執行腳本的話也可直接執行 `.\publish.ps1`，加上 `-SkipTests` 可跳過測試。
 
 - 開發時直接執行：`dotnet run --project src/ClipTyper.App`
 
