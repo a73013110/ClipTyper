@@ -40,10 +40,10 @@ internal static partial class Program
 
     internal static void BringToFront(nint window)
     {
-        // Windows only lets the process that received the last input take the foreground; an injected Alt tap
-        // satisfies that rule without typing anything.
-        Native.keybd_event(0x12, 0, 0, 0);
-        Native.keybd_event(0x12, 0, 2, 0);
+        // Windows only lets the process that received the last input take the foreground. An injected F24 tap
+        // satisfies that rule without typing anything (an Alt tap would put WPF into menu mode).
+        Native.keybd_event(0x87, 0, 0, 0);
+        Native.keybd_event(0x87, 0, 2, 0);
         Native.SetForegroundWindow(window);
     }
 
