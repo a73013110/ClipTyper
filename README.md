@@ -1,0 +1,122 @@
+# ClipTyper
+
+把本機剪貼簿的文字「逐字模擬鍵盤輸入」到目前的焦點視窗。
+
+主要用途：遠端桌面（RDP）停用了剪貼簿重新導向，無法複製貼上時，在本機複製 SQL 等文字，再由 ClipTyper 打進 RDP 視窗。RDP 會把鍵盤事件轉送到遠端，因此不需要剪貼簿通道。
+
+## 功能
+
+- **全域快捷鍵**（預設 `Ctrl+Shift+V`）：在任何視窗按下，就把剪貼簿文字打進目前的焦點視窗。
+- **編輯後倒數送出**：在 ClipTyper 視窗裡貼上或修改文字，按「倒數後送出」，在倒數期間點選目標視窗即可。
+- **隨時中斷**：輸入中按 `Esc`、任何按鍵、點滑鼠、切換視窗，或再按一次快捷鍵，都會立即停止。中斷時按下的按鍵會被攔下，不會混進目標視窗。
+- **不漏字、不亂碼、不誤觸組合鍵**：
+  - 每個字元的按鍵事件（Shift、按下、放開）用一次 `SendInput` 原子送出，不會和其他輸入交錯，也不會讓 Shift 卡住。
+  - 只會用到 Shift，從不送出 Ctrl、Alt、Win，所以不會觸發任何快捷鍵；需要 AltGr 的字元改用 Unicode 送出。
+  - 開始前會等你放開所有按鍵（包含快捷鍵本身），避免快捷鍵的 Ctrl/Shift 和文字疊在一起。
+  - 每個按鍵對應都會用目前的鍵盤配置與 Caps Lock 狀態驗證，Caps Lock 開著也不會大小寫顛倒；死鍵（dead key）不會被使用。
+  - 可調整每字間隔、Enter 後間隔、分批暫停，避免 RDP 或忙碌的編輯器掉字。
+- **文字整理**：換行統一成一個 Enter（CRLF 不會變成兩次 Enter）；移除看不見的控制字元與 BOM；可選 Tab 轉空白、移除每行開頭縮排、移除行尾空白；預設移除結尾空行（避免最後的 Enter 在命令列直接執行）、把不換行空白（網頁或 Word 複製來的 U+00A0）換成一般空白。
+
+## 安裝與執行
+
+需要 Windows 10 1607 以上或 Windows 11（x64）。
+
+- 下載：到 GitHub Actions 的 CI 執行結果，下載 `ClipTyper-win-x64` 成品，裡面的 `ClipTyper.exe` 是單一執行檔，不需另外安裝 .NET。
+- 自行建置（需要 [.NET 10 SDK](https://dotnet.microsoft.com/download)）：
+
+  ```powershell
+  dotnet publish src/ClipTyper.App/ClipTyper.App.csproj -p:PublishProfile=win-x64
+  # 產出：src/ClipTyper.App/bin/publish/win-x64/ClipTyper.exe
+  ```
+
+- 開發時直接執行：`dotnet run --project src/ClipTyper.App`
+
+同一時間只能執行一個 ClipTyper（全域快捷鍵只能被註冊一次）。
+
+## 使用方式
+
+### 快捷鍵輸入剪貼簿
+
+1. 在本機複製文字。
+2. 點選 RDP 視窗（或任何目標視窗），把游標放在要輸入的位置。
+3. 按 `Ctrl+Shift+V`，然後放開所有按鍵。ClipTyper 會在按鍵全部放開後開始輸入。
+
+### 編輯後倒數送出
+
+1. 按「從剪貼簿載入」或直接在編輯區輸入、修改文字。
+2. 按「倒數後送出」，在倒數期間點選目標視窗。
+3. 倒數結束後開始輸入。倒數期間可按「停止」或快捷鍵取消。
+
+## 設定
+
+設定在視窗下方的「設定」區，關閉程式時存到 `%APPDATA%\ClipTyper\settings.json`。
+
+| 設定 | 預設 | 說明 |
+| --- | --- | --- |
+| 全域快捷鍵 | `Ctrl+Shift+V` | 點一下欄位後直接按下新的組合鍵。需搭配 Ctrl、Alt 或 Win（F1–F24 可單獨使用）。 |
+| 倒數秒數 | 3 | 「倒數後送出」的等待秒數。 |
+| 輸入方式 | 自動 | 見下方說明。 |
+| 最大字數 | 50000 | 超過就拒絕輸入，避免誤把超大的剪貼簿打出去。 |
+| 每字間隔 | 15 ms | RDP 掉字時調高。 |
+| Enter 後間隔 | 60 ms | 讓會自動縮排的編輯器先處理完新的一行。 |
+| 每批字數／每批後暫停 | 64 字／200 ms | 每打一批就多停一下，讓遠端跟上。 |
+| Tab 轉成空白 | 關 | 目標編輯器把 Tab 當成自動完成時使用。 |
+| 移除每行開頭縮排 | 關 | 目標編輯器（例如 SSMS）會自動縮排時，避免縮排越來越深。 |
+| 移除行尾空白 | 關 | |
+| 移除結尾空行 | 開 | 避免最後一個 Enter 在 sqlcmd、psql 等命令列直接執行。 |
+| 不換行空白改成一般空白 | 開 | |
+
+`settings.json` 另有 `startDelayMs`（放開按鍵後到開始輸入的等待，預設 200 ms）與 `keyReleaseTimeoutMs`（等待放開按鍵的上限，預設 5000 ms），可手動修改。
+
+### 輸入方式
+
+- **自動**（建議）：鍵盤上打得出來的字元（最多加 Shift）用「掃描碼」送出，這是 RDP 最穩定的方式；其他字元（中文、表情符號、需要 AltGr 的字元等）改用 Unicode 送出。
+- **僅按鍵**：只用掃描碼。文字裡有鍵盤打不出的字元時，整段拒絕送出並列出那些字元，保證不會出現亂碼。
+- **僅 Unicode**：除了 Enter、Tab 以外全部用 Unicode 送出，不受鍵盤配置與輸入法影響。
+
+## 疑難排解
+
+- **遠端打出來變成注音或亂碼**：掃描碼會經過遠端的輸入法。請把遠端切到英數模式（例如按 Shift 切換注音的中／英），或改用「僅 Unicode」。
+- **大小寫或符號不對**：掃描碼依照本機鍵盤配置計算，遠端也必須使用相同的鍵盤配置（通常是美式鍵盤）。不同時請改用「僅 Unicode」。
+- **偶爾掉字**：調高「每字間隔」或「每批後暫停」。
+- **RDP 全螢幕時快捷鍵沒反應**：遠端桌面在全螢幕時會把組合鍵直接送到遠端。請在遠端桌面連線的「本機資源 → 鍵盤 → 套用 Windows 組合鍵」選「這台電腦」，或用視窗模式；也可改用「倒數後送出」。
+- **顯示「Windows 拒絕了模擬輸入」**：目標程式以系統管理員身分執行時，一般權限的程式無法送入按鍵（UIPI）。請以系統管理員身分執行 ClipTyper。
+- **快捷鍵無法註冊**：該組合已被其他程式使用，請換一組。
+- **SSMS 等編輯器把縮排或括號弄亂**：開啟「移除每行開頭縮排」，或先關掉目標編輯器的自動縮排、自動補齊括號／引號。
+
+## 架構
+
+```
+src/
+  ClipTyper.Core     (net10.0，純邏輯，可在任何平台測試)
+    Text/            TextNormalizer：換行、控制字元、Tab、縮排、結尾空行
+    Input/           KeystrokePlanner：字元 → 按鍵或 Unicode；只允許 Shift
+    Typing/          TypingEngine：節奏控制的輸入迴圈
+                     TypingCoordinator：一次一個工作階段（等放開按鍵 → 鎖定目標視窗 → 規劃 → 輸入 → 監看中斷）
+                     ITypingPlatform：作業系統服務的抽象介面
+    Settings/        AppSettings、Hotkey、SettingsStore（JSON，原子寫入）
+  ClipTyper.Windows  (net10.0-windows，Win32 實作)
+    Win32KeySender        SendInput（掃描碼／Unicode），每字一次原子送出
+    Win32KeyboardLayout   VkKeyScanEx + MapVirtualKeyEx，並用 ToUnicodeEx 驗證（處理 Caps Lock、死鍵）
+    UserInputMonitor      低階鍵盤／滑鼠 hook，在獨立執行緒上偵測真實的按鍵與點擊
+    WaitableTimerPacer    高解析度計時器，精確到毫秒且可立即取消
+    GlobalHotkey、ClipboardText
+  ClipTyper.App      (WPF，MVVM：CommunityToolkit.Mvvm)
+tests/
+  ClipTyper.Tests    (xUnit v3)
+```
+
+新增平台或輸入方式時，只需要實作 `ITypingPlatform` 或擴充 `InputMode`，核心流程不需要改動。
+
+## 開發
+
+```powershell
+dotnet build ClipTyper.slnx
+dotnet test --solution ClipTyper.slnx
+```
+
+測試使用 Microsoft Testing Platform（設定在 `global.json`）。專案設定了 `EnableWindowsTargeting`，因此在 Linux 也能建置與執行單元測試，但實際輸入只能在 Windows 上驗證。
+
+## 授權
+
+[Apache License 2.0](LICENSE)
