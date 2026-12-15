@@ -73,34 +73,42 @@ jobs:
           Start-Service TermService
           New-Item C:\lab\remote -ItemType Directory -Force | Out-Null
           icacls C:\lab /grant 'Everyone:(OI)(CI)F' /T | Out-Null
+          # The target starts when labrdp logs on (runneradmin is already logged on, so it is not started twice).
+          Set-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name InputLab -Value 'C:\lab\bin\ClipTyper.InputLab.exe target --dir C:\lab\remote'
           cmdkey /generic:TERMSRV/127.0.0.2 /user:labrdp /pass:$pw | Out-Null
           New-Item 'HKCU:\Software\Microsoft\Terminal Server Client' -Force | Out-Null
           Set-ItemProperty 'HKCU:\Software\Microsoft\Terminal Server Client' -Name AuthenticationLevelOverride -Value 0 -Type DWord
-          Start-Process mstsc.exe -ArgumentList '/v:127.0.0.2', '/w:1280', '/h:800'
-          $deadline = (Get-Date).AddSeconds(240)
-          $active = $false
-          while ((Get-Date) -lt $deadline -and -not $active) {
-            Start-Sleep 10
-            $sessions = (query session 2>&1) -join "`n"
-            Write-Host "--- sessions:`n$sessions"
+          function Connect-Remote([string[]]$extra) {
+            Get-Process mstsc -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep 3
+            Start-Process mstsc.exe -ArgumentList (@('/v:127.0.0.2') + $extra)
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline) {
+              Start-Sleep 5
+              $sessions = (query session 2>&1) -join "`n"
+              if ($sessions -match 'labrdp\s+\d+\s+Active') { Start-Sleep 10; return }
+            }
+            Write-Host $sessions
             Get-Process | Where-Object MainWindowTitle | ForEach-Object { Write-Host "window: $($_.ProcessName) '$($_.MainWindowTitle)'" }
-            $active = $sessions -match 'labrdp\s+\d+\s+Active'
+            throw 'remote session did not start'
           }
-          if (-not $active) { Save-Screen rdp-no-session; throw 'remote session did not start' }
-          Start-Sleep 20
-          # Start the target inside the remote session: an interactive-only task runs in the user's session.
-          schtasks /create /tn InputLab /ru labrdp /rp $pw /it /sc once /st 23:59 /f /tr 'C:\lab\bin\ClipTyper.InputLab.exe target --dir C:\lab\remote' | Out-Null
-          schtasks /run /tn InputLab | Out-Null
-          if (-not (Wait-File C:\lab\remote\ready.txt 120)) {
+          $failed = 0
+          Connect-Remote @('/w:1280', '/h:800')
+          if (-not (Wait-File C:\lab\remote\ready.txt 180)) {
             Get-Process | Where-Object MainWindowTitle | ForEach-Object { Write-Host "window: $($_.ProcessName) '$($_.MainWindowTitle)'" }
-            schtasks /query /tn InputLab /v /fo list | Select-String 'Status|Last Result'
             Save-Screen rdp-not-ready; throw 'remote target did not start'
           }
-          Save-Screen rdp-ready
-          C:\lab\bin\ClipTyper.InputLab.exe run --dir C:\lab\remote --text tests\ClipTyper.InputLab\sample.sql --focus mstsc
-          $code = $LASTEXITCODE
-          Save-Screen rdp-end
-          exit $code
+          Write-Host '##### Remote Desktop, windowed'
+          C:\lab\bin\ClipTyper.InputLab.exe run --dir C:\lab\remote --text tests\ClipTyper.InputLab\sample.sql --focus mstsc --tag w
+          if ($LASTEXITCODE) { $failed++ }
+          Save-Screen rdp-windowed
+          # Full screen: Remote Desktop then captures the keyboard with its own low-level hook.
+          Connect-Remote @('/f')
+          Write-Host '##### Remote Desktop, full screen'
+          C:\lab\bin\ClipTyper.InputLab.exe run --dir C:\lab\remote --text tests\ClipTyper.InputLab\sample.sql --focus mstsc --tag f
+          if ($LASTEXITCODE) { $failed++ }
+          Save-Screen rdp-fullscreen
+          exit $failed
 
       - uses: actions/upload-artifact@v5
         if: always()

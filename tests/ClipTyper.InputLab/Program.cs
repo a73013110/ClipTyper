@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -16,7 +16,7 @@ namespace ClipTyper.InputLab;
 /// <summary>
 /// <c>target --dir D</c>: a text box that records what it receives, driven through files in D (it may run in
 /// another Windows session, e.g. inside a Remote Desktop session on the same machine).
-/// <c>run --dir D --text F [--focus PROCESS]</c>: types F into the target once per strategy and compares.
+/// <c>run --dir D --text F [--focus PROCESS] [--tag T] [--only a,b]</c>: types F into the target once per strategy and compares.
 /// </summary>
 internal static partial class Program
 {
@@ -151,15 +151,15 @@ internal static class Target
 /// <summary>The typing side: one trial per strategy against a running target.</summary>
 internal static class Driver
 {
-    private sealed record Strategy(string Name, Func<string, IKeyboardLayout, IReadOnlyList<Keystroke>> Plan, int DelayMs = 15);
+    private sealed record Strategy(string Name, Func<string, IKeyboardLayout, IReadOnlyList<Keystroke>> Plan, int DelayMs = 15, Func<Keystroke, bool>? Sender = null);
 
     private static readonly Strategy[] Strategies =
     [
         new("auto", (t, l) => KeystrokePlanner.Create(t, InputMode.Auto, l).Keystrokes),
         new("auto-slow", (t, l) => KeystrokePlanner.Create(t, InputMode.Auto, l).Keystrokes, 120),
         new("unicode", (t, l) => KeystrokePlanner.Create(t, InputMode.UnicodeOnly, l).Keystrokes),
-        new("unicode-cr", (t, _) => [.. t.EnumerateRunes().Select(r => Keystroke.ForUnicode(r.Value == '\n' ? new Rune('\r') : r))]),
-        new("auto-cr-after-unicode", (t, l) => CrAfterUnicode(KeystrokePlanner.Create(t, InputMode.Auto, l).Keystrokes)),
+        new("unicode-slow", (t, l) => KeystrokePlanner.Create(t, InputMode.UnicodeOnly, l).Keystrokes, 120),
+        new("unicode-enter-vk", (t, l) => KeystrokePlanner.Create(t, InputMode.UnicodeOnly, l).Keystrokes, Sender: LabSender.VirtualKeyAndScanCode),
     ];
 
     public static int Run(Options options)
@@ -169,12 +169,13 @@ internal static class Driver
         var text = TextNormalizer.Normalize(raw, new ClipTyper.Core.Text.TextOptions());
         var focusProcess = options.Get("focus");
         var only = options.Get("only")?.Split(',');
+        var tag = options.Get("tag") ?? "t";
 
         var failures = 0;
         var trial = 0;
         foreach (var strategy in Strategies.Where(s => only is null || only.Contains(s.Name)))
         {
-            var id = $"{++trial}-{strategy.Name}";
+            var id = $"{tag}{++trial}-{strategy.Name}";
             File.WriteAllText(Path.Combine(dir, "cmd.txt"), $"reset {id}");
             var ack = WaitForFile(Path.Combine(dir, $"ack-{id}.txt"), TimeSpan.FromSeconds(60));
             Thread.Sleep(500);
@@ -194,7 +195,7 @@ internal static class Driver
 
             foreach (var keystroke in keystrokes)
             {
-                if (!Win32KeySender.Instance.Send(keystroke))
+                if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
                 {
                     Console.WriteLine("   SendInput refused the input");
                     break;
@@ -218,18 +219,6 @@ internal static class Driver
         }
 
         return failures == 0 ? 0 : 1;
-    }
-
-    private static List<Keystroke> CrAfterUnicode(IReadOnlyList<Keystroke> keystrokes)
-    {
-        var result = new List<Keystroke>(keystrokes.Count);
-        for (var i = 0; i < keystrokes.Count; i++)
-        {
-            var k = keystrokes[i];
-            result.Add(k.IsNewline && i > 0 && keystrokes[i - 1].Kind == KeystrokeKind.Unicode ? Keystroke.ForUnicode(new Rune('\r')) : k);
-        }
-
-        return result;
     }
 
     private static void Report(string expected, string received)
@@ -271,4 +260,31 @@ internal static class Driver
 
         return null;
     }
+}
+
+/// <summary>Sends keys differently from the product, to compare how targets treat them.</summary>
+internal static unsafe class LabSender
+{
+    /// <summary>Text as Unicode (as the product does); keys with both the virtual key and the scan code.</summary>
+    public static bool VirtualKeyAndScanCode(Keystroke keystroke)
+    {
+        if (keystroke.Kind != KeystrokeKind.Key || keystroke.Chord.Modifiers != KeyModifiers.None)
+        {
+            return Win32KeySender.Instance.Send(keystroke);
+        }
+
+        var events = stackalloc ClipTyper.Windows.Native.INPUT[2];
+        events[0] = Key(keystroke.Chord.VirtualKey, keystroke.Chord.ScanCode, 0);
+        events[1] = Key(keystroke.Chord.VirtualKey, keystroke.Chord.ScanCode, ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_KEYUP);
+        return ClipTyper.Windows.Native.NativeMethods.SendInput(2, events, sizeof(ClipTyper.Windows.Native.INPUT)) == 2;
+    }
+
+    private static ClipTyper.Windows.Native.INPUT Key(ushort virtualKey, ushort scan, uint flags) => new()
+    {
+        type = ClipTyper.Windows.Native.INPUT.INPUT_KEYBOARD,
+        u = new ClipTyper.Windows.Native.InputUnion
+        {
+            ki = new ClipTyper.Windows.Native.KEYBDINPUT { wVk = virtualKey, wScan = scan, dwFlags = flags, dwExtraInfo = Win32KeySender.ExtraInfoTag },
+        },
+    };
 }
