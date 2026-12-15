@@ -105,7 +105,7 @@ src/
 tests/
   ClipTyper.Tests    (xUnit v3)
   ClipTyper.InputLab 實機輸入測試：把範例文字打進真正的文字框、記事本、Visual Studio 編輯器與遠端桌面
-                     連線，比對實際收到的內容（GitHub Actions 的「Input lab」工作流程）
+                     連線，比對實際收到的內容（GitHub Actions 的「Input lab」，手動執行）
 ```
 
 新增平台或輸入方式時，只需要實作 `ITypingPlatform` 或擴充 `InputMode`，核心流程不需要改動。
