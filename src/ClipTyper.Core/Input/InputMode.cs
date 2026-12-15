@@ -1,17 +1,19 @@
 namespace ClipTyper.Core.Input;
 
-/// <summary>How characters are injected.</summary>
+/// <summary>How text characters are injected. Enter and Tab are always real key presses.</summary>
 public enum InputMode
 {
     /// <summary>
-    /// Characters available on the keyboard layout (with at most Shift) are typed as scan codes, the most
-    /// reliable path through Remote Desktop; everything else falls back to Unicode packets.
+    /// Every text character is sent as the character itself (a Unicode packet). The target receives exactly that
+    /// character: no keyboard layout, Shift state or input method is involved, so nothing can turn "#" into "3"
+    /// or reorder the text, and Remote Desktop forwards it unchanged.
     /// </summary>
-    Auto,
+    Unicode,
 
-    /// <summary>Only scan codes. Text containing a character the layout cannot type is rejected up front.</summary>
-    KeyboardOnly,
-
-    /// <summary>Every character except Enter and Tab is sent as a Unicode packet.</summary>
-    UnicodeOnly,
+    /// <summary>
+    /// Every text character is pressed on the keyboard layout as a scan code, with Shift where needed. Only for
+    /// targets that ignore Unicode packets (such as virtual machine consoles); text containing a character the
+    /// layout cannot type is rejected up front.
+    /// </summary>
+    Keyboard,
 }

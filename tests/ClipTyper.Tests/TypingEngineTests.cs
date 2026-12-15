@@ -8,7 +8,7 @@ public class TypingEngineTests
     private static readonly PacingOptions Pacing = new() { CharDelayMs = 10, NewlineDelayMs = 50, ChunkSize = 3, ChunkPauseMs = 100 };
 
     private static IReadOnlyList<Keystroke> Plan(string text) =>
-        KeystrokePlanner.Create(text, InputMode.Auto, new FakeUsLayout()).Keystrokes;
+        KeystrokePlanner.Create(text, InputMode.Unicode, new FakeUsLayout()).Keystrokes;
 
     [Fact]
     public void Types_everything_with_char_newline_and_chunk_delays_and_no_trailing_wait()

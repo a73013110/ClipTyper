@@ -30,9 +30,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public static IReadOnlyList<KeyValuePair<InputMode, string>> InputModes { get; } =
     [
-        new(InputMode.Auto, "自動（按鍵優先，必要時用 Unicode）"),
-        new(InputMode.KeyboardOnly, "僅按鍵（無法對應的字元就不送）"),
-        new(InputMode.UnicodeOnly, "僅 Unicode"),
+        new(InputMode.Unicode, "Unicode（建議）"),
+        new(InputMode.Keyboard, "按鍵（只給不收 Unicode 的目標，例如虛擬機主控台）"),
     ];
 
     [ObservableProperty]
