@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using ClipTyper.App.Theming;
+using ClipTyper.App.Tray;
 using ClipTyper.App.ViewModels;
 using ClipTyper.Core.Settings;
 using ClipTyper.Core.Typing;
@@ -10,44 +11,48 @@ namespace ClipTyper.App;
 
 public partial class App : Application
 {
-    private const string SingleInstanceMutexName = @"Local\ClipTyper.SingleInstance";
-    private Mutex? _singleInstance;
-    private ThemeManager? _theme;
+    private const string InstanceName = @"Local\ClipTyper.Instance";
+    private SingleInstance? _instance;
+    private SystemTray? _tray;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        // A second instance could not register the same global hotkey, so only one may run.
-        _singleInstance = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out var isFirstInstance);
-        if (!isFirstInstance)
+        // A second copy could not register the same global hotkey. Starting ClipTyper again brings the running copy
+        // forward instead, which is also a way back to a window hidden in the notification area.
+        _instance = SingleInstance.Claim(InstanceName, () => Dispatcher.InvokeAsync(() => _tray?.ShowWindow()));
+        if (_instance is null)
         {
-            _singleInstance.Dispose();
-            _singleInstance = null;
-            MessageBox.Show("ClipTyper 已在執行中。", "ClipTyper", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
         }
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
-        _theme = new ThemeManager(Resources);
-
+        var theme = new ThemeManager(Resources);
         var viewModel = new MainViewModel(
             new TypingCoordinator(new Win32TypingPlatform()),
             new SettingsStore(SettingsStore.DefaultPath));
-        MainWindow = new MainWindow(viewModel);
-        _theme.Track(MainWindow);
-        MainWindow.Show();
+        var window = new MainWindow(viewModel);
+        theme.Track(window);
+
+        var tray = new SystemTray(window, viewModel.TrayToolTip);
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(MainViewModel.TrayToolTip))
+            {
+                tray.ToolTip = viewModel.TrayToolTip;
+            }
+        };
+        _tray = tray;
+
+        MainWindow = window;
+        window.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
-        if (_singleInstance is not null)
-        {
-            _singleInstance.ReleaseMutex();
-            _singleInstance.Dispose();
-        }
-
+        _instance?.Dispose();
         base.OnExit(e);
     }
 
