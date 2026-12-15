@@ -61,6 +61,24 @@ jobs:
           Get-Process ClipTyper.InputLab -ErrorAction SilentlyContinue | Stop-Process
           exit $code
 
+      - name: Notepad
+        continue-on-error: true
+        run: |
+          New-Item C:\lab\notepad -ItemType Directory -Force | Out-Null
+          C:\lab\bin\ClipTyper.InputLab.exe app --exe notepad.exe --file C:\lab\notepad\sample.txt --text tests\ClipTyper.InputLab\sample.sql
+
+      - name: Visual Studio editor (the editor SQL Server Management Studio is built on)
+        continue-on-error: true
+        run: |
+          $devenv = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property productPath
+          Write-Host "devenv: $devenv"
+          New-Item C:\lab\vs -ItemType Directory -Force | Out-Null
+          C:\lab\bin\ClipTyper.InputLab.exe app --exe $devenv --args '/Edit "{file}"' --file C:\lab\vs\sample.txt --text tests\ClipTyper.InputLab\sample.sql --start 240 --only auto,unicode,unicode-enter-vk
+          $code = $LASTEXITCODE
+          . C:\lab\helpers.ps1
+          Save-Screen vs-end
+          exit $code
+
       - name: Remote Desktop loopback
         continue-on-error: true
         run: |

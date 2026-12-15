@@ -17,6 +17,8 @@ namespace ClipTyper.InputLab;
 /// <c>target --dir D</c>: a text box that records what it receives, driven through files in D (it may run in
 /// another Windows session, e.g. inside a Remote Desktop session on the same machine).
 /// <c>run --dir D --text F [--focus PROCESS] [--tag T] [--only a,b]</c>: types F into the target once per strategy and compares.
+/// <c>app --exe X [--args "A {file}"] --file F --text T [--only a,b]</c>: types T into a real editor opened on F,
+/// saves with Ctrl+S and compares the saved file.
 /// </summary>
 internal static partial class Program
 {
@@ -28,13 +30,14 @@ internal static partial class Program
         {
             "target" => Target.Run(options.Require("dir")),
             "run" => Driver.Run(options),
+            "app" => Driver.RunApp(options),
             _ => Usage(),
         };
     }
 
     private static int Usage()
     {
-        Console.Error.WriteLine("usage: target --dir D | run --dir D --text F [--focus PROCESS]");
+        Console.Error.WriteLine("usage: target --dir D | run --dir D --text F [--focus PROCESS] | app --exe X [--args A] --file F --text T");
         return 2;
     }
 
@@ -221,6 +224,117 @@ internal static class Driver
         return failures == 0 ? 0 : 1;
     }
 
+    public static int RunApp(Options options)
+    {
+        var exe = options.Require("exe");
+        var file = Path.GetFullPath(options.Require("file"));
+        var arguments = (options.Get("args") ?? "\"{file}\"").Replace("{file}", file, StringComparison.Ordinal);
+        var text = TextNormalizer.Normalize(File.ReadAllText(options.Require("text")), new ClipTyper.Core.Text.TextOptions());
+        var only = options.Get("only")?.Split(',');
+        var startSeconds = int.Parse(options.Get("start") ?? "60", System.Globalization.CultureInfo.InvariantCulture);
+        var name = Path.GetFileNameWithoutExtension(exe);
+
+        var failures = 0;
+        foreach (var strategy in Strategies.Where(s => only is null || only.Contains(s.Name)))
+        {
+            File.WriteAllText(file, string.Empty, new UTF8Encoding(true));
+            using var process = Process.Start(new ProcessStartInfo(exe, arguments) { UseShellExecute = true });
+            var window = WaitForWindow(name, Path.GetFileName(file), TimeSpan.FromSeconds(startSeconds));
+            if (window == 0)
+            {
+                failures++;
+                Console.WriteLine($"== {name}/{strategy.Name}: no window with the file name");
+                KillAll(name);
+                continue;
+            }
+
+            Program.BringToFront(window);
+            Thread.Sleep(3000);
+            var foreground = Program.Native.GetForegroundWindow();
+            var layout = new Win32TypingPlatform().GetKeyboardLayout(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false));
+            var keystrokes = strategy.Plan(text, layout);
+            Console.WriteLine($"== {name}/{strategy.Name}: foreground={foreground:x} (wanted {window:x}), {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
+            foreach (var keystroke in keystrokes)
+            {
+                if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
+                {
+                    Console.WriteLine("   SendInput refused the input");
+                    break;
+                }
+
+                Thread.Sleep(strategy.DelayMs);
+            }
+
+            Thread.Sleep(2000);
+            LabSender.CtrlS();
+            Thread.Sleep(4000);
+            var saved = File.ReadAllText(file);
+            KillAll(name);
+            Thread.Sleep(2000);
+
+            var received = string.Join('\n', saved.TrimStart('\uFEFF').Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n').Select(l => l.TrimEnd()));
+            var expected = string.Join('\n', text.Split('\n').Select(l => l.TrimEnd()));
+            if (received.TrimEnd('\n') == expected.TrimEnd('\n'))
+            {
+                Console.WriteLine("   PASS");
+            }
+            else
+            {
+                failures++;
+                Console.WriteLine("   FAIL");
+                Report(expected, received);
+            }
+        }
+
+        return failures == 0 ? 0 : 1;
+    }
+
+    private static nint WaitForWindow(string processName, string fileName, TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        while (DateTime.UtcNow < deadline)
+        {
+            foreach (var process in Process.GetProcessesByName(processName))
+            {
+                process.Refresh();
+                var title = process.MainWindowTitle;
+                if (title.Length > 0 && seen.Add(title))
+                {
+                    Console.WriteLine($"   window: {title}");
+                }
+
+                if (title.Contains(fileName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return process.MainWindowHandle;
+                }
+            }
+
+            Thread.Sleep(500);
+        }
+
+        return 0;
+    }
+
+    private static void KillAll(string processName)
+    {
+        foreach (var process in Process.GetProcessesByName(processName))
+        {
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException)
+            {
+                // Already gone.
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // Not ours to stop.
+            }
+        }
+    }
+
     private static void Report(string expected, string received)
     {
         var expectedLines = expected.Split('\n');
@@ -277,6 +391,16 @@ internal static unsafe class LabSender
         events[0] = Key(keystroke.Chord.VirtualKey, keystroke.Chord.ScanCode, 0);
         events[1] = Key(keystroke.Chord.VirtualKey, keystroke.Chord.ScanCode, ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_KEYUP);
         return ClipTyper.Windows.Native.NativeMethods.SendInput(2, events, sizeof(ClipTyper.Windows.Native.INPUT)) == 2;
+    }
+
+    public static void CtrlS()
+    {
+        var events = stackalloc ClipTyper.Windows.Native.INPUT[4];
+        events[0] = Key(0x11, 0x1D, 0);
+        events[1] = Key(0x53, 0x1F, 0);
+        events[2] = Key(0x53, 0x1F, ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_KEYUP);
+        events[3] = Key(0x11, 0x1D, ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_KEYUP);
+        ClipTyper.Windows.Native.NativeMethods.SendInput(4, events, sizeof(ClipTyper.Windows.Native.INPUT));
     }
 
     private static ClipTyper.Windows.Native.INPUT Key(ushort virtualKey, ushort scan, uint flags) => new()
