@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ClipTyper.Tests" />
+    <InternalsVisibleTo Include="ClipTyper.InputLab" />
   </ItemGroup>
 </Project>
