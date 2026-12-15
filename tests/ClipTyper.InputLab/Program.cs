@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -158,11 +158,18 @@ internal static class Driver
 
     private static readonly Strategy[] Strategies =
     [
-        new("auto", (t, l) => KeystrokePlanner.Create(t, InputMode.Auto, l).Keystrokes),
-        new("auto-slow", (t, l) => KeystrokePlanner.Create(t, InputMode.Auto, l).Keystrokes, 120),
-        new("unicode", (t, l) => KeystrokePlanner.Create(t, InputMode.UnicodeOnly, l).Keystrokes),
-        new("unicode-slow", (t, l) => KeystrokePlanner.Create(t, InputMode.UnicodeOnly, l).Keystrokes, 120),
-        new("unicode-enter-vk", (t, l) => KeystrokePlanner.Create(t, InputMode.UnicodeOnly, l).Keystrokes, Sender: LabSender.VirtualKeyAndScanCode),
+        new("unicode", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes),
+        new("unicode-slow", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, 120),
+        new("unicode-enter-vk", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.VirtualKeyAndScanCode),
+        new("mixed", Mixed), // Version 1's default: keys where the layout has them, Unicode for the rest.
+        new("mixed-slow", Mixed, 120),
+    ];
+
+    private static IReadOnlyList<Keystroke> Mixed(string text, IKeyboardLayout layout) =>
+    [
+        .. text.EnumerateRunes().Select(r => KeystrokePlanner.Create(r.ToString(), InputMode.Keyboard, layout) is { IsSuccess: true } plan
+            ? plan.Keystrokes[0]
+            : Keystroke.ForUnicode(r)),
     ];
 
     public static int Run(Options options)

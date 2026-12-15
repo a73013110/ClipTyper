@@ -8,7 +8,11 @@ public sealed record KeystrokePlan(IReadOnlyList<Keystroke> Keystrokes, IReadOnl
     public bool IsSuccess => UnsupportedCharacters.Count == 0;
 }
 
-/// <summary>Turns normalised text into keystrokes. Never emits Ctrl, Alt or Win, so no shortcut can be triggered.</summary>
+/// <summary>
+/// Turns normalised text into keystrokes. Line breaks and tabs are the Enter and Tab keys; every other character
+/// is sent as itself (<see cref="InputMode.Unicode"/>) or pressed on the layout (<see cref="InputMode.Keyboard"/>).
+/// Never emits Ctrl, Alt or Win, so no shortcut can be triggered.
+/// </summary>
 public static class KeystrokePlanner
 {
     /// <summary>Modifiers a key chord may use. AltGr (Ctrl+Alt) chords are excluded on purpose.</summary>
@@ -34,21 +38,21 @@ public static class KeystrokePlanner
                     continue;
             }
 
-            if (mode != InputMode.UnicodeOnly && TryMapToKey(rune, layout, out var chord))
+            if (mode != InputMode.Keyboard)
+            {
+                keystrokes.Add(Keystroke.ForUnicode(rune));
+            }
+            else if (TryMapToKey(rune, layout, out var chord))
             {
                 keystrokes.Add(Keystroke.ForKey(chord, rune));
             }
-            else if (mode == InputMode.KeyboardOnly)
+            else
             {
                 unsupported ??= [];
                 if (!unsupported.Contains(rune))
                 {
                     unsupported.Add(rune);
                 }
-            }
-            else
-            {
-                keystrokes.Add(Keystroke.ForUnicode(rune));
             }
         }
 

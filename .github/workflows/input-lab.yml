@@ -73,8 +73,17 @@ jobs:
           $devenv = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property productPath
           Write-Host "devenv: $devenv"
           New-Item C:\lab\vs -ItemType Directory -Force | Out-Null
-          C:\lab\bin\ClipTyper.InputLab.exe app --exe $devenv --args '/Edit "{file}"' --file C:\lab\vs\sample.txt --text tests\ClipTyper.InputLab\sample.sql --start 300 --only auto,unicode,unicode-enter-vk --editor WpfTextView --dismiss 'Skip and add accounts later;Not now;Start Visual Studio;Continue without code;OK'
-          $code = $LASTEXITCODE
+          $common = @('--exe', $devenv, '--args', '/Edit "{file}"', '--text', 'tests\ClipTyper.InputLab\sample.sql', '--start', '300', '--editor', 'WpfTextView',
+            '--dismiss', 'Skip and add accounts later;Not now;Start Visual Studio;Continue without code;OK')
+          # The first start shows first-run pages that take the focus; get them out of the way.
+          C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\warmup.txt --only unicode | Out-Null
+          Write-Host '##### Visual Studio, plain text'
+          C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\sample.txt --only unicode,mixed
+          $failed = [int]($LASTEXITCODE -ne 0)
+          # A .sql file opens the T-SQL editor (with IntelliSense) where SQL Server Data Tools is installed.
+          Write-Host '##### Visual Studio, .sql file'
+          C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\sample.sql --only unicode,mixed,unicode-slow
+          $code = $failed + [int]($LASTEXITCODE -ne 0)
           . C:\lab\helpers.ps1
           Save-Screen vs-end
           exit $code
