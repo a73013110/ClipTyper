@@ -29,11 +29,10 @@ jobs:
         run: dotnet test --solution ClipTyper.slnx -c Release --no-build
 
       - name: Publish
-        # -warnaserror: a missing publish profile is only a warning and would silently produce a bare apphost.
-        run: dotnet publish src/ClipTyper.App/ClipTyper.App.csproj -p:PublishProfile=win-x64 -warnaserror -o artifacts/ClipTyper
+        run: ./publish.ps1 -SkipTests
 
       - uses: actions/upload-artifact@v5
         with:
           name: ClipTyper-win-x64
-          path: artifacts/ClipTyper/ClipTyper.exe
+          path: publish/ClipTyper.exe
           if-no-files-found: error

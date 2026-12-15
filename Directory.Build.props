@@ -8,8 +8,12 @@
     <!-- Lets the Windows-only projects build (not run) on Linux/macOS, e.g. in containers. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Deterministic>true</Deterministic>
+    <!-- Symbols live inside each assembly, so the single-file exe keeps line numbers in stack traces without loose .pdb files. -->
+    <DebugType>embedded</DebugType>
     <Product>ClipTyper</Product>
     <Version>0.1.0</Version>
     <Copyright>Copyright © a73013110</Copyright>
+    <!-- The repository root, so build output such as the release folder can live there. -->
+    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
   </PropertyGroup>
 </Project>
