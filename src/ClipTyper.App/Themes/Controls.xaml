@@ -597,7 +597,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+              <StackPanel x:Name="Text" Margin="0,0,24,0" VerticalAlignment="Center">
                 <ContentPresenter ContentSource="Header" TextElement.Foreground="{DynamicResource Brush.Text}" />
                 <TextBlock x:Name="Description" Style="{StaticResource Text.Caption}" Margin="0,2,0,0"
                            Text="{TemplateBinding Description}" />
@@ -611,6 +611,10 @@
             </Trigger>
             <Trigger Property="Description" Value="{x:Null}">
               <Setter TargetName="Description" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <!-- The control dims itself; dim the title to match. -->
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Text" Property="Opacity" Value="0.4" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>

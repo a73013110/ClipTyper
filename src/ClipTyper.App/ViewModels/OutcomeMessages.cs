@@ -21,7 +21,7 @@ internal static class OutcomeMessages
             TypingOutcome.TooLong => $"文字太長（{result.Detail} 字元），已拒絕輸入。可在設定中調高「最大字數」。",
             TypingOutcome.NoTargetWindow => "找不到目前的焦點視窗。",
             TypingOutcome.TargetIsSelf => "焦點仍在 ClipTyper 上。倒數送出時請在倒數期間點選目標視窗；使用快捷鍵時請先點選目標視窗。",
-            TypingOutcome.UnsupportedCharacters => $"目前的鍵盤配置無法用按鍵輸入這些字元：{result.Detail}。請改用「自動」或「僅 Unicode」模式。",
+            TypingOutcome.UnsupportedCharacters => $"目前的鍵盤配置無法用按鍵輸入這些字元：{result.Detail}。請在設定中把輸入方式改成「Unicode」。",
             _ => result.Outcome.ToString(),
         };
     }
