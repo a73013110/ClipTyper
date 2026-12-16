@@ -127,7 +127,7 @@ jobs:
                 C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\ime.sql --text "tests\ClipTyper.InputLab\$sample" --ime $mode --only unicode --shot-after '要（）'
                 if ($LASTEXITCODE) { $failed++ }
                 Write-Host "##### Visual Studio, English layout, $sample"
-                C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\ime.sql --text "tests\ClipTyper.InputLab\$sample" --only unicode --shot-after '（
+                C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\ime.sql --text "tests\ClipTyper.InputLab\$sample" --only unicode --shot-after '（'
                 if ($LASTEXITCODE) { $failed++ }
               }
             }
