@@ -186,11 +186,11 @@ jobs:
             Save-Screen rdp-not-ready; throw 'remote target did not start'
           }
           if ('${{ inputs.suite }}' -ne 'all') {
-            # The input method of the local Remote Desktop window: the one that sees the typed keys first.
+            # Bopomofo in the remote session's text box: the input method the remote editor's keys go through.
             foreach ($mode in 'alpha', 'native') {
               foreach ($sample in 'ime-sample.sql', 'probe.txt') {
-                Write-Host "##### Remote Desktop, Bopomofo $mode on the local Remote Desktop window, $sample"
-                C:\lab\bin\ClipTyper.InputLab.exe run --dir C:\lab\remote --text "tests\ClipTyper.InputLab\$sample" --focus mstsc --tag "l$mode$($sample[0])" --ime $mode --only product,unicode
+                Write-Host "##### Remote Desktop, Bopomofo $mode in the remote text box, $sample"
+                C:\lab\bin\ClipTyper.InputLab.exe run --dir C:\lab\remote --text "tests\ClipTyper.InputLab\$sample" --focus mstsc --tag "r$mode$($sample[0])" --target-ime $mode --only unicode,mixed
                 if ($LASTEXITCODE) { $failed++ }
               }
             }
