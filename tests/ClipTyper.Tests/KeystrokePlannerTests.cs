@@ -20,6 +20,24 @@ public class KeystrokePlannerTests
     }
 
     [Fact]
+    public void Nothing_is_pressed_before_a_key_by_default() =>
+        Assert.All(KeystrokePlanner.Create("a\n\tb", InputMode.Unicode, Layout).Keystrokes, k => Assert.Null(k.Lead));
+
+    [Theory]
+    [InlineData(InputMode.Unicode)]
+    [InlineData(InputMode.Keyboard)]
+    public void Esc_closes_completion_lists_before_each_enter_and_tab(InputMode mode)
+    {
+        var plan = KeystrokePlanner.Create("a.Code\n\tb", mode, Layout, closeCompletionLists: true);
+
+        Assert.Equal("a.Code\n\tb", string.Concat(plan.Keystrokes.Select(k => k.Character.ToString())));
+        Assert.Equal(
+            [null, null, null, null, null, null, KeyChord.Escape, KeyChord.Escape, null],
+            plan.Keystrokes.Select(k => k.Lead));
+        Assert.Equal([KeyChord.Enter, KeyChord.Tab], plan.Keystrokes.Where(k => k.Lead is not null).Select(k => k.Chord));
+    }
+
+    [Fact]
     public void Unicode_mode_sends_every_text_character_as_itself()
     {
         // Shifted symbols, letters, full-width punctuation and CJK all take the same path, so no character

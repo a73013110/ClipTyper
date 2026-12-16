@@ -92,7 +92,7 @@ public sealed class TypingCoordinator(ITypingPlatform platform)
             return new TypingResult(TypingOutcome.TargetIsSelf);
         }
 
-        var plan = KeystrokePlanner.Create(normalized, options.Mode, _platform.GetKeyboardLayout(target));
+        var plan = KeystrokePlanner.Create(normalized, options.Mode, _platform.GetKeyboardLayout(target), options.CloseCompletionLists);
         if (!plan.IsSuccess)
         {
             return new TypingResult(TypingOutcome.UnsupportedCharacters, Detail: Describe(plan.UnsupportedCharacters));

@@ -1,3 +1,4 @@
+using ClipTyper.Core.Input;
 using ClipTyper.Core.Typing;
 
 namespace ClipTyper.Tests;
@@ -20,6 +21,19 @@ public class TypingCoordinatorTests
         Assert.True(platform.Pacer!.Disposed);
         Assert.Equal(TypingPhase.WaitingForKeyRelease, progress[0].Phase);
         Assert.Equal(new TypingProgress(TypingPhase.Typing, 3, 3, FakePlatform.Editor.Title), progress[^1]);
+    }
+
+    [Fact]
+    public async Task Closes_completion_lists_before_line_breaks_when_asked()
+    {
+        var platform = new FakePlatform();
+
+        var result = await new TypingCoordinator(platform).TypeAsync(
+            "a.Code\nb", Fast with { CloseCompletionLists = true }, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(new TypingResult(TypingOutcome.Completed, 8, 8), result);
+        Assert.Equal(KeyChord.Escape, Assert.Single(platform.Sender.Sent, k => k.Lead is not null).Lead);
+        Assert.True(platform.Sender.Sent.Single(k => k.Lead is not null).IsNewline);
     }
 
     [Fact]

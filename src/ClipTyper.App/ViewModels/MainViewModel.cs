@@ -81,6 +81,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public partial int MaxLength { get; set; }
 
     [ObservableProperty]
+    public partial bool CloseCompletionLists { get; set; }
+
+    [ObservableProperty]
     public partial int CharDelayMs { get; set; }
 
     [ObservableProperty]
@@ -281,6 +284,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var typing = settings.Typing;
         InputMode = typing.Mode;
         MaxLength = typing.MaxLength;
+        CloseCompletionLists = typing.CloseCompletionLists;
         CharDelayMs = typing.Pacing.CharDelayMs;
         NewlineDelayMs = typing.Pacing.NewlineDelayMs;
         ChunkSize = typing.Pacing.ChunkSize;
@@ -309,6 +313,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             {
                 Mode = InputMode,
                 MaxLength = MaxLength,
+                CloseCompletionLists = CloseCompletionLists,
                 Pacing = stored.Typing.Pacing with
                 {
                     CharDelayMs = CharDelayMs,
