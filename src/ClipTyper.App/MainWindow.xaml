@@ -102,6 +102,9 @@
               <TextBox Style="{StaticResource TextBox.Number}" ui:Ui.Suffix="字" AutomationProperties.Name="最大字數"
                        Text="{Binding MaxLength}" />
             </ui:SettingRow>
+            <ui:SettingRow Header="Enter／Tab 前關閉自動完成" Description="SSMS、Visual Studio、VS Code 的自動完成清單開著時，Enter 會被拿去選字而不換行。開啟後先按 Esc 關掉清單。命令列（cmd、PowerShell）的 Esc 會清掉整行，別開。">
+              <CheckBox AutomationProperties.Name="Enter／Tab 前關閉自動完成" IsChecked="{Binding CloseCompletionLists}" />
+            </ui:SettingRow>
           </HeaderedItemsControl>
 
           <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="節奏">

@@ -3,7 +3,8 @@ name: Input lab
 # Types a sample into real targets on Windows (a WPF text box, Notepad, the Visual Studio editor with plain text
 # and T-SQL, and a text box inside a Remote Desktop loopback session, windowed and full screen), once per
 # injection strategy, and reports exactly what arrived. The "ime" suite does the same with Microsoft Bopomofo
-# switched on in the text boxes. Run it by hand (Actions > Input lab > Run workflow) after changing how keys are
+# switched on in the text boxes, and the "editor" suite checks closing completion lists before Enter and Tab
+# (in the Visual Studio editor, a text box and Notepad). Run it by hand (Actions > Input lab > Run workflow) after changing how keys are
 # sent; it takes about 20 minutes.
 on:
   workflow_dispatch:
@@ -11,7 +12,7 @@ on:
       suite:
         description: Which targets to run
         type: choice
-        options: [all, ime]
+        options: [all, ime, editor]
         default: all
 
 permissions:
@@ -111,6 +112,39 @@ jobs:
           New-Item C:\lab\notepad -ItemType Directory -Force | Out-Null
           C:\lab\bin\ClipTyper.InputLab.exe app --exe notepad.exe --file C:\lab\notepad\sample.txt --text tests\ClipTyper.InputLab\sample.sql
 
+      # The "editor" suite types lines that end inside a completion list (a member name after a dot) into the
+      # Visual Studio editor, plainly and with Esc before each Enter and Tab, and checks that the Esc does no harm
+      # in targets without completion lists.
+      - name: Completion lists in the Visual Studio editor
+        if: inputs.suite == 'editor'
+        continue-on-error: true
+        run: |
+          $devenv = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property productPath
+          New-Item C:\lab\vs -ItemType Directory -Force | Out-Null
+          $common = @('--exe', $devenv, '--args', '/Edit "{file}"', '--start', '300', '--editor', 'WpfTextView',
+            '--dismiss', 'Skip and add accounts later;Not now;Start Visual Studio;Continue without code;OK')
+          C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\warmup.txt --text tests\ClipTyper.InputLab\sample.sql --only unicode | Out-Null
+          $code = 0
+          foreach ($file in 'completion.js', 'completion.ts', 'completion.sql') {
+            Write-Host "##### Visual Studio, $file"
+            C:\lab\bin\ClipTyper.InputLab.exe app @common --file "C:\lab\vs\$file" --text "tests\ClipTyper.InputLab\$($file -replace '\.ts$', '.js')" --only unicode,unicode-close
+            $code += [int]($LASTEXITCODE -ne 0)
+          }
+          exit $code
+
+      - name: Esc before Enter and Tab in targets without completion lists
+        if: inputs.suite == 'editor'
+        run: |
+          New-Item C:\lab\local, C:\lab\notepad -ItemType Directory -Force | Out-Null
+          $target = Start-Process C:\lab\bin\ClipTyper.InputLab.exe -ArgumentList 'target', '--dir', 'C:\lab\local' -PassThru
+          . C:\lab\helpers.ps1
+          if (-not (Wait-File C:\lab\local\ready.txt 60)) { throw 'target did not start' }
+          C:\lab\bin\ClipTyper.InputLab.exe run --dir C:\lab\local --text tests\ClipTyper.InputLab\sample.sql --only unicode-close
+          $code = [int]($LASTEXITCODE -ne 0)
+          Stop-Process $target -ErrorAction SilentlyContinue
+          C:\lab\bin\ClipTyper.InputLab.exe app --exe notepad.exe --file C:\lab\notepad\sample.txt --text tests\ClipTyper.InputLab\sample.sql --only unicode-close
+          exit ($code + [int]($LASTEXITCODE -ne 0))
+
       - name: Visual Studio editor (the editor SQL Server Management Studio is built on)
         if: inputs.suite == 'all'
         continue-on-error: true
@@ -134,6 +168,7 @@ jobs:
           exit $code
 
       - name: Remote Desktop loopback
+        if: inputs.suite != 'editor'
         continue-on-error: true
         run: |
           . C:\lab\helpers.ps1
