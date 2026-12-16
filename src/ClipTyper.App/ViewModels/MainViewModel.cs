@@ -110,6 +110,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool ReplaceNonBreakingSpaces { get; set; }
 
+    [ObservableProperty]
+    public partial bool ConvertFullWidthToHalfWidth { get; set; }
+
     /// <summary>Binds the global hotkey once the main window has a handle.</summary>
     public void AttachHotkey(GlobalHotkey globalHotkey)
     {
@@ -288,6 +291,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TrimTrailingWhitespace = typing.Text.TrimTrailingWhitespace;
         TrimTrailingNewlines = typing.Text.TrimTrailingNewlines;
         ReplaceNonBreakingSpaces = typing.Text.ReplaceNonBreakingSpaces;
+        ConvertFullWidthToHalfWidth = typing.Text.ConvertFullWidthToHalfWidth;
     }
 
     /// <summary>
@@ -312,7 +316,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     ChunkSize = ChunkSize,
                     ChunkPauseMs = ChunkPauseMs,
                 },
-                Text = new TextOptions
+                Text = stored.Typing.Text with
                 {
                     ConvertTabsToSpaces = ConvertTabsToSpaces,
                     TabWidth = TabWidth,
@@ -320,6 +324,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     TrimTrailingWhitespace = TrimTrailingWhitespace,
                     TrimTrailingNewlines = TrimTrailingNewlines,
                     ReplaceNonBreakingSpaces = ReplaceNonBreakingSpaces,
+                    ConvertFullWidthToHalfWidth = ConvertFullWidthToHalfWidth,
                 },
             },
         }).Sanitized();
