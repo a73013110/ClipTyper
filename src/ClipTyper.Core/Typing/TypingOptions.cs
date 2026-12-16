@@ -16,6 +16,12 @@ public sealed record TypingOptions
 
     public PacingOptions Pacing { get; set; } = new();
 
+    /// <summary>
+    /// Press Esc before each Enter and Tab so a code editor's open completion list (SSMS IntelliSense, for one)
+    /// closes instead of taking the key. Leave it off for consoles, where Esc clears the line being typed.
+    /// </summary>
+    public bool CloseCompletionLists { get; set; }
+
     /// <summary>Longest text (before normalisation) that will be typed; protects against pasting a huge clipboard by accident.</summary>
     public int MaxLength { get; set; } = 50_000;
 

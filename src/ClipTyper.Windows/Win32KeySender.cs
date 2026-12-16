@@ -6,8 +6,8 @@ using ClipTyper.Windows.Native;
 namespace ClipTyper.Windows;
 
 /// <summary>
-/// Injects keystrokes with one SendInput call per character, so a character's events (Shift down, key down,
-/// key up, Shift up) can never be interleaved with other input and Shift can never be left pressed.
+/// Injects keystrokes with one SendInput call per character, so a character's events (its lead key, Shift down,
+/// key down, key up, Shift up) can never be interleaved with other input and Shift can never be left pressed.
 /// </summary>
 /// <remarks>
 /// Keys are sent as scan codes: Remote Desktop forwards scan codes, and a virtual-key-only event would reach
@@ -19,16 +19,17 @@ internal sealed unsafe class Win32KeySender : IKeySender
     internal const nuint ExtraInfoTag = 0x434C_5459;
 
     private const ushort LeftShiftScanCode = 0x2A;
-    private const int MaxEventsPerKeystroke = 4;
+    private const int MaxEventsPerKeystroke = 6;
 
     public static Win32KeySender Instance { get; } = new();
 
     public bool Send(in Keystroke keystroke)
     {
         var events = stackalloc INPUT[MaxEventsPerKeystroke];
-        var count = keystroke.Kind == KeystrokeKind.Key
-            ? WriteChord(events, keystroke.Chord)
-            : WriteUnicode(events, keystroke.Character.Value);
+        var count = keystroke.Lead is { } lead ? WriteKey(events, lead) : 0;
+        count += keystroke.Kind == KeystrokeKind.Key
+            ? WriteChord(events + count, keystroke.Chord)
+            : WriteUnicode(events + count, keystroke.Character.Value);
 
         var sent = NativeMethods.SendInput((uint)count, events, sizeof(INPUT));
         if (sent == count)
@@ -48,24 +49,24 @@ internal sealed unsafe class Win32KeySender : IKeySender
 
     private static int WriteChord(INPUT* events, KeyChord chord)
     {
+        if ((chord.Modifiers & KeyModifiers.Shift) == 0)
+        {
+            return WriteKey(events, chord);
+        }
+
+        events[0] = Key(NativeMethods.VK_SHIFT, LeftShiftScanCode, KEYEVENTF_SCANCODE);
+        WriteKey(events + 1, chord);
+        events[3] = Key(NativeMethods.VK_SHIFT, LeftShiftScanCode, KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP);
+        return 4;
+    }
+
+    /// <summary>A press and release of the chord's key, without its modifiers.</summary>
+    private static int WriteKey(INPUT* events, KeyChord chord)
+    {
         var flags = KEYEVENTF_SCANCODE | (chord.IsExtended ? KEYEVENTF_EXTENDEDKEY : 0);
-        var shift = (chord.Modifiers & KeyModifiers.Shift) != 0;
-        var count = 0;
-
-        if (shift)
-        {
-            events[count++] = Key(NativeMethods.VK_SHIFT, LeftShiftScanCode, KEYEVENTF_SCANCODE);
-        }
-
-        events[count++] = Key(chord.VirtualKey, chord.ScanCode, flags);
-        events[count++] = Key(chord.VirtualKey, chord.ScanCode, flags | KEYEVENTF_KEYUP);
-
-        if (shift)
-        {
-            events[count++] = Key(NativeMethods.VK_SHIFT, LeftShiftScanCode, KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP);
-        }
-
-        return count;
+        events[0] = Key(chord.VirtualKey, chord.ScanCode, flags);
+        events[1] = Key(chord.VirtualKey, chord.ScanCode, flags | KEYEVENTF_KEYUP);
+        return 2;
     }
 
     /// <summary>One down/up pair per UTF-16 code unit; a surrogate pair is high then low.</summary>
