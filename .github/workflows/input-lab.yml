@@ -6,6 +6,12 @@ name: Input lab
 # Run it by hand (Actions > Input lab > Run workflow) after changing how keys are sent; it takes about 20 minutes.
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Which targets to run
+        type: choice
+        options: [all, ime]
+        default: all
 
 permissions:
   contents: read
@@ -47,7 +53,41 @@ jobs:
           }
           '@ | Set-Content C:\lab\helpers.ps1
 
+      - name: Chinese input method (Microsoft Bopomofo) in a text box
+        continue-on-error: true
+        run: |
+          . C:\lab\helpers.ps1
+          Get-ChildItem C:\Windows\System32\InputMethod -Recurse -Filter *.exe -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "ime binary: $($_.FullName)" }
+          if (-not (Test-Path C:\Windows\System32\InputMethod\CHT\ChtIME.exe)) {
+            Write-Host 'Installing the zh-TW basic language capability'
+            Get-WindowsCapability -Online -Name 'Language.Basic~~~zh-TW*' | Add-WindowsCapability -Online | Out-Host
+          }
+          $list = New-WinUserLanguageList en-US
+          $list.Add('zh-TW')
+          $list[1].InputMethodTips.Clear()
+          $list[1].InputMethodTips.Add('0404:{B115690A-EA02-48D5-A231-E3578D2FDF80}{B2F9C502-1742-11D4-9790-0080C882687E}')
+          Set-WinUserLanguageList $list -Force
+          Get-WinUserLanguageList | Format-List | Out-Host
+          $failed = 0
+          foreach ($mode in 'alpha', 'native', 'alpha-full', 'native-full') {
+            $dir = "C:\lab\ime-$mode"
+            New-Item $dir -ItemType Directory -Force | Out-Null
+            Start-Process C:\lab\bin\ClipTyper.InputLab.exe -ArgumentList 'target', '--dir', $dir, '--ime', $mode
+            if (-not (Wait-File "$dir\ready.txt" 60)) { Save-Screen "ime-$mode-not-ready"; $failed++; continue }
+            Write-Host "##### Bopomofo $mode : $(Get-Content "$dir\ready.txt")"
+            foreach ($sample in 'ime-sample.sql', 'probe.txt') {
+              Write-Host "##### Bopomofo $mode, $sample"
+              C:\lab\bin\ClipTyper.InputLab.exe run --dir $dir --text "tests\ClipTyper.InputLab\$sample" --tag "$($sample[0])" --only unicode,unicode-shift-flush,unicode-ctrl-flush
+              if ($LASTEXITCODE) { $failed++ }
+            }
+            Save-Screen "ime-$mode"
+            Get-Process ClipTyper.InputLab -ErrorAction SilentlyContinue | Stop-Process
+            Start-Sleep 2
+          }
+          exit $failed
+
       - name: Local text box
+        if: inputs.suite == 'all'
         continue-on-error: true
         run: |
           . C:\lab\helpers.ps1
@@ -61,12 +101,14 @@ jobs:
           exit $code
 
       - name: Notepad
+        if: inputs.suite == 'all'
         continue-on-error: true
         run: |
           New-Item C:\lab\notepad -ItemType Directory -Force | Out-Null
           C:\lab\bin\ClipTyper.InputLab.exe app --exe notepad.exe --file C:\lab\notepad\sample.txt --text tests\ClipTyper.InputLab\sample.sql
 
       - name: Visual Studio editor (the editor SQL Server Management Studio is built on)
+        if: inputs.suite == 'all'
         continue-on-error: true
         run: |
           $devenv = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property productPath
@@ -88,6 +130,7 @@ jobs:
           exit $code
 
       - name: Remote Desktop loopback
+        if: inputs.suite == 'all'
         continue-on-error: true
         run: |
           . C:\lab\helpers.ps1
@@ -143,4 +186,5 @@ jobs:
           path: |
             C:\lab\local
             C:\lab\remote
+            C:\lab\ime-*
             C:\lab\shots

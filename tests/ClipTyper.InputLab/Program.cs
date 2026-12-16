@@ -28,7 +28,7 @@ internal static partial class Program
         var options = Options.Parse(args);
         return args.FirstOrDefault() switch
         {
-            "target" => Target.Run(options.Require("dir")),
+            "target" => Target.Run(options.Require("dir"), options.Get("ime")),
             "run" => Driver.Run(options),
             "app" => Driver.RunApp(options),
             _ => Usage(),
@@ -90,7 +90,7 @@ internal static class Target
 {
     private static readonly TimeSpan Idle = TimeSpan.FromSeconds(3);
 
-    public static int Run(string dir)
+    public static int Run(string dir, string? ime)
     {
         Directory.CreateDirectory(dir);
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
@@ -108,6 +108,8 @@ internal static class Target
         string? current = null;
         var lastChange = DateTime.MaxValue;
         var written = true;
+        var trace = new StringBuilder();
+        Ime.Trace(box, line => trace.AppendLine($"{DateTime.UtcNow:HH:mm:ss.fff} {line}"));
         box.TextChanged += (_, _) =>
         {
             lastChange = DateTime.UtcNow;
@@ -126,18 +128,20 @@ internal static class Target
                 {
                     current = id;
                     box.Clear();
+                    trace.Clear();
                     written = true;
                     lastChange = DateTime.MaxValue;
                     Program.BringToFront(new WindowInteropHelper(window).Handle);
                     window.Activate();
                     box.Focus();
                     var focused = Program.Native.GetForegroundWindow() == new WindowInteropHelper(window).Handle;
-                    File.WriteAllText(Path.Combine(dir, $"ack-{id}.txt"), focused ? "focused" : "not-focused");
+                    File.WriteAllText(Path.Combine(dir, $"ack-{id}.txt"), (focused ? "focused" : "not-focused") + (ime is null ? string.Empty : $" ({Ime.Describe()})"));
                 }
             }
 
             if (current is not null && !written && DateTime.UtcNow - lastChange >= Idle)
             {
+                File.WriteAllText(Path.Combine(dir, $"trace-{current}.txt"), trace.ToString(), new UTF8Encoding(false));
                 File.WriteAllText(Path.Combine(dir, $"result-{current}.txt"), box.Text, new UTF8Encoding(false));
                 written = true;
             }
@@ -146,8 +150,9 @@ internal static class Target
         window.Loaded += (_, _) =>
         {
             box.Focus();
+            var state = ime is null ? string.Empty : " " + Ime.Activate(box, ime);
             timer.Start();
-            File.WriteAllText(Path.Combine(dir, "ready.txt"), Environment.UserName);
+            File.WriteAllText(Path.Combine(dir, "ready.txt"), Environment.UserName + state);
         };
 
         return app.Run(window);
@@ -164,6 +169,8 @@ internal static class Driver
         new("unicode", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes),
         new("unicode-slow", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, 120),
         new("unicode-enter-vk", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.VirtualKeyAndScanCode),
+        new("unicode-shift-flush", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.ShiftFlush),
+        new("unicode-ctrl-flush", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.CtrlFlush),
         new("mixed", Mixed), // Version 1's default: keys where the layout has them, Unicode for the rest.
         new("mixed-slow", Mixed, 120),
     ];
@@ -228,6 +235,14 @@ internal static class Driver
                 failures++;
                 Console.WriteLine("   FAIL");
                 Report(text, received);
+                var trace = Path.Combine(dir, $"trace-{id}.txt");
+                if (File.Exists(trace))
+                {
+                    foreach (var line in File.ReadLines(trace).Take(400))
+                    {
+                        Console.WriteLine($"   | {line}");
+                    }
+                }
             }
         }
 
@@ -460,6 +475,34 @@ internal static unsafe class LabSender
         events[0] = Key(keystroke.Chord.VirtualKey, keystroke.Chord.ScanCode, 0);
         events[1] = Key(keystroke.Chord.VirtualKey, keystroke.Chord.ScanCode, ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_KEYUP);
         return ClipTyper.Windows.Native.NativeMethods.SendInput(2, events, sizeof(ClipTyper.Windows.Native.INPUT)) == 2;
+    }
+
+    /// <summary>Like the product; after a non-ASCII punctuation mark, taps Shift twice (an input method's mode toggle).</summary>
+    public static bool ShiftFlush(Keystroke keystroke) => SendThenTap(keystroke, 0x10, 0x2A, 2);
+
+    /// <summary>Like the product; after a non-ASCII punctuation mark, taps Ctrl once.</summary>
+    public static bool CtrlFlush(Keystroke keystroke) => SendThenTap(keystroke, 0x11, 0x1D, 1);
+
+    private static bool SendThenTap(Keystroke keystroke, ushort virtualKey, ushort scan, int taps)
+    {
+        if (!Win32KeySender.Instance.Send(keystroke))
+        {
+            return false;
+        }
+
+        if (keystroke.Kind == KeystrokeKind.Unicode && keystroke.Character.Value > 0x7F && Rune.IsPunctuation(keystroke.Character))
+        {
+            var events = stackalloc ClipTyper.Windows.Native.INPUT[2];
+            for (var i = 0; i < taps; i++)
+            {
+                Thread.Sleep(15);
+                events[0] = Key(virtualKey, scan, 0);
+                events[1] = Key(virtualKey, scan, ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_KEYUP);
+                ClipTyper.Windows.Native.NativeMethods.SendInput(2, events, sizeof(ClipTyper.Windows.Native.INPUT));
+            }
+        }
+
+        return true;
     }
 
     public static void CtrlS()
