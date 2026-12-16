@@ -297,6 +297,7 @@ internal static class Driver
             var layout = new Win32TypingPlatform().GetKeyboardLayout(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false));
             var keystrokes = strategy.Plan(text, layout);
             Console.WriteLine($"== {name}/{strategy.Name}: foreground={foreground:x} (wanted {window:x}), layout={Program.LayoutOf(foreground)}, {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
+            var shotAt = options.Get("shot-after")?.EnumerateRunes().ToHashSet() ?? [];
             foreach (var keystroke in keystrokes)
             {
                 if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
@@ -306,9 +307,19 @@ internal static class Driver
                 }
 
                 Thread.Sleep(strategy.DelayMs);
+                if (shotAt.Remove(keystroke.Character))
+                {
+                    Thread.Sleep(1000);
+                    Screenshot.Print(foreground, $"{strategy.Name} after {keystroke.Character}");
+                }
             }
 
             Thread.Sleep(2000);
+            if (options.Get("shot-after") is not null)
+            {
+                Screenshot.Print(foreground, $"{strategy.Name} before saving");
+            }
+
             LabSender.CtrlS();
             Thread.Sleep(4000);
             var saved = File.ReadAllText(file);
