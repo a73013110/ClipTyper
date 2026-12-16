@@ -143,6 +143,9 @@
             <ui:SettingRow Header="不換行空白改成一般空白" Description="網頁或 Word 複製來的文字常含有不換行空白。">
               <CheckBox AutomationProperties.Name="不換行空白改成一般空白" IsChecked="{Binding ReplaceNonBreakingSpaces}" />
             </ui:SettingRow>
+            <ui:SettingRow Header="全形符號改成半形" Description="遠端的中文輸入法卡住（）、，。這類符號、換行也不見，又不能改遠端設定時使用。">
+              <CheckBox AutomationProperties.Name="全形符號改成半形" IsChecked="{Binding ConvertFullWidthToHalfWidth}" />
+            </ui:SettingRow>
           </HeaderedItemsControl>
 
           <TextBlock Style="{StaticResource Text.Caption}" Margin="2,-12,0,0" Text="設定會在關閉 ClipTyper 時儲存。" />
