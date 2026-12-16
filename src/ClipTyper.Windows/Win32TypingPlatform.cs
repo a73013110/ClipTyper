@@ -56,6 +56,8 @@ public sealed class Win32TypingPlatform : ITypingPlatform
 
     public IPacer CreatePacer(CancellationToken cancellationToken) => new WaitableTimerPacer(cancellationToken);
 
+    public IDisposable SuspendInputMethod(TargetWindow target) => InputMethodSuspension.Start(target.Handle);
+
     public IDisposable MonitorUserInput(Action<TypingOutcome> onInterrupt) => new UserInputMonitor(onInterrupt);
 
     private static bool IsAnyKeyDown()

@@ -115,6 +115,19 @@ internal sealed class FakePlatform : ITypingPlatform
 
     public IPacer CreatePacer(CancellationToken cancellationToken) => Pacer = new RecordingPacer(cancellationToken);
 
+    /// <summary>Whether the target's input method is suspended right now.</summary>
+    public bool InputMethodSuspended { get; private set; }
+
+    /// <summary>Every window whose input method was suspended, in order.</summary>
+    public List<TargetWindow> SuspendedTargets { get; } = [];
+
+    public IDisposable SuspendInputMethod(TargetWindow target)
+    {
+        SuspendedTargets.Add(target);
+        InputMethodSuspended = true;
+        return new Release(() => InputMethodSuspended = false);
+    }
+
     public IDisposable MonitorUserInput(Action<TypingOutcome> onInterrupt)
     {
         Interrupt = onInterrupt;

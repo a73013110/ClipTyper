@@ -168,10 +168,13 @@ internal static class Target
 /// <summary>The typing side: one trial per strategy against a running target.</summary>
 internal static class Driver
 {
-    private sealed record Strategy(string Name, Func<string, IKeyboardLayout, IReadOnlyList<Keystroke>> Plan, int DelayMs = 15, Func<Keystroke, bool>? Sender = null);
+    private sealed record Strategy(string Name, Func<string, IKeyboardLayout, IReadOnlyList<Keystroke>> Plan, int DelayMs = 15, Func<Keystroke, bool>? Sender = null, bool SuspendInputMethod = false);
+
+    private static readonly Win32TypingPlatform Platform = new();
 
     private static readonly Strategy[] Strategies =
     [
+        new("product", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, SuspendInputMethod: true),
         new("unicode", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes),
         new("unicode-slow", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, 120),
         new("unicode-enter-vk", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.VirtualKeyAndScanCode),
@@ -226,15 +229,28 @@ internal static class Driver
             var keystrokes = strategy.Plan(text, layout);
             Console.WriteLine($"== {id}: ack={ack}, foreground={foreground:x} (wanted {focusWindow:x}), layout={Program.LayoutOf(foreground)}, {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
 
-            foreach (var keystroke in keystrokes)
+            using (strategy.SuspendInputMethod ? Platform.SuspendInputMethod(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false)) : null)
             {
-                if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
+                foreach (var keystroke in keystrokes)
                 {
-                    Console.WriteLine("   SendInput refused the input");
-                    break;
+                    if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
+                    {
+                        Console.WriteLine("   SendInput refused the input");
+                        break;
+                    }
+
+                    Thread.Sleep(strategy.DelayMs);
                 }
 
-                Thread.Sleep(strategy.DelayMs);
+                if (focusIme is not null)
+                {
+                    Console.WriteLine($"   while typing: {ExternalIme.Describe(foreground)}");
+                }
+            }
+
+            if (focusIme is not null)
+            {
+                Console.WriteLine($"   after typing: {ExternalIme.Describe(foreground)}");
             }
 
             var result = WaitForFile(Path.Combine(dir, $"result-{id}.txt"), TimeSpan.FromSeconds(60));
@@ -298,23 +314,36 @@ internal static class Driver
             var keystrokes = strategy.Plan(text, layout);
             Console.WriteLine($"== {name}/{strategy.Name}: foreground={foreground:x} (wanted {window:x}), layout={Program.LayoutOf(foreground)}, {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
             var shotAt = options.Get("shot-after")?.EnumerateRunes().ToHashSet() ?? [];
-            foreach (var keystroke in keystrokes)
+            using (strategy.SuspendInputMethod ? Platform.SuspendInputMethod(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false)) : null)
             {
-                if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
+                if (options.Get("ime") is not null)
                 {
-                    Console.WriteLine("   SendInput refused the input");
-                    break;
+                    Console.WriteLine($"   while typing: {ExternalIme.Describe(foreground)}");
                 }
 
-                Thread.Sleep(strategy.DelayMs);
-                if (shotAt.Remove(keystroke.Character))
+                foreach (var keystroke in keystrokes)
                 {
-                    Thread.Sleep(1000);
-                    Screenshot.Print(foreground, $"{strategy.Name} after {keystroke.Character}");
+                    if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
+                    {
+                        Console.WriteLine("   SendInput refused the input");
+                        break;
+                    }
+
+                    Thread.Sleep(strategy.DelayMs);
+                    if (shotAt.Remove(keystroke.Character))
+                    {
+                        Thread.Sleep(1000);
+                        Screenshot.Print(foreground, $"{strategy.Name} after {keystroke.Character}");
+                    }
                 }
+
+                Thread.Sleep(2000);
             }
 
-            Thread.Sleep(2000);
+            if (options.Get("ime") is not null)
+            {
+                Console.WriteLine($"   after typing: {ExternalIme.Describe(foreground)}");
+            }
             if (options.Get("shot-after") is not null)
             {
                 Screenshot.Print(foreground, $"{strategy.Name} before saving");

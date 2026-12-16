@@ -37,6 +37,14 @@ public interface ITypingPlatform
     IPacer CreatePacer(CancellationToken cancellationToken);
 
     /// <summary>
+    /// Turns the target window's input method (IME) off until disposed, then turns it back on. While on, an input
+    /// method treats typed characters as its own input: it holds some of them (such as full-width punctuation) in
+    /// an uncommitted composition, which later text is typed in front of and which only a later Enter commits.
+    /// Does nothing when the target has no input method open.
+    /// </summary>
+    IDisposable SuspendInputMethod(TargetWindow target);
+
+    /// <summary>
     /// Watches the user's real keyboard and mouse until disposed and reports any key press or click.
     /// Injected input is ignored. Key presses are kept away from the target window.
     /// </summary>
