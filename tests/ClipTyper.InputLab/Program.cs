@@ -28,7 +28,7 @@ internal static partial class Program
         var options = Options.Parse(args);
         return args.FirstOrDefault() switch
         {
-            "target" => Target.Run(options.Require("dir")),
+            "target" => Target.Run(options.Require("dir"), options.Get("ime")),
             "run" => Driver.Run(options),
             "app" => Driver.RunApp(options),
             _ => Usage(),
@@ -90,7 +90,7 @@ internal static class Target
 {
     private static readonly TimeSpan Idle = TimeSpan.FromSeconds(3);
 
-    public static int Run(string dir)
+    public static int Run(string dir, string? ime)
     {
         Directory.CreateDirectory(dir);
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
@@ -108,6 +108,8 @@ internal static class Target
         string? current = null;
         var lastChange = DateTime.MaxValue;
         var written = true;
+        var trace = new StringBuilder();
+        Ime.Trace(box, line => trace.AppendLine($"{DateTime.UtcNow:HH:mm:ss.fff} {line}"));
         box.TextChanged += (_, _) =>
         {
             lastChange = DateTime.UtcNow;
@@ -120,24 +122,32 @@ internal static class Target
             var cmdPath = Path.Combine(dir, "cmd.txt");
             if (File.Exists(cmdPath))
             {
-                var parts = File.ReadAllText(cmdPath).Trim().Split(' ', 2);
+                var parts = File.ReadAllText(cmdPath).Trim().Split(' ');
                 File.Delete(cmdPath);
-                if (parts is ["reset", var id])
+                if (parts is ["reset", var id, ..])
                 {
+                    ime = parts.Length > 2 ? parts[2] : ime;
                     current = id;
                     box.Clear();
+                    trace.Clear();
                     written = true;
                     lastChange = DateTime.MaxValue;
                     Program.BringToFront(new WindowInteropHelper(window).Handle);
                     window.Activate();
                     box.Focus();
+                    if (parts.Length > 2)
+                    {
+                        Ime.Activate(box, parts[2]);
+                    }
+
                     var focused = Program.Native.GetForegroundWindow() == new WindowInteropHelper(window).Handle;
-                    File.WriteAllText(Path.Combine(dir, $"ack-{id}.txt"), focused ? "focused" : "not-focused");
+                    File.WriteAllText(Path.Combine(dir, $"ack-{id}.txt"), (focused ? "focused" : "not-focused") + (ime is null ? string.Empty : $" ({Ime.Describe()})"));
                 }
             }
 
             if (current is not null && !written && DateTime.UtcNow - lastChange >= Idle)
             {
+                File.WriteAllText(Path.Combine(dir, $"trace-{current}.txt"), trace.ToString(), new UTF8Encoding(false));
                 File.WriteAllText(Path.Combine(dir, $"result-{current}.txt"), box.Text, new UTF8Encoding(false));
                 written = true;
             }
@@ -146,8 +156,9 @@ internal static class Target
         window.Loaded += (_, _) =>
         {
             box.Focus();
+            var state = ime is null ? string.Empty : " " + Ime.Activate(box, ime);
             timer.Start();
-            File.WriteAllText(Path.Combine(dir, "ready.txt"), Environment.UserName);
+            File.WriteAllText(Path.Combine(dir, "ready.txt"), Environment.UserName + state);
         };
 
         return app.Run(window);
@@ -157,7 +168,10 @@ internal static class Target
 /// <summary>The typing side: one trial per strategy against a running target.</summary>
 internal static class Driver
 {
+    /// <summary>A way of typing. Like the product, every strategy types with the target's input method turned off.</summary>
     private sealed record Strategy(string Name, Func<string, IKeyboardLayout, IReadOnlyList<Keystroke>> Plan, int DelayMs = 15, Func<Keystroke, bool>? Sender = null);
+
+    private static readonly Win32TypingPlatform Platform = new();
 
     private static readonly Strategy[] Strategies =
     [
@@ -183,13 +197,15 @@ internal static class Driver
         var focusProcess = options.Get("focus");
         var only = options.Get("only")?.Split(',');
         var tag = options.Get("tag") ?? "t";
+        var targetIme = options.Get("target-ime");
+        var focusIme = options.Get("ime");
 
         var failures = 0;
         var trial = 0;
         foreach (var strategy in Strategies.Where(s => only is null || only.Contains(s.Name)))
         {
             var id = $"{tag}{++trial}-{strategy.Name}";
-            File.WriteAllText(Path.Combine(dir, "cmd.txt"), $"reset {id}");
+            File.WriteAllText(Path.Combine(dir, "cmd.txt"), $"reset {id} {targetIme}".TrimEnd());
             var ack = WaitForFile(Path.Combine(dir, $"ack-{id}.txt"), TimeSpan.FromSeconds(60));
             Thread.Sleep(500);
 
@@ -199,6 +215,10 @@ internal static class Driver
                 focusWindow = Process.GetProcessesByName(focusProcess).Select(p => p.MainWindowHandle).FirstOrDefault(h => h != 0);
                 Program.BringToFront(focusWindow);
                 Thread.Sleep(1000);
+                if (focusIme is not null)
+                {
+                    Console.WriteLine($"   {focusProcess} input method: {ExternalIme.Apply(focusWindow, focusIme)}");
+                }
             }
 
             var foreground = Program.Native.GetForegroundWindow();
@@ -206,15 +226,28 @@ internal static class Driver
             var keystrokes = strategy.Plan(text, layout);
             Console.WriteLine($"== {id}: ack={ack}, foreground={foreground:x} (wanted {focusWindow:x}), layout={Program.LayoutOf(foreground)}, {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
 
-            foreach (var keystroke in keystrokes)
+            using (Platform.SuspendInputMethod(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false)))
             {
-                if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
+                foreach (var keystroke in keystrokes)
                 {
-                    Console.WriteLine("   SendInput refused the input");
-                    break;
+                    if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
+                    {
+                        Console.WriteLine("   SendInput refused the input");
+                        break;
+                    }
+
+                    Thread.Sleep(strategy.DelayMs);
                 }
 
-                Thread.Sleep(strategy.DelayMs);
+                if (focusIme is not null)
+                {
+                    Console.WriteLine($"   while typing: {ExternalIme.Describe(foreground)}");
+                }
+            }
+
+            if (focusIme is not null)
+            {
+                Console.WriteLine($"   after typing: {ExternalIme.Describe(foreground)}");
             }
 
             var result = WaitForFile(Path.Combine(dir, $"result-{id}.txt"), TimeSpan.FromSeconds(60));
@@ -228,6 +261,14 @@ internal static class Driver
                 failures++;
                 Console.WriteLine("   FAIL");
                 Report(text, received);
+                var trace = Path.Combine(dir, $"trace-{id}.txt");
+                if (File.Exists(trace))
+                {
+                    foreach (var line in File.ReadLines(trace).Take(400))
+                    {
+                        Console.WriteLine($"   | {line}");
+                    }
+                }
             }
         }
 
@@ -260,22 +301,51 @@ internal static class Driver
 
             Program.BringToFront(window);
             Thread.Sleep(3000);
+            if (options.Get("ime") is { } appIme)
+            {
+                Console.WriteLine($"   input method: {ExternalIme.Apply(Program.Native.GetForegroundWindow(), appIme)}");
+            }
+
             var foreground = Program.Native.GetForegroundWindow();
             var layout = new Win32TypingPlatform().GetKeyboardLayout(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false));
             var keystrokes = strategy.Plan(text, layout);
             Console.WriteLine($"== {name}/{strategy.Name}: foreground={foreground:x} (wanted {window:x}), layout={Program.LayoutOf(foreground)}, {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
-            foreach (var keystroke in keystrokes)
+            var shotAt = options.Get("shot-after")?.EnumerateRunes().ToHashSet() ?? [];
+            using (Platform.SuspendInputMethod(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false)))
             {
-                if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
+                if (options.Get("ime") is not null)
                 {
-                    Console.WriteLine("   SendInput refused the input");
-                    break;
+                    Console.WriteLine($"   while typing: {ExternalIme.Describe(foreground)}");
                 }
 
-                Thread.Sleep(strategy.DelayMs);
+                foreach (var keystroke in keystrokes)
+                {
+                    if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
+                    {
+                        Console.WriteLine("   SendInput refused the input");
+                        break;
+                    }
+
+                    Thread.Sleep(strategy.DelayMs);
+                    if (shotAt.Remove(keystroke.Character))
+                    {
+                        Thread.Sleep(1000);
+                        Screenshot.Print(foreground, $"{strategy.Name} after {keystroke.Character}");
+                    }
+                }
+
+                Thread.Sleep(2000);
             }
 
-            Thread.Sleep(2000);
+            if (options.Get("ime") is not null)
+            {
+                Console.WriteLine($"   after typing: {ExternalIme.Describe(foreground)}");
+            }
+            if (options.Get("shot-after") is not null)
+            {
+                Screenshot.Print(foreground, $"{strategy.Name} before saving");
+            }
+
             LabSender.CtrlS();
             Thread.Sleep(4000);
             var saved = File.ReadAllText(file);

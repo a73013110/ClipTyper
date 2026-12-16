@@ -11,7 +11,8 @@
 - **在背景執行**：視窗縮到最小時會收進右下角的通知區域（系統匣），全域快捷鍵照常可用；按視窗右上角的 X 則是結束程式。
 - **隨時中斷**：輸入中按 `Esc`、任何按鍵、點滑鼠、切換視窗，或再按一次快捷鍵，都會立即停止。中斷時按下的按鍵會被攔下，不會混進目標視窗。
 - **不漏字、不亂碼、不誤觸組合鍵**：
-  - 文字字元預設直接以 Unicode 字元送出，不經過鍵盤配置、Shift 或輸入法，所以不會出現「# 變 3」、大小寫顛倒、字序錯亂；Enter、Tab 則是真正的按鍵。
+  - 文字字元預設直接以 Unicode 字元送出，不經過鍵盤配置或 Shift，所以不會出現「# 變 3」、大小寫顛倒、字序錯亂；Enter、Tab 則是真正的按鍵。
+  - 打字期間會暫時關掉目標視窗的輸入法，打完再打開（中／英、全／半形維持原樣），避免注音把收到的字留在組字裡。
   - 每個字元用一次 `SendInput` 原子送出，不會和其他輸入交錯；從不送出 Ctrl、Alt、Win，所以不會觸發任何快捷鍵。
   - 開始前會等你放開所有按鍵（包含快捷鍵本身），避免快捷鍵的 Ctrl/Shift 和文字疊在一起。
   - 可調整每字間隔、Enter 後間隔、分批暫停，避免 RDP 或忙碌的編輯器掉字。
@@ -78,7 +79,7 @@
 
 ### 輸入方式
 
-- **Unicode**（建議，預設）：每個文字字元直接以字元本身送出，Enter、Tab 用真正的按鍵。不受鍵盤配置、Shift、輸入法（包含注音的中／英模式）影響，本機與 RDP 都適用。
+- **Unicode**（建議，預設）：每個文字字元直接以字元本身送出，Enter、Tab 用真正的按鍵。不受鍵盤配置、Shift 影響，本機與 RDP 都適用。
 - **模擬按鍵**：每個字元都模擬成鍵盤上的按鍵（掃描碼，必要時加 Shift），只給不收 Unicode 的目標使用，例如虛擬機主控台。新版記事本這類程式處理模擬 Shift 的方式不可靠，不建議用在一般程式。文字裡有鍵盤打不出的字元時，整段拒絕送出並列出那些字元。
 
 舊版設定檔裡的「自動」「僅 Unicode」會自動改成「Unicode」，「僅按鍵」改成「模擬按鍵」，其他設定保留。
@@ -86,6 +87,7 @@
 ## 疑難排解
 
 - **大小寫、符號不對或變成注音**：確認輸入方式是「Unicode」。「模擬按鍵」會經過目標的鍵盤配置與輸入法。
+- **遠端桌面裡的全形符號（例如「（」）出現虛線底線、跑到後面，換行也不見**：這是遠端那台的注音輸入法把收到的全形標點留在組字裡，後面的字打在它前面，下一個 Enter 被拿去確認組字。ClipTyper 只能經由遠端桌面送出按鍵，碰不到遠端的輸入法（本機程式則會自動暫停輸入法）。請在遠端把輸入法切到「英文（美國）」鍵盤（`Win+空白鍵`；沒有的話在遠端的「設定 → 時間與語言 → 語言」加入）再送出；注音的「英」模式仍由注音處理，不夠。
 - **偶爾掉字**：調高「每字間隔」或「每批後暫停」。
 - **RDP 全螢幕時快捷鍵沒反應**：遠端桌面在全螢幕時會把組合鍵直接送到遠端。請在遠端桌面連線的「本機資源 → 鍵盤 → 套用 Windows 組合鍵」選「這台電腦」，或用視窗模式；也可改用「倒數後送出」。
 - **顯示「Windows 拒絕了模擬輸入」**：目標程式以系統管理員身分執行時，一般權限的程式無法送入按鍵（UIPI）。請以系統管理員身分執行 ClipTyper。
@@ -100,12 +102,13 @@ src/
     Text/            TextNormalizer：換行、控制字元、Tab、縮排、結尾空行
     Input/           KeystrokePlanner：Enter/Tab → 按鍵；其他字元 → Unicode（或「模擬按鍵」模式下的按鍵，只允許 Shift）
     Typing/          TypingEngine：節奏控制的輸入迴圈
-                     TypingCoordinator：一次一個工作階段（等放開按鍵 → 鎖定目標視窗 → 規劃 → 輸入 → 監看中斷）
+                     TypingCoordinator：一次一個工作階段（等放開按鍵 → 鎖定目標視窗 → 規劃 → 暫停目標輸入法並輸入 → 監看中斷）
                      ITypingPlatform：作業系統服務的抽象介面
     Settings/        AppSettings、Hotkey、SettingsStore（JSON，原子寫入，讀得懂舊版設定）
   ClipTyper.Windows  (net10.0-windows，Win32 實作)
     Win32KeySender        SendInput（掃描碼／Unicode），每字一次原子送出
     Win32KeyboardLayout   VkKeyScanEx + MapVirtualKeyEx，並用 ToUnicodeEx 驗證（處理 Caps Lock、死鍵）
+    InputMethodSuspension 打字期間關掉目標視窗的輸入法（WM_IME_CONTROL），結束後打開
     UserInputMonitor      低階鍵盤／滑鼠 hook，在獨立執行緒上偵測真實的按鍵與點擊
     WaitableTimerPacer    高解析度計時器，精確到毫秒且可立即取消
     GlobalHotkey、ClipboardText
@@ -120,7 +123,7 @@ assets/
 tests/
   ClipTyper.Tests    (xUnit v3)
   ClipTyper.InputLab 實機輸入測試：把範例文字打進真正的文字框、記事本、Visual Studio 編輯器與遠端桌面
-                     連線，比對實際收到的內容（GitHub Actions 的「Input lab」，手動執行）
+                     連線（可選擇開啟注音），比對實際收到的內容（GitHub Actions 的「Input lab」，手動執行）
 ```
 
 新增平台或輸入方式時，只需要實作 `ITypingPlatform` 或擴充 `InputMode`，核心流程不需要改動。
