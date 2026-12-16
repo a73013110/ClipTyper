@@ -22,5 +22,12 @@ public sealed record TextOptions
     /// <summary>Replace U+00A0 (common in text copied from web pages or Word) with a normal space.</summary>
     public bool ReplaceNonBreakingSpaces { get; set; } = true;
 
+    /// <summary>
+    /// Type full-width characters such as （ ， 。 as their half-width equivalents (see <see cref="FullWidth"/>). A remote
+    /// session's Chinese input method can hold full-width punctuation in an unfinished composition, out of reach of the
+    /// sender; half-width characters pass straight through.
+    /// </summary>
+    public bool ConvertFullWidthToHalfWidth { get; set; }
+
     public TextOptions Sanitized() => this with { TabWidth = Math.Clamp(TabWidth, MinTabWidth, MaxTabWidth) };
 }
