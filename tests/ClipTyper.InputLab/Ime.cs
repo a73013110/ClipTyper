@@ -55,7 +55,7 @@ internal static class Ime
         TextCompositionManager.AddPreviewTextInputStartHandler(box, (_, e) => log($"start composition='{Escape(e.TextComposition.CompositionText)}' text='{Escape(e.Text)}'"));
         TextCompositionManager.AddPreviewTextInputUpdateHandler(box, (_, e) => log($"update composition='{Escape(e.TextComposition.CompositionText)}' text='{Escape(e.Text)}'"));
         TextCompositionManager.AddPreviewTextInputHandler(box, (_, e) => log($"input text='{Escape(e.Text)}' composition='{Escape(e.TextComposition.CompositionText)}'"));
-        box.PreviewKeyDown += (_, e) => log($"keydown key={e.Key} system={e.SystemKey} ime={e.ImeProcessedKey} packet={(e.Key == Key.None ? "?" : string.Empty)}");
+        box.PreviewKeyDown += (_, e) => log($"keydown key={e.Key} system={e.SystemKey} ime={e.ImeProcessedKey}");
         box.TextChanged += (_, _) => log($"text='{Escape(box.Text)}'");
     }
 

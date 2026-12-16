@@ -168,19 +168,16 @@ internal static class Target
 /// <summary>The typing side: one trial per strategy against a running target.</summary>
 internal static class Driver
 {
-    private sealed record Strategy(string Name, Func<string, IKeyboardLayout, IReadOnlyList<Keystroke>> Plan, int DelayMs = 15, Func<Keystroke, bool>? Sender = null, bool SuspendInputMethod = false);
+    /// <summary>A way of typing. Like the product, every strategy types with the target's input method turned off.</summary>
+    private sealed record Strategy(string Name, Func<string, IKeyboardLayout, IReadOnlyList<Keystroke>> Plan, int DelayMs = 15, Func<Keystroke, bool>? Sender = null);
 
     private static readonly Win32TypingPlatform Platform = new();
 
     private static readonly Strategy[] Strategies =
     [
-        new("product", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, SuspendInputMethod: true),
         new("unicode", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes),
         new("unicode-slow", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, 120),
         new("unicode-enter-vk", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.VirtualKeyAndScanCode),
-        new("unicode-shift-flush", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.ShiftFlush),
-        new("unicode-ctrl-flush", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.CtrlFlush),
-        new("unicode-ctrl-held", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.CtrlHeld),
         new("mixed", Mixed), // Version 1's default: keys where the layout has them, Unicode for the rest.
         new("mixed-slow", Mixed, 120),
     ];
@@ -229,7 +226,7 @@ internal static class Driver
             var keystrokes = strategy.Plan(text, layout);
             Console.WriteLine($"== {id}: ack={ack}, foreground={foreground:x} (wanted {focusWindow:x}), layout={Program.LayoutOf(foreground)}, {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
 
-            using (strategy.SuspendInputMethod ? Platform.SuspendInputMethod(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false)) : null)
+            using (Platform.SuspendInputMethod(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false)))
             {
                 foreach (var keystroke in keystrokes)
                 {
@@ -314,7 +311,7 @@ internal static class Driver
             var keystrokes = strategy.Plan(text, layout);
             Console.WriteLine($"== {name}/{strategy.Name}: foreground={foreground:x} (wanted {window:x}), layout={Program.LayoutOf(foreground)}, {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
             var shotAt = options.Get("shot-after")?.EnumerateRunes().ToHashSet() ?? [];
-            using (strategy.SuspendInputMethod ? Platform.SuspendInputMethod(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false)) : null)
+            using (Platform.SuspendInputMethod(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false)))
             {
                 if (options.Get("ime") is not null)
                 {
@@ -533,57 +530,6 @@ internal static unsafe class LabSender
         events[0] = Key(keystroke.Chord.VirtualKey, keystroke.Chord.ScanCode, 0);
         events[1] = Key(keystroke.Chord.VirtualKey, keystroke.Chord.ScanCode, ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_KEYUP);
         return ClipTyper.Windows.Native.NativeMethods.SendInput(2, events, sizeof(ClipTyper.Windows.Native.INPUT)) == 2;
-    }
-
-    /// <summary>Text as Unicode packets sent while Ctrl is held (input methods leave Ctrl combinations alone).</summary>
-    public static bool CtrlHeld(Keystroke keystroke)
-    {
-        if (keystroke.Kind != KeystrokeKind.Unicode)
-        {
-            return Win32KeySender.Instance.Send(keystroke);
-        }
-
-        Span<char> units = stackalloc char[2];
-        var count = keystroke.Character.EncodeToUtf16(units);
-        var events = stackalloc ClipTyper.Windows.Native.INPUT[6];
-        var n = 0;
-        events[n++] = Key(0x11, 0x1D, 0);
-        for (var i = 0; i < count; i++)
-        {
-            events[n++] = Key(0, units[i], ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_UNICODE);
-            events[n++] = Key(0, units[i], ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_UNICODE | ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_KEYUP);
-        }
-
-        events[n++] = Key(0x11, 0x1D, ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_KEYUP);
-        return ClipTyper.Windows.Native.NativeMethods.SendInput((uint)n, events, sizeof(ClipTyper.Windows.Native.INPUT)) == n;
-    }
-
-    /// <summary>Like the product; after each Unicode packet, taps Shift twice (an input method's mode toggle).</summary>
-    public static bool ShiftFlush(Keystroke keystroke) => SendThenTap(keystroke, 0x10, 0x2A, 2);
-
-    /// <summary>Like the product; after each Unicode packet, taps Ctrl once.</summary>
-    public static bool CtrlFlush(Keystroke keystroke) => SendThenTap(keystroke, 0x11, 0x1D, 1);
-
-    private static bool SendThenTap(Keystroke keystroke, ushort virtualKey, ushort scan, int taps)
-    {
-        if (!Win32KeySender.Instance.Send(keystroke))
-        {
-            return false;
-        }
-
-        if (keystroke.Kind == KeystrokeKind.Unicode)
-        {
-            var events = stackalloc ClipTyper.Windows.Native.INPUT[2];
-            for (var i = 0; i < taps; i++)
-            {
-                Thread.Sleep(15);
-                events[0] = Key(virtualKey, scan, 0);
-                events[1] = Key(virtualKey, scan, ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_KEYUP);
-                ClipTyper.Windows.Native.NativeMethods.SendInput(2, events, sizeof(ClipTyper.Windows.Native.INPUT));
-            }
-        }
-
-        return true;
     }
 
     public static void CtrlS()
