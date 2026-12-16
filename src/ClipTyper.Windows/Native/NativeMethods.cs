@@ -9,6 +9,7 @@ internal static unsafe partial class NativeMethods
     private const string Kernel32 = "kernel32.dll";
     private const string DwmApi = "dwmapi.dll";
     private const string Shell32 = "shell32.dll";
+    private const string Imm32 = "imm32.dll";
 
     // Virtual keys
     public const int VK_SHIFT = 0x10;
@@ -28,6 +29,14 @@ internal static unsafe partial class NativeMethods
     public const nint WM_MBUTTONDOWN = 0x0207;
     public const nint WM_XBUTTONDOWN = 0x020B;
     public const int WM_CONTEXTMENU = 0x007B;
+    public const uint WM_IME_CONTROL = 0x0283;
+
+    // WM_IME_CONTROL commands
+    public const nint IMC_GETOPENSTATUS = 0x0005;
+    public const nint IMC_SETOPENSTATUS = 0x0006;
+
+    // SendMessageTimeout
+    public const uint SMTO_ABORTIFHUNG = 0x0002;
 
     // Hooks
     public const int WH_KEYBOARD_LL = 13;
@@ -93,6 +102,16 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(User32)]
     public static partial nint GetKeyboardLayout(uint idThread);
+
+    [LibraryImport(User32, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetGUIThreadInfo(uint idThread, ref GUITHREADINFO pgui);
+
+    [LibraryImport(Imm32)]
+    public static partial nint ImmGetDefaultIMEWnd(nint hWnd);
+
+    [LibraryImport(User32, EntryPoint = "SendMessageTimeoutW")]
+    public static partial nint SendMessageTimeout(nint hWnd, uint msg, nint wParam, nint lParam, uint fuFlags, uint uTimeout, out nint lpdwResult);
 
     [LibraryImport(User32, EntryPoint = "VkKeyScanExW")]
     public static partial short VkKeyScanEx(ushort ch, nint dwhkl);

@@ -6,8 +6,8 @@ namespace ClipTyper.Core.Typing;
 
 /// <summary>
 /// Runs one typing session at a time: normalise, wait for the hotkey to be released, lock onto the foreground
-/// window, plan the keystrokes for its keyboard layout, then type on a dedicated thread while watching for
-/// user input and focus changes.
+/// window, plan the keystrokes for its keyboard layout, then type on a dedicated thread with the window's input
+/// method turned off, while watching for user input and focus changes.
 /// </summary>
 /// <remarks>
 /// Call from the UI thread: the steps before typing resume on the caller's context on purpose, because Windows
@@ -106,6 +106,7 @@ public sealed class TypingCoordinator(ITypingPlatform platform)
             : new InlineProgress<int>(typed => progress.Report(new TypingProgress(TypingPhase.Typing, typed, total, target.Title)));
 
         int typed;
+        using (_platform.SuspendInputMethod(target))
         using (_platform.MonitorUserInput(stop.Request))
         using (var pacer = _platform.CreatePacer(stop.Token))
         {
