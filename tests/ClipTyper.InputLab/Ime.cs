@@ -17,11 +17,13 @@ internal static class Ime
         string activation;
         try
         {
-            var manager = (ITfInputProcessorProfileMgr)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("33C53A50-F456-4884-B049-85FD643ECFED"))!)!;
+            var instance = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("33C53A50-F456-4884-B049-85FD643ECFED"))!)!;
             var clsid = BopomofoClsid;
             var profile = BopomofoProfile;
-            var hr = manager.ActivateProfile(1 /* TF_PROFILETYPE_INPUTPROCESSOR */, 0x0404, ref clsid, ref profile, 0, 0x10000000 /* TF_IPPMF_FORPROCESS */);
-            activation = $"ActivateProfile hr=0x{hr:x8}";
+            // A user who never added Bopomofo (such as the Remote Desktop lab user) needs it enabled first.
+            var enabled = ((ITfInputProcessorProfiles)instance).EnableLanguageProfile(ref clsid, 0x0404, ref profile, 1);
+            var hr = ((ITfInputProcessorProfileMgr)instance).ActivateProfile(1 /* TF_PROFILETYPE_INPUTPROCESSOR */, 0x0404, ref clsid, ref profile, 0, 0x10000000 /* TF_IPPMF_FORPROCESS */);
+            activation = $"EnableLanguageProfile hr=0x{enabled:x8}, ActivateProfile hr=0x{hr:x8}";
         }
         catch (Exception e)
         {
@@ -65,6 +67,31 @@ internal static class Ime
             '\t' => "\\t",
             _ => c.ToString(CultureInfo.InvariantCulture),
         }));
+
+    [ComImport]
+    [Guid("1F02B6C5-7842-4EE6-8A0B-9A24183A95CA")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface ITfInputProcessorProfiles
+    {
+        // Slots before EnableLanguageProfile, in vtable order; never called.
+        void Register();
+        void Unregister();
+        void AddLanguageProfile();
+        void RemoveLanguageProfile();
+        void EnumInputProcessorInfo();
+        void GetDefaultLanguageProfile();
+        void SetDefaultLanguageProfile();
+        void ActivateLanguageProfile();
+        void GetActiveLanguageProfile();
+        void GetLanguageProfileDescription();
+        void GetCurrentLanguage();
+        void ChangeCurrentLanguage();
+        void GetLanguageList();
+        void EnumLanguageProfiles();
+
+        [PreserveSig]
+        int EnableLanguageProfile(ref Guid clsid, ushort langId, ref Guid profile, int enable);
+    }
 
     [ComImport]
     [Guid("71c6e74c-0f28-11d8-a82a-00065b84435c")]
