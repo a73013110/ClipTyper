@@ -12,4 +12,7 @@ public readonly record struct KeyChord(ushort VirtualKey, ushort ScanCode, bool 
 
     /// <summary>The Tab key. Its scan code is the same on every PC keyboard layout.</summary>
     public static KeyChord Tab { get; } = new(0x09, 0x0F, false, KeyModifiers.None);
+
+    /// <summary>The Esc key. Its scan code is the same on every PC keyboard layout.</summary>
+    public static KeyChord Escape { get; } = new(0x1B, 0x01, false, KeyModifiers.None);
 }

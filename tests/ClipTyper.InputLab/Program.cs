@@ -177,6 +177,7 @@ internal static class Driver
     [
         new("unicode", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes),
         new("unicode-slow", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, 120),
+        new("unicode-close", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l, closeCompletionLists: true).Keystrokes),
         new("unicode-enter-vk", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.VirtualKeyAndScanCode),
         new("mixed", Mixed), // Version 1's default: keys where the layout has them, Unicode for the rest.
         new("mixed-slow", Mixed, 120),
