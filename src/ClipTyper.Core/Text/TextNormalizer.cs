@@ -6,6 +6,7 @@ namespace ClipTyper.Core.Text;
 /// <remarks>
 /// Output guarantees: line breaks are a single <c>'\n'</c> (CRLF, CR, NEL, U+2028 and U+2029 are all one line break),
 /// and no control character other than <c>'\n'</c> and <c>'\t'</c> remains, so nothing invisible reaches the target.
+/// Full-width characters are folded first when asked, so a full-width space counts as whitespace.
 /// </remarks>
 public static class TextNormalizer
 {
@@ -25,9 +26,11 @@ public static class TextNormalizer
         var lineStart = 0;
         var inIndentation = true;
 
+        var halfWidth = options.ConvertFullWidthToHalfWidth;
+
         for (var i = 0; i < text.Length; i++)
         {
-            var c = text[i];
+            var c = halfWidth ? FullWidth.ToHalfWidth(text[i]) : text[i];
             switch (c)
             {
                 case '\r' or '\n' or NextLine or LineSeparator or ParagraphSeparator:
