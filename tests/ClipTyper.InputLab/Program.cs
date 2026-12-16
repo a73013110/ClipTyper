@@ -177,6 +177,7 @@ internal static class Driver
         new("unicode-enter-vk", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.VirtualKeyAndScanCode),
         new("unicode-shift-flush", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.ShiftFlush),
         new("unicode-ctrl-flush", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.CtrlFlush),
+        new("unicode-ctrl-held", (t, l) => KeystrokePlanner.Create(t, InputMode.Unicode, l).Keystrokes, Sender: LabSender.CtrlHeld),
         new("mixed", Mixed), // Version 1's default: keys where the layout has them, Unicode for the rest.
         new("mixed-slow", Mixed, 120),
     ];
@@ -494,10 +495,33 @@ internal static unsafe class LabSender
         return ClipTyper.Windows.Native.NativeMethods.SendInput(2, events, sizeof(ClipTyper.Windows.Native.INPUT)) == 2;
     }
 
-    /// <summary>Like the product; after a non-ASCII punctuation mark, taps Shift twice (an input method's mode toggle).</summary>
+    /// <summary>Text as Unicode packets sent while Ctrl is held (input methods leave Ctrl combinations alone).</summary>
+    public static bool CtrlHeld(Keystroke keystroke)
+    {
+        if (keystroke.Kind != KeystrokeKind.Unicode)
+        {
+            return Win32KeySender.Instance.Send(keystroke);
+        }
+
+        Span<char> units = stackalloc char[2];
+        var count = keystroke.Character.EncodeToUtf16(units);
+        var events = stackalloc ClipTyper.Windows.Native.INPUT[6];
+        var n = 0;
+        events[n++] = Key(0x11, 0x1D, 0);
+        for (var i = 0; i < count; i++)
+        {
+            events[n++] = Key(0, units[i], ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_UNICODE);
+            events[n++] = Key(0, units[i], ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_UNICODE | ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_KEYUP);
+        }
+
+        events[n++] = Key(0x11, 0x1D, ClipTyper.Windows.Native.KEYBDINPUT.KEYEVENTF_KEYUP);
+        return ClipTyper.Windows.Native.NativeMethods.SendInput((uint)n, events, sizeof(ClipTyper.Windows.Native.INPUT)) == n;
+    }
+
+    /// <summary>Like the product; after each Unicode packet, taps Shift twice (an input method's mode toggle).</summary>
     public static bool ShiftFlush(Keystroke keystroke) => SendThenTap(keystroke, 0x10, 0x2A, 2);
 
-    /// <summary>Like the product; after a non-ASCII punctuation mark, taps Ctrl once.</summary>
+    /// <summary>Like the product; after each Unicode packet, taps Ctrl once.</summary>
     public static bool CtrlFlush(Keystroke keystroke) => SendThenTap(keystroke, 0x11, 0x1D, 1);
 
     private static bool SendThenTap(Keystroke keystroke, ushort virtualKey, ushort scan, int taps)
@@ -507,7 +531,7 @@ internal static unsafe class LabSender
             return false;
         }
 
-        if (keystroke.Kind == KeystrokeKind.Unicode && keystroke.Character.Value > 0x7F && Rune.IsPunctuation(keystroke.Character))
+        if (keystroke.Kind == KeystrokeKind.Unicode)
         {
             var events = stackalloc ClipTyper.Windows.Native.INPUT[2];
             for (var i = 0; i < taps; i++)

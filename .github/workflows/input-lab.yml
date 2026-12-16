@@ -10,7 +10,7 @@ on:
       suite:
         description: Which targets to run
         type: choice
-        options: [all, ime]
+        options: [all, ime, ime-vs]
         default: all
 
 permissions:
@@ -54,6 +54,7 @@ jobs:
           '@ | Set-Content C:\lab\helpers.ps1
 
       - name: Chinese input method (Microsoft Bopomofo) in a text box
+        if: inputs.suite != 'all'
         continue-on-error: true
         run: |
           . C:\lab\helpers.ps1
@@ -68,6 +69,7 @@ jobs:
           $list[1].InputMethodTips.Add('0404:{B115690A-EA02-48D5-A231-E3578D2FDF80}{B2F9C502-1742-11D4-9790-0080C882687E}')
           Set-WinUserLanguageList $list -Force
           Get-WinUserLanguageList | Format-List | Out-Host
+          if ('${{ inputs.suite }}' -eq 'ime-vs') { exit 0 }
           $failed = 0
           foreach ($mode in 'alpha', 'native') {
             $dir = "C:\lab\ime-$mode"
@@ -117,12 +119,12 @@ jobs:
             '--dismiss', 'Skip and add accounts later;Not now;Start Visual Studio;Continue without code;OK')
           # The first start shows first-run pages that take the focus; get them out of the way.
           C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\warmup.txt --only unicode | Out-Null
-          if ('${{ inputs.suite }}' -eq 'ime') {
+          if ('${{ inputs.suite }}' -ne 'all') {
             $failed = 0
-            foreach ($mode in 'native', 'alpha') {
-              foreach ($sample in 'ime-sample.sql', 'probe.txt') {
+            foreach ($mode in 'alpha', 'native') {
+              foreach ($sample in 'ime-sample.sql') {
                 Write-Host "##### Visual Studio, Bopomofo $mode, $sample"
-                C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\ime.sql --text "tests\ClipTyper.InputLab\$sample" --ime $mode --only unicode,mixed
+                C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\ime.sql --text "tests\ClipTyper.InputLab\$sample" --ime $mode --only unicode,unicode-slow,unicode-ctrl-flush,unicode-shift-flush,unicode-ctrl-held
                 if ($LASTEXITCODE) { $failed++ }
               }
             }
@@ -142,6 +144,7 @@ jobs:
           exit $code
 
       - name: Remote Desktop loopback
+        if: inputs.suite != 'ime-vs'
         continue-on-error: true
         run: |
           . C:\lab\helpers.ps1
