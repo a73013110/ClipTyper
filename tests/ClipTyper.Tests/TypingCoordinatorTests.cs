@@ -23,6 +23,52 @@ public class TypingCoordinatorTests
     }
 
     [Fact]
+    public async Task Types_with_the_target_input_method_off_and_turns_it_back_on()
+    {
+        var platform = new FakePlatform();
+        var suspendedAtEachKeystroke = new List<bool>();
+        platform.Sender.AfterSend = _ => suspendedAtEachKeystroke.Add(platform.InputMethodSuspended);
+
+        var result = await new TypingCoordinator(platform).TypeAsync("（a）\n", Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(TypingOutcome.Completed, result.Outcome);
+        Assert.Equal([FakePlatform.Editor], platform.SuspendedTargets);
+        Assert.Equal([true, true, true], suspendedAtEachKeystroke);
+        Assert.False(platform.InputMethodSuspended);
+    }
+
+    [Fact]
+    public async Task Turns_the_input_method_back_on_when_typing_is_interrupted()
+    {
+        var platform = new FakePlatform();
+        platform.Sender.AfterSend = count =>
+        {
+            if (count == 2)
+            {
+                platform.Interrupt!(TypingOutcome.InterruptedByInput);
+            }
+        };
+
+        var result = await new TypingCoordinator(platform).TypeAsync("abcdef", Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(TypingOutcome.InterruptedByInput, result.Outcome);
+        Assert.Single(platform.SuspendedTargets);
+        Assert.False(platform.InputMethodSuspended);
+    }
+
+    [Fact]
+    public async Task Leaves_the_input_method_alone_when_nothing_is_typed()
+    {
+        var platform = new FakePlatform();
+        var options = Fast with { Mode = Core.Input.InputMode.Keyboard };
+
+        var result = await new TypingCoordinator(platform).TypeAsync("a中", options, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(TypingOutcome.UnsupportedCharacters, result.Outcome);
+        Assert.Empty(platform.SuspendedTargets);
+    }
+
+    [Fact]
     public async Task Rejects_text_over_the_maximum_length()
     {
         var platform = new FakePlatform();

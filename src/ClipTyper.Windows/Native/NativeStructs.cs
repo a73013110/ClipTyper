@@ -112,3 +112,26 @@ internal unsafe struct NOTIFYICONDATAW
     public Guid guidItem;
     public nint hBalloonIcon;
 }
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct GUITHREADINFO
+{
+    public int cbSize;
+    public uint flags;
+    public nint hwndActive;
+    public nint hwndFocus;
+    public nint hwndCapture;
+    public nint hwndMenuOwner;
+    public nint hwndMoveSize;
+    public nint hwndCaret;
+    public RECT rcCaret;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct RECT
+{
+    public int left;
+    public int top;
+    public int right;
+    public int bottom;
+}
