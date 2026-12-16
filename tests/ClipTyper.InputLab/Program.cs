@@ -122,10 +122,11 @@ internal static class Target
             var cmdPath = Path.Combine(dir, "cmd.txt");
             if (File.Exists(cmdPath))
             {
-                var parts = File.ReadAllText(cmdPath).Trim().Split(' ', 2);
+                var parts = File.ReadAllText(cmdPath).Trim().Split(' ');
                 File.Delete(cmdPath);
-                if (parts is ["reset", var id])
+                if (parts is ["reset", var id, ..])
                 {
+                    ime = parts.Length > 2 ? parts[2] : ime;
                     current = id;
                     box.Clear();
                     trace.Clear();
@@ -134,6 +135,11 @@ internal static class Target
                     Program.BringToFront(new WindowInteropHelper(window).Handle);
                     window.Activate();
                     box.Focus();
+                    if (parts.Length > 2)
+                    {
+                        Ime.Activate(box, parts[2]);
+                    }
+
                     var focused = Program.Native.GetForegroundWindow() == new WindowInteropHelper(window).Handle;
                     File.WriteAllText(Path.Combine(dir, $"ack-{id}.txt"), (focused ? "focused" : "not-focused") + (ime is null ? string.Empty : $" ({Ime.Describe()})"));
                 }
@@ -190,13 +196,15 @@ internal static class Driver
         var focusProcess = options.Get("focus");
         var only = options.Get("only")?.Split(',');
         var tag = options.Get("tag") ?? "t";
+        var targetIme = options.Get("target-ime");
+        var focusIme = options.Get("ime");
 
         var failures = 0;
         var trial = 0;
         foreach (var strategy in Strategies.Where(s => only is null || only.Contains(s.Name)))
         {
             var id = $"{tag}{++trial}-{strategy.Name}";
-            File.WriteAllText(Path.Combine(dir, "cmd.txt"), $"reset {id}");
+            File.WriteAllText(Path.Combine(dir, "cmd.txt"), $"reset {id} {targetIme}".TrimEnd());
             var ack = WaitForFile(Path.Combine(dir, $"ack-{id}.txt"), TimeSpan.FromSeconds(60));
             Thread.Sleep(500);
 
@@ -206,6 +214,10 @@ internal static class Driver
                 focusWindow = Process.GetProcessesByName(focusProcess).Select(p => p.MainWindowHandle).FirstOrDefault(h => h != 0);
                 Program.BringToFront(focusWindow);
                 Thread.Sleep(1000);
+                if (focusIme is not null)
+                {
+                    Console.WriteLine($"   {focusProcess} input method: {ExternalIme.Apply(focusWindow, focusIme)}");
+                }
             }
 
             var foreground = Program.Native.GetForegroundWindow();
@@ -275,6 +287,11 @@ internal static class Driver
 
             Program.BringToFront(window);
             Thread.Sleep(3000);
+            if (options.Get("ime") is { } appIme)
+            {
+                Console.WriteLine($"   input method: {ExternalIme.Apply(Program.Native.GetForegroundWindow(), appIme)}");
+            }
+
             var foreground = Program.Native.GetForegroundWindow();
             var layout = new Win32TypingPlatform().GetKeyboardLayout(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false));
             var keystrokes = strategy.Plan(text, layout);

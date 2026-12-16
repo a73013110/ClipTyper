@@ -69,7 +69,7 @@ jobs:
           Set-WinUserLanguageList $list -Force
           Get-WinUserLanguageList | Format-List | Out-Host
           $failed = 0
-          foreach ($mode in 'alpha', 'native', 'alpha-full', 'native-full') {
+          foreach ($mode in 'alpha', 'native') {
             $dir = "C:\lab\ime-$mode"
             New-Item $dir -ItemType Directory -Force | Out-Null
             Start-Process C:\lab\bin\ClipTyper.InputLab.exe -ArgumentList 'target', '--dir', $dir, '--ime', $mode
@@ -77,7 +77,7 @@ jobs:
             Write-Host "##### Bopomofo $mode : $(Get-Content "$dir\ready.txt")"
             foreach ($sample in 'ime-sample.sql', 'probe.txt') {
               Write-Host "##### Bopomofo $mode, $sample"
-              C:\lab\bin\ClipTyper.InputLab.exe run --dir $dir --text "tests\ClipTyper.InputLab\$sample" --tag "$($sample[0])" --only unicode,unicode-shift-flush,unicode-ctrl-flush
+              C:\lab\bin\ClipTyper.InputLab.exe run --dir $dir --text "tests\ClipTyper.InputLab\$sample" --tag "$($sample[0])" --only unicode,mixed
               if ($LASTEXITCODE) { $failed++ }
             }
             Save-Screen "ime-$mode"
@@ -108,7 +108,6 @@ jobs:
           C:\lab\bin\ClipTyper.InputLab.exe app --exe notepad.exe --file C:\lab\notepad\sample.txt --text tests\ClipTyper.InputLab\sample.sql
 
       - name: Visual Studio editor (the editor SQL Server Management Studio is built on)
-        if: inputs.suite == 'all'
         continue-on-error: true
         run: |
           $devenv = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property productPath
@@ -118,6 +117,19 @@ jobs:
             '--dismiss', 'Skip and add accounts later;Not now;Start Visual Studio;Continue without code;OK')
           # The first start shows first-run pages that take the focus; get them out of the way.
           C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\warmup.txt --only unicode | Out-Null
+          if ('${{ inputs.suite }}' -eq 'ime') {
+            $failed = 0
+            foreach ($mode in 'native', 'alpha') {
+              foreach ($sample in 'ime-sample.sql', 'probe.txt') {
+                Write-Host "##### Visual Studio, Bopomofo $mode, $sample"
+                C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\ime.sql --text "tests\ClipTyper.InputLab\$sample" --ime $mode --only unicode,mixed
+                if ($LASTEXITCODE) { $failed++ }
+              }
+            }
+            . C:\lab\helpers.ps1
+            Save-Screen vs-ime-end
+            exit $failed
+          }
           Write-Host '##### Visual Studio, plain text'
           C:\lab\bin\ClipTyper.InputLab.exe app @common --file C:\lab\vs\sample.txt --only unicode,mixed
           $failed = [int]($LASTEXITCODE -ne 0)
@@ -130,7 +142,6 @@ jobs:
           exit $code
 
       - name: Remote Desktop loopback
-        if: inputs.suite == 'all'
         continue-on-error: true
         run: |
           . C:\lab\helpers.ps1
@@ -143,7 +154,19 @@ jobs:
           New-Item C:\lab\remote -ItemType Directory -Force | Out-Null
           icacls C:\lab /grant 'Everyone:(OI)(CI)F' /T | Out-Null
           # The target starts when labrdp logs on (runneradmin is already logged on, so it is not started twice).
-          Set-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name InputLab -Value 'C:\lab\bin\ClipTyper.InputLab.exe target --dir C:\lab\remote'
+          # In the input method suite the remote user first gets Microsoft Bopomofo in its language list.
+          @'
+          if (Test-Path C:\lab\remote-ime.txt) {
+            $list = New-WinUserLanguageList en-US
+            $list.Add('zh-TW')
+            $list[1].InputMethodTips.Clear()
+            $list[1].InputMethodTips.Add('0404:{B115690A-EA02-48D5-A231-E3578D2FDF80}{B2F9C502-1742-11D4-9790-0080C882687E}')
+            Set-WinUserLanguageList $list -Force
+          }
+          Start-Process C:\lab\bin\ClipTyper.InputLab.exe -ArgumentList 'target', '--dir', 'C:\lab\remote'
+          '@ | Set-Content C:\lab\remote-start.ps1
+          if ('${{ inputs.suite }}' -eq 'ime') { 'yes' | Set-Content C:\lab\remote-ime.txt }
+          Set-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name InputLab -Value 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\lab\remote-start.ps1'
           cmdkey /generic:TERMSRV/127.0.0.2 /user:labrdp /pass:$pw | Out-Null
           New-Item 'HKCU:\Software\Microsoft\Terminal Server Client' -Force | Out-Null
           Set-ItemProperty 'HKCU:\Software\Microsoft\Terminal Server Client' -Name AuthenticationLevelOverride -Value 0 -Type DWord
@@ -166,6 +189,20 @@ jobs:
           if (-not (Wait-File C:\lab\remote\ready.txt 180)) {
             Get-Process | Where-Object MainWindowTitle | ForEach-Object { Write-Host "window: $($_.ProcessName) '$($_.MainWindowTitle)'" }
             Save-Screen rdp-not-ready; throw 'remote target did not start'
+          }
+          if ('${{ inputs.suite }}' -eq 'ime') {
+            foreach ($mode in 'native', 'alpha') {
+              foreach ($sample in 'ime-sample.sql', 'probe.txt') {
+                Write-Host "##### Remote Desktop, Bopomofo $mode in the remote text box, $sample"
+                C:\lab\bin\ClipTyper.InputLab.exe run --dir C:\lab\remote --text "tests\ClipTyper.InputLab\$sample" --focus mstsc --tag "r$mode$($sample[0])" --target-ime $mode --only unicode,mixed
+                if ($LASTEXITCODE) { $failed++ }
+              }
+            }
+            Write-Host '##### Remote Desktop, Bopomofo native on the local Remote Desktop window'
+            C:\lab\bin\ClipTyper.InputLab.exe run --dir C:\lab\remote --text tests\ClipTyper.InputLab\ime-sample.sql --focus mstsc --tag l --ime native --only unicode
+            if ($LASTEXITCODE) { $failed++ }
+            Save-Screen rdp-ime
+            exit $failed
           }
           Write-Host '##### Remote Desktop, windowed'
           C:\lab\bin\ClipTyper.InputLab.exe run --dir C:\lab\remote --text tests\ClipTyper.InputLab\sample.sql --focus mstsc --tag w

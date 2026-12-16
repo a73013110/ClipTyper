@@ -75,3 +75,73 @@ internal static class Ime
         int ActivateProfile(uint profileType, ushort langId, ref Guid clsid, ref Guid profile, nint hkl, uint flags);
     }
 }
+
+/// <summary>Switches another process's window to Microsoft Bopomofo, the way the language bar does.</summary>
+internal static partial class ExternalIme
+{
+    public static string Apply(nint window, string mode)
+    {
+        PostMessageW(window, 0x0050 /* WM_INPUTLANGCHANGEREQUEST */, 0, 0x04040404);
+        Thread.Sleep(1500);
+        var focus = FocusOf(window);
+        var imeWindow = ImmGetDefaultIMEWnd(focus);
+        var conversion = mode switch
+        {
+            "native" => 0x1,
+            "native-full" => 0x9,
+            "alpha-full" => 0x8,
+            _ => 0x0,
+        };
+        SendMessageW(imeWindow, 0x0283 /* WM_IME_CONTROL */, 0x0006 /* IMC_SETOPENSTATUS */, 1);
+        SendMessageW(imeWindow, 0x0283, 0x0002 /* IMC_SETCONVERSIONMODE */, conversion);
+        Thread.Sleep(500);
+        return Describe(window);
+    }
+
+    public static string Describe(nint window)
+    {
+        var focus = FocusOf(window);
+        var imeWindow = ImmGetDefaultIMEWnd(focus);
+        var open = SendMessageW(imeWindow, 0x0283, 0x0005 /* IMC_GETOPENSTATUS */, 0);
+        var conversion = SendMessageW(imeWindow, 0x0283, 0x0001 /* IMC_GETCONVERSIONMODE */, 0);
+        return $"focus={focus:x}, layout={Program.LayoutOf(focus)}, imeWindow={imeWindow:x}, open={open}, conversion=0x{conversion:x}";
+    }
+
+    private static nint FocusOf(nint window)
+    {
+        var thread = ClipTyper.Windows.Native.NativeMethods.GetWindowThreadProcessId(window, out _);
+        var info = new GuiThreadInfo { Size = Marshal.SizeOf<GuiThreadInfo>() };
+        return GetGUIThreadInfo(thread, ref info) && info.Focus != 0 ? info.Focus : window;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GuiThreadInfo
+    {
+        public int Size;
+        public int Flags;
+        public nint Active;
+        public nint Focus;
+        public nint Capture;
+        public nint MenuOwner;
+        public nint MoveSize;
+        public nint Caret;
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetGUIThreadInfo(uint thread, ref GuiThreadInfo info);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool PostMessageW(nint window, uint message, nint wParam, nint lParam);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint SendMessageW(nint window, uint message, nint wParam, nint lParam);
+
+    [LibraryImport("imm32.dll")]
+    private static partial nint ImmGetDefaultIMEWnd(nint window);
+}
