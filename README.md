@@ -23,8 +23,11 @@
 
 需要 Windows 10 1607 以上或 Windows 11（x64）。
 
-- 下載：到 GitHub Actions 的 CI 執行結果，下載 `ClipTyper-win-x64` 成品，裡面的 `ClipTyper.exe` 是單一執行檔，不需另外安裝 .NET。
-- 自行發版（需要 [.NET 10 SDK](https://dotnet.microsoft.com/download)）：在專案根目錄執行
+- 下載：到 [Releases](https://github.com/a73013110/ClipTyper/releases/latest) 下載 `ClipTyper.exe`（[直接下載最新版](https://github.com/a73013110/ClipTyper/releases/latest/download/ClipTyper.exe)）。這是單一執行檔，不需另外安裝 .NET，放在任何資料夾直接執行即可；更新時用新版覆蓋舊檔，設定保留在 `%APPDATA%\ClipTyper`。
+  - 執行檔沒有程式碼簽章，第一次執行時 Windows SmartScreen 可能顯示「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」即可。
+  - 想確認下載的檔案沒被竄改：用 `Get-FileHash ClipTyper.exe` 算出的 SHA256 對照 Release 附的 `SHA256SUMS.txt`；或用 [GitHub CLI](https://cli.github.com/) 執行 `gh attestation verify ClipTyper.exe --repo a73013110/ClipTyper`，確認它是由本專案的發版流程從原始碼建置的。
+  - 還沒發版的最新程式碼：到 GitHub Actions 的 CI 執行結果下載 `ClipTyper-win-x64` 成品。
+- 自行建置執行檔（需要 [.NET 10 SDK](https://dotnet.microsoft.com/download)）：在專案根目錄執行
 
   ```powershell
   .\publish.cmd
@@ -144,6 +147,22 @@ dotnet test --solution ClipTyper.slnx
 修改圖示時，編輯 `assets/icon` 裡的 SVG，再執行 `python assets/icon/build_ico.py`（需要 `pip install cairosvg pillow`）重新產生 `ClipTyper.ico`。視窗與工作列直接使用 exe 內的圖示，不需要另外設定。
 
 測試使用 Microsoft Testing Platform（設定在 `global.json`）。專案設定了 `EnableWindowsTargeting`，因此在 Linux 也能建置與執行單元測試，但實際輸入只能在 Windows 上驗證。
+
+### 發布新版本
+
+版本號以 git tag 為準。在 `main` 上推送 `v主.次.修` 格式的 tag，GitHub Actions 的「Release」流程就會在 Windows 上建置並跑完所有測試，產出帶有該版本號的 `ClipTyper.exe`，再建立 GitHub Release，附上 `ClipTyper.exe`、`SHA256SUMS.txt`、自動產生的版本說明（列出上一版之後合併的 PR）與建置來源證明（artifact attestation）。
+
+```powershell
+git checkout main
+git pull
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+- tag 帶有預先發行版本字尾（例如 `v1.1.0-beta.1`）時會標成「Pre-release」，不會成為「最新版」，「安裝與執行」裡的直接下載連結也不會指到它。
+- 只有以 `v` 開頭的 tag 會觸發發版。格式不對（例如 `v1.0`）時流程會直接失敗，不會建置也不會發版；刪掉錯的 tag（`git tag -d v1.0`、`git push origin :refs/tags/v1.0`）再推一次正確的即可。
+- 建置或測試失敗時不會建立 Release。修好並合併到 `main` 後，用上面同樣的方式刪掉該 tag，再在新的 commit 上重新打 tag 推送。
+- 本機建置的執行檔版本是 `0.0.0-dev`；要在本機產出指定版本可執行 `.\publish.cmd -Version 1.0.0`。
 
 ## 授權
 
