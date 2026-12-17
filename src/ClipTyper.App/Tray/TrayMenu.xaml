@@ -1,11 +1,12 @@
 <ContextMenu x:Class="ClipTyper.App.Tray.TrayMenu"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:ClipTyper.Presentation.Resources;assembly=ClipTyper.Presentation"
              Style="{StaticResource {x:Type ContextMenu}}"
              Placement="MousePoint">
   <!-- The notification-area icon's menu. A subclass does not pick up the implicit ContextMenu style, hence Style above.
        The bold item is what clicking the icon does, as Windows menus show it. -->
-  <MenuItem AutomationProperties.AutomationId="TrayOpen" Header="開啟 ClipTyper" FontWeight="SemiBold" Click="OnOpenClick" />
+  <MenuItem AutomationProperties.AutomationId="TrayOpen" Header="{x:Static res:Strings.Tray_Open}" FontWeight="SemiBold" Click="OnOpenClick" />
   <Separator />
-  <MenuItem AutomationProperties.AutomationId="TrayExit" Header="結束" Click="OnExitClick" />
+  <MenuItem AutomationProperties.AutomationId="TrayExit" Header="{x:Static res:Strings.Tray_Exit}" Click="OnExitClick" />
 </ContextMenu>

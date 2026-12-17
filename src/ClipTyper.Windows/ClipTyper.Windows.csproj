@@ -1,15 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Win32 implementation of the Core abstractions: SendInput, keyboard layouts, low-level hooks, timers, hotkeys, clipboard. -->
+  <!-- Infrastructure layer: Win32 implementations of the Core ports (SendInput, keyboard layouts, hooks, timers) and desktop integration (hotkeys, notification-area icon, clipboard, single instance). -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ClipTyper.Core\ClipTyper.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="ClipTyper.Tests" />
     <InternalsVisibleTo Include="ClipTyper.InputLab" />
   </ItemGroup>
 </Project>

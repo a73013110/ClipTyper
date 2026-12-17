@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- User-facing text (Traditional Chinese, the neutral language). Add Strings.<culture>.resx to translate. -->
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Shell_HotkeyHint" xml:space="preserve">
+    <value>在任何視窗按下，即可輸入剪貼簿文字</value>
+    <comment>Toolbar, after the hotkey's key caps.</comment>
+  </data>
+  <data name="Shell_LoadClipboard" xml:space="preserve">
+    <value>從剪貼簿載入</value>
+  </data>
+  <data name="Shell_Settings" xml:space="preserve">
+    <value>設定</value>
+    <comment>Toolbar toggle and the settings page title.</comment>
+  </data>
+  <data name="Shell_Stop" xml:space="preserve">
+    <value>停止</value>
+  </data>
+  <data name="Shell_Send" xml:space="preserve">
+    <value>倒數後送出</value>
+  </data>
+  <data name="Editor_Name" xml:space="preserve">
+    <value>要輸入的文字</value>
+    <comment>Accessible name of the editor.</comment>
+  </data>
+  <data name="Editor_Placeholder" xml:space="preserve">
+    <value>在這裡貼上或輸入文字。按「倒數後送出」，再於倒數期間點選目標視窗。</value>
+  </data>
+  <data name="Editor_Summary" xml:space="preserve">
+    <value>{0:N0} 個字元 · {1:N0} 行</value>
+    <comment>{0} characters, {1} lines.</comment>
+  </data>
+  <data name="Tray_ToolTip" xml:space="preserve">
+    <value>ClipTyper
+按 {0} 輸入剪貼簿文字</value>
+    <comment>{0} is the hotkey, e.g. Ctrl+Shift+V.</comment>
+  </data>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>開啟 ClipTyper</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>結束</value>
+  </data>
+  <data name="Error_Unexpected" xml:space="preserve">
+    <value>發生未預期的錯誤：
+{0}</value>
+  </data>
+  <data name="Settings_HotkeyGroup" xml:space="preserve">
+    <value>快捷鍵</value>
+  </data>
+  <data name="Settings_Hotkey" xml:space="preserve">
+    <value>全域快捷鍵</value>
+  </data>
+  <data name="Settings_HotkeyDescription" xml:space="preserve">
+    <value>點一下後按下新的組合鍵。需搭配 Ctrl、Alt 或 Win，F1–F24 可單獨使用。</value>
+  </data>
+  <data name="Settings_HotkeyPrompt" xml:space="preserve">
+    <value>請按下新的組合鍵</value>
+    <comment>Shown in the shortcut box while it records.</comment>
+  </data>
+  <data name="Settings_Countdown" xml:space="preserve">
+    <value>倒數秒數</value>
+  </data>
+  <data name="Settings_CountdownDescription" xml:space="preserve">
+    <value>按「倒數後送出」後，留給你切換到目標視窗的時間。</value>
+  </data>
+  <data name="Settings_InputGroup" xml:space="preserve">
+    <value>輸入</value>
+  </data>
+  <data name="Settings_InputMode" xml:space="preserve">
+    <value>輸入方式</value>
+  </data>
+  <data name="Settings_MaxLength" xml:space="preserve">
+    <value>最大字數</value>
+  </data>
+  <data name="Settings_MaxLengthDescription" xml:space="preserve">
+    <value>超過就拒絕輸入，避免誤把超大的剪貼簿內容打出去。</value>
+  </data>
+  <data name="Settings_CloseCompletionLists" xml:space="preserve">
+    <value>Enter／Tab 前關閉自動完成</value>
+  </data>
+  <data name="Settings_CloseCompletionListsDescription" xml:space="preserve">
+    <value>SSMS、Visual Studio、VS Code 的自動完成清單開著時，Enter 會被拿去選字而不換行。開啟後先按 Esc 關掉清單。命令列（cmd、PowerShell）的 Esc 會清掉整行，別開。</value>
+  </data>
+  <data name="Settings_PacingGroup" xml:space="preserve">
+    <value>節奏</value>
+  </data>
+  <data name="Settings_CharDelay" xml:space="preserve">
+    <value>每字間隔</value>
+  </data>
+  <data name="Settings_CharDelayDescription" xml:space="preserve">
+    <value>遠端桌面掉字時調高。</value>
+  </data>
+  <data name="Settings_NewlineDelay" xml:space="preserve">
+    <value>Enter 後間隔</value>
+  </data>
+  <data name="Settings_NewlineDelayDescription" xml:space="preserve">
+    <value>讓會自動縮排的編輯器先處理完新的一行。</value>
+  </data>
+  <data name="Settings_ChunkSize" xml:space="preserve">
+    <value>每批字數</value>
+  </data>
+  <data name="Settings_ChunkSizeDescription" xml:space="preserve">
+    <value>每打這麼多字就多停一下，讓遠端跟上；0 表示不分批。</value>
+  </data>
+  <data name="Settings_ChunkPause" xml:space="preserve">
+    <value>每批後暫停</value>
+  </data>
+  <data name="Settings_TextGroup" xml:space="preserve">
+    <value>文字整理</value>
+  </data>
+  <data name="Settings_ConvertTabs" xml:space="preserve">
+    <value>Tab 轉成空白</value>
+  </data>
+  <data name="Settings_ConvertTabsDescription" xml:space="preserve">
+    <value>目標編輯器把 Tab 當成自動完成時使用。</value>
+  </data>
+  <data name="Settings_TabWidth" xml:space="preserve">
+    <value>Tab 寬度</value>
+  </data>
+  <data name="Settings_StripIndentation" xml:space="preserve">
+    <value>移除每行開頭縮排</value>
+  </data>
+  <data name="Settings_StripIndentationDescription" xml:space="preserve">
+    <value>目標編輯器（例如 SSMS）會自動縮排時使用，避免縮排越來越深。</value>
+  </data>
+  <data name="Settings_TrimTrailingWhitespace" xml:space="preserve">
+    <value>移除行尾空白</value>
+  </data>
+  <data name="Settings_TrimTrailingNewlines" xml:space="preserve">
+    <value>移除結尾空行</value>
+  </data>
+  <data name="Settings_TrimTrailingNewlinesDescription" xml:space="preserve">
+    <value>避免最後一個 Enter 在命令列直接執行。</value>
+  </data>
+  <data name="Settings_ReplaceNonBreakingSpaces" xml:space="preserve">
+    <value>不換行空白改成一般空白</value>
+  </data>
+  <data name="Settings_ReplaceNonBreakingSpacesDescription" xml:space="preserve">
+    <value>網頁或 Word 複製來的文字常含有不換行空白。</value>
+  </data>
+  <data name="Settings_FullWidthToHalfWidth" xml:space="preserve">
+    <value>全形符號改成半形</value>
+  </data>
+  <data name="Settings_FullWidthToHalfWidthDescription" xml:space="preserve">
+    <value>遠端的中文輸入法卡住（）、，。這類符號、換行也不見，又不能改遠端設定時使用。</value>
+  </data>
+  <data name="Settings_SavedNote" xml:space="preserve">
+    <value>設定變更後會立即儲存。</value>
+  </data>
+  <data name="Unit_Seconds" xml:space="preserve">
+    <value>秒</value>
+  </data>
+  <data name="Unit_Characters" xml:space="preserve">
+    <value>字</value>
+  </data>
+  <data name="Unit_Milliseconds" xml:space="preserve">
+    <value>ms</value>
+  </data>
+  <data name="Unit_Columns" xml:space="preserve">
+    <value>格</value>
+  </data>
+  <data name="InputMode_Unicode" xml:space="preserve">
+    <value>Unicode</value>
+  </data>
+  <data name="InputMode_UnicodeDescription" xml:space="preserve">
+    <value>建議。直接送出字元本身，不受鍵盤配置、Shift 與輸入法影響。</value>
+  </data>
+  <data name="InputMode_Keyboard" xml:space="preserve">
+    <value>模擬按鍵</value>
+  </data>
+  <data name="InputMode_KeyboardDescription" xml:space="preserve">
+    <value>每個字元都模擬成按鍵，只給不收 Unicode 的目標，例如虛擬機主控台。</value>
+  </data>
+  <data name="Status_Ready" xml:space="preserve">
+    <value>就緒。</value>
+  </data>
+  <data name="Status_ClipboardEmpty" xml:space="preserve">
+    <value>剪貼簿沒有文字，或暫時無法讀取。</value>
+  </data>
+  <data name="Status_ClipboardLoaded" xml:space="preserve">
+    <value>已從剪貼簿載入 {0} 個字元。</value>
+  </data>
+  <data name="Status_Countdown" xml:space="preserve">
+    <value>{0} 秒後開始輸入，請切換到目標視窗…（按 {1} 或「停止」取消）</value>
+    <comment>{0} seconds left, {1} the hotkey.</comment>
+  </data>
+  <data name="Status_Cancelled" xml:space="preserve">
+    <value>已取消。</value>
+  </data>
+  <data name="Status_Error" xml:space="preserve">
+    <value>發生錯誤：{0}</value>
+  </data>
+  <data name="Status_HotkeySet" xml:space="preserve">
+    <value>快捷鍵已設為 {0}。</value>
+  </data>
+  <data name="Status_HotkeyUnsupported" xml:space="preserve">
+    <value>不支援這組按鍵。請用 Ctrl、Alt 或 Win 搭配 A–Z、0–9、F1–F24、Space、Insert 或 Pause。</value>
+  </data>
+  <data name="Status_HotkeyUnavailable" xml:space="preserve">
+    <value>無法註冊快捷鍵 {0}，可能已被其他程式使用。請換一組快捷鍵。</value>
+  </data>
+  <data name="Status_SettingsNotSaved" xml:space="preserve">
+    <value>無法儲存設定：{0}</value>
+  </data>
+  <data name="Status_WaitingForKeyRelease" xml:space="preserve">
+    <value>請放開所有按鍵…</value>
+  </data>
+  <data name="Status_Typing" xml:space="preserve">
+    <value>正在輸入到「{0}」：{1}/{2}（按 Esc、任意鍵或點滑鼠即可中斷）</value>
+    <comment>{0} window title, {1} typed, {2} total.</comment>
+  </data>
+  <data name="Outcome_TypedCount" xml:space="preserve">
+    <value>（已輸入 {0}/{1} 個字元）</value>
+    <comment>Appended to interrupted outcomes.</comment>
+  </data>
+  <data name="Outcome_Completed" xml:space="preserve">
+    <value>完成：已輸入 {0} 個字元。</value>
+  </data>
+  <data name="Outcome_Cancelled" xml:space="preserve">
+    <value>已取消{0}。</value>
+    <comment>{0} is Outcome_TypedCount or empty.</comment>
+  </data>
+  <data name="Outcome_InterruptedByInput" xml:space="preserve">
+    <value>偵測到鍵盤或滑鼠操作，已中斷{0}。</value>
+  </data>
+  <data name="Outcome_FocusChanged" xml:space="preserve">
+    <value>焦點視窗已改變，已中斷{0}。</value>
+  </data>
+  <data name="Outcome_InputBlocked" xml:space="preserve">
+    <value>Windows 拒絕了模擬輸入{0}。目標視窗可能以系統管理員身分執行，請以相同權限執行 ClipTyper。</value>
+  </data>
+  <data name="Outcome_KeysStillHeld" xml:space="preserve">
+    <value>仍有按鍵被按住，已放棄輸入。請放開所有按鍵後再試。</value>
+  </data>
+  <data name="Outcome_Busy" xml:space="preserve">
+    <value>正在輸入中。</value>
+  </data>
+  <data name="Outcome_EmptyText" xml:space="preserve">
+    <value>沒有可輸入的文字。</value>
+  </data>
+  <data name="Outcome_TooLong" xml:space="preserve">
+    <value>文字太長（{0} 字元），已拒絕輸入。可在設定中調高「最大字數」。</value>
+  </data>
+  <data name="Outcome_NoTargetWindow" xml:space="preserve">
+    <value>找不到目前的焦點視窗。</value>
+  </data>
+  <data name="Outcome_TargetIsSelf" xml:space="preserve">
+    <value>焦點仍在 ClipTyper 上。倒數送出時請在倒數期間點選目標視窗；使用快捷鍵時請先點選目標視窗。</value>
+  </data>
+  <data name="Outcome_UnsupportedCharacters" xml:space="preserve">
+    <value>目前的鍵盤配置無法用按鍵輸入這些字元：{0}。請在設定中把輸入方式改成「Unicode」。</value>
+  </data>
+</root>

@@ -1,0 +1,49 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:conv="clr-namespace:ClipTyper.UI.Converters">
+  <!--
+    Building blocks the other style files share: text styles, the keyboard focus visual and visibility converters.
+    Merges the tokens, so a file that merges this one can use both.
+  -->
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Tokens.xaml" />
+  </ResourceDictionary.MergedDictionaries>
+
+  <conv:BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+  <conv:BooleanToVisibilityConverter x:Key="VisibleWhenFalse" Invert="True" />
+
+  <Style x:Key="Text.Title" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Title}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+  </Style>
+
+  <Style x:Key="Text.Secondary" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+
+  <Style x:Key="Text.Caption" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style x:Key="Text.Icon" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource Font.Icons}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Icon}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Keyboard focus: an accent outline just outside the control. Shown only when navigating with the keyboard. -->
+  <Style x:Key="FocusVisual">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Border Margin="{StaticResource Margin.Ring}" CornerRadius="{StaticResource Radius.Ring}" BorderThickness="2"
+                  BorderBrush="{DynamicResource Brush.Accent}" SnapsToDevicePixels="True" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>

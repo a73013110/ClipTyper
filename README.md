@@ -63,7 +63,7 @@
 
 ## 設定
 
-按視窗右上角的齒輪開啟設定頁，關閉程式時存到 `%APPDATA%\ClipTyper\settings.json`。介面跟隨 Windows 的淺色／深色模式（設定 → 個人化 → 色彩），切換後立即生效；也支援高對比主題。
+按視窗右上角的齒輪開啟設定頁，每次變更都會立即套用並存到 `%APPDATA%\ClipTyper\settings.json`。介面跟隨 Windows 的淺色／深色模式（設定 → 個人化 → 色彩），切換後立即生效；也支援高對比主題。
 
 | 設定 | 預設 | 說明 |
 | --- | --- | --- |
@@ -104,39 +104,97 @@
 
 ## 架構
 
+整個方案依「依賴只能往內指」的原則分成五個專案。內層不知道外層的存在，因此每一層都能單獨測試、單獨替換，也能整套拿去當新專案的範本。
+
+```
+                 ┌──────────────────────────────┐
+                 │ ClipTyper.App（組合根、畫面） │
+                 └──────┬──────────┬──────┬─────┘
+                        │          │      │
+      ┌─────────────────▼──┐  ┌────▼──────────────┐  ┌──────────────┐
+      │ ClipTyper.Windows  │  │ ClipTyper.        │  │ ClipTyper.UI │
+      │ （Win32 實作）      │  │ Presentation      │  │ （設計系統）  │
+      └─────────┬──────────┘  │ （服務、ViewModel）│  └──────────────┘
+                │             └────┬──────────────┘
+                │   ┌──────────────▼──┐
+                └──►│ ClipTyper.Core  │
+                    │（領域邏輯、介面）│
+                    └─────────────────┘
+```
+
+| 專案 | 目標框架 | 職責 | 可以參考 |
+| --- | --- | --- | --- |
+| `ClipTyper.Core` | net10.0 | 領域邏輯與「連接埠」介面：文字整理、按鍵規劃、輸入引擎、設定模型與儲存。 | 無 |
+| `ClipTyper.Windows` | net10.0-windows | Core 介面的 Win32 實作：SendInput、鍵盤配置、輸入法、低階 hook、計時器、全域快捷鍵、通知區域圖示、剪貼簿、單一執行個體。 | Core |
+| `ClipTyper.Presentation` | net10.0 | 應用服務與 ViewModel（MVVM，CommunityToolkit.Mvvm）、所有介面文字（`Strings.resx`）。不碰任何 UI 框架。 | Core |
+| `ClipTyper.UI` | net10.0-windows（WPF） | 可重複使用的設計系統：Tokens、淺色／深色／高對比色盤、控制項樣式、`SettingRow` 等小元件、`ThemeManager`。不認識 ClipTyper。 | 無 |
+| `ClipTyper.App` | net10.0-windows（WPF） | 組合根（`Composition`）、畫面（`Views/`）、通知區域（`Tray/`）、程式進入點。 | 全部 |
+
+這些規則由 `tests/ClipTyper.Architecture.Tests` 自動檢查：任何專案多參考了不該參考的層，或 Core、Presentation 用到 WPF，測試就會失敗。
+
 ```
 src/
-  ClipTyper.Core     (net10.0，純邏輯，可在任何平台測試)
-    Text/            TextNormalizer：換行、控制字元、Tab、縮排、結尾空行；FullWidth：全形轉半形
-    Input/           KeystrokePlanner：Enter/Tab → 按鍵（可選先按 Esc）；其他字元 → Unicode（或「模擬按鍵」模式下的按鍵，只允許 Shift）
-    Typing/          TypingEngine：節奏控制的輸入迴圈
-                     TypingCoordinator：一次一個工作階段（等放開按鍵 → 鎖定目標視窗 → 規劃 → 暫停目標輸入法並輸入 → 監看中斷）
-                     ITypingPlatform：作業系統服務的抽象介面
-    Settings/        AppSettings、Hotkey、SettingsStore（JSON，原子寫入，讀得懂舊版設定）
-  ClipTyper.Windows  (net10.0-windows，Win32 實作)
-    Win32KeySender        SendInput（掃描碼／Unicode），每字一次原子送出
-    Win32KeyboardLayout   VkKeyScanEx + MapVirtualKeyEx，並用 ToUnicodeEx 驗證（處理 Caps Lock、死鍵）
-    InputMethodSuspension 打字期間關掉目標視窗的輸入法（WM_IME_CONTROL），結束後打開
-    UserInputMonitor      低階鍵盤／滑鼠 hook，在獨立執行緒上偵測真實的按鍵與點擊
-    WaitableTimerPacer    高解析度計時器，精確到毫秒且可立即取消
-    GlobalHotkey、ClipboardText
-    DesktopTheme          讀取 Windows 淺色／深色設定，讓標題列配合主題
-  ClipTyper.App      (WPF，MVVM：CommunityToolkit.Mvvm)
-    Themes/          Tokens（字型、字級、圓角、動態）、Light／Dark／HighContrast 色盤、Controls（所有控制項樣板）
-    Theming/         ThemeManager：依 Windows 主題切換色盤並即時跟隨
-    Controls/        SettingRow、ShortcutRecorder（錄製快捷鍵）、樣板共用的附加屬性
-    ClipTyper.ico    程式圖示（由 assets/icon 產生）
+  ClipTyper.Core
+    Text/            TextNormalizer（換行、控制字元、Tab、縮排、結尾空行）、FullWidth（全形轉半形）
+    Input/           KeystrokePlanner（Enter/Tab → 按鍵，其他字元 → Unicode 或模擬按鍵）、Hotkey、KeyCombination
+    Typing/          TypingEngine（節奏控制的輸入迴圈）、TypingCoordinator（一次一個工作階段：等放開按鍵 → 鎖定目標
+                     視窗 → 規劃 → 暫停目標輸入法並輸入 → 監看中斷）、ITypingPlatform
+    Desktop/         IClipboard、IGlobalHotkey：桌面服務的介面
+    Settings/        AppSettings、ISettingsStore、JsonSettingsStore（原子寫入、讀得懂舊版設定）
+      Serialization/ System.Text.Json 原始碼產生器（不靠反射，啟動快、可 AOT）與轉換器
+  ClipTyper.Windows
+    Typing/          Win32TypingPlatform、Win32KeySender、Win32KeyboardLayout、InputMethodSuspension、
+                     UserInputMonitor、WaitableTimerPacer
+    Desktop/         MessageWindow（隱藏的訊息視窗，承載快捷鍵與通知圖示）、GlobalHotkey、NotifyIcon、
+                     Win32Clipboard、SingleInstance
+    Native/          P/Invoke 宣告與結構（結構大小有測試把關）
+    ServiceCollectionExtensions   AddWindowsPlatform()
+  ClipTyper.Presentation
+    Services/        SettingsService（變更即存）、TypingService（剪貼簿、倒數、輸入、停止）、HotkeyService、
+                     StatusService、TypingMessages
+    ViewModels/      ShellViewModel、EditorViewModel、SettingsViewModel
+    Resources/       Strings.resx（強型別，日後加語系只要加一個 Strings.<語系>.resx）
+    ServiceCollectionExtensions   AddPresentation()
+  ClipTyper.UI
+    Themes/          Tokens.xaml、Palettes/（Light、Dark、HighContrast）、Styles/（Foundation、Buttons、TextInput、
+                     Selection、Scrolling、Feedback、Menus、Layout）、DesignSystem.xaml（全部合併的入口）
+    Controls/        SettingRow、ButtonAssist、TextFieldAssist
+    Theming/         ThemeManager（跟隨 Windows 主題並即時切換，標題列一起變色）
+  ClipTyper.App
+    Program.cs       單一執行個體 → 建立服務 → 啟動 WPF
+    Composition.cs   唯一知道所有具體型別的地方
+    Views/           ShellWindow、EditorView、SettingsView（DataTemplate 依 ViewModel 型別自動挑畫面）
+    Tray/            TrayController、TrayMenu
+    Controls/        ShortcutRecorder（錄製快捷鍵）
+tests/
+  ClipTyper.Architecture.Tests   分層規則
+  ClipTyper.Core.Tests           領域邏輯（任何平台）
+  ClipTyper.Presentation.Tests   服務與 ViewModel，用假的剪貼簿、快捷鍵、時鐘（FakeTimeProvider）驅動（任何平台）
+  ClipTyper.Windows.Tests        Win32 結構大小（任何平台）
+  ClipTyper.UI.Tests             設計系統的程式碼（Windows）
+  ClipTyper.InputLab             實機輸入測試：把範例文字打進真正的文字框、記事本、Visual Studio 編輯器與遠端桌面
+                                 連線（可選擇開啟注音），比對實際收到的內容（GitHub Actions 的「Input lab」，手動執行）
 assets/
   icon/              圖示原稿：16、24 px 各自對齊像素的 SVG 與 256 px 的 SVG，以及產生 .ico 的 build_ico.py
-tests/
-  ClipTyper.Tests    (xUnit v3)
-  ClipTyper.InputLab 實機輸入測試：把範例文字打進真正的文字框、記事本、Visual Studio 編輯器與遠端桌面
-                     連線（可選擇開啟注音），比對實際收到的內容（GitHub Actions 的「Input lab」，手動執行）
 ```
 
-新增平台或輸入方式時，只需要實作 `ITypingPlatform` 或擴充 `InputMode`，核心流程不需要改動。
+### 設計原則
 
-介面的顏色一律用色盤裡的 `Brush.*`（DynamicResource），字級、圓角、間距用 `Tokens.xaml`；新增畫面時沿用 `Controls.xaml` 的樣式（例如 `Button.Primary`、`TextBox.Number`、`SettingsGroup`），不要在畫面裡直接寫顏色。CI 會在 Windows 上截下淺色與深色兩種主題的畫面（成品 `ClipTyper-screenshots`）。
+- **依賴反轉**：Core 只定義介面（`ITypingPlatform`、`IClipboard`、`IGlobalHotkey`、`ISettingsStore`），實作在外層，由 `Composition` 用 Microsoft.Extensions.DependencyInjection 組起來。時間一律經由 `TimeProvider`，測試可以快轉時鐘。
+- **單一職責的 ViewModel**：外殼、編輯器、設定各一個 ViewModel；跨畫面的狀態（設定、輸入進度、狀態列訊息）放在服務裡共用，而不是互相參考。
+- **畫面只有版面**：`Views/` 沒有邏輯，只有繫結；樣式一律來自 `ClipTyper.UI`。顏色用色盤裡的 `Brush.*`（DynamicResource），字級、圓角、間距用 `Tokens.xaml`（`Space.*`、`Inset.*`、`Gap.*`）；不要在畫面裡直接寫顏色或數字。
+- **文字集中管理**：介面上的每個字都在 `Strings.resx`，XAML 用 `{x:Static res:Strings.Xxx}` 取用。
+- **擴充點**：新的輸入方式擴充 `InputMode` 與 `KeystrokePlanner`；新的平台實作 `ITypingPlatform` 等介面並寫一個 `AddXxxPlatform()`；新的設定在 `AppSettings` 加欄位、在 `SettingsViewModel` 加屬性、在 `SettingsView` 加一列 `ui:SettingRow`。
+
+### 以本專案為範本開新專案
+
+1. 複製整個方案，把 `ClipTyper` 全部改成新名稱（專案資料夾、`.csproj`、命名空間、`ClipTyper.slnx`、`Composition` 裡的程式名稱）。
+2. `ClipTyper.UI` 與 `Directory.Build.props`、`Directory.Packages.props`、`tests/Directory.Build.props`、`.github/workflows` 可以原封不動沿用。
+3. 刪掉 Core 的 `Text/`、`Input/`、`Typing/` 與 Windows 的 `Typing/`，換成新專案的領域邏輯與實作；`Settings/`、`Desktop/` 視需要保留。
+4. 在 Presentation 寫新的服務與 ViewModel，在 App 的 `Views/` 寫對應畫面，並在 `App.xaml` 加一個 DataTemplate。
+5. 更新 `LayeringTests` 的專案清單，讓分層規則繼續受測試保護。
+
+CI 會在 Windows 上截下淺色與深色兩種主題的畫面（成品 `ClipTyper-screenshots`）。
 
 ## 開發
 

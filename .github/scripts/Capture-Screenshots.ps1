@@ -26,6 +26,7 @@ public static class Shot {
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
   [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(uint processId);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string className, string windowName);
   [DllImport("shell32.dll")] public static extern int Shell_NotifyIconGetRect(ref NOTIFYICONIDENTIFIER identifier, out RECT rect);
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr hWnd, int attribute, out RECT rect, int size);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -95,6 +96,7 @@ function Set-SettingsScroll($root, [double] $percent) {
 }
 
 # What Explorer sends ClipTyper's notification icon (id 1, WM_APP + 1, NOTIFYICON_VERSION_4) for a click or a right-click.
+# The icon belongs to ClipTyper's hidden message window (window class ClipTyper.MessageWindow), not to the main window.
 $trayMessage = 0x8001
 $traySelect = [IntPtr]((1 -shl 16) -bor 0x0400)      # NIN_SELECT
 $trayContextMenu = [IntPtr]((1 -shl 16) -bor 0x007B) # WM_CONTEXTMENU
@@ -143,8 +145,15 @@ function Get-TrayIconRect([IntPtr] $hwnd) {
   return $rect
 }
 
+function Get-TrayWindow {
+  $tray = [Shot]::FindWindow('ClipTyper.MessageWindow', $null)
+  if ($tray -eq [IntPtr]::Zero) { throw 'ClipTyper has no message window for its notification icon.' }
+  return $tray
+}
+
 function Test-Tray($process, [IntPtr] $hwnd, $root) {
   $window = $root.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)
+  $tray = Get-TrayWindow
   $isShown = { [Shot]::IsWindowVisible($hwnd) -and -not [Shot]::IsIconic($hwnd) }
 
   # Minimizing hides the window in the notification area; ClipTyper keeps running.
@@ -153,14 +162,14 @@ function Test-Tray($process, [IntPtr] $hwnd, $root) {
   if ($process.HasExited) { throw 'ClipTyper exited when minimized.' }
 
   # Explorer has the icon. Windows 11 puts a new icon under "Show hidden icons", so open that to take its picture.
-  Get-TrayIconRect $hwnd | Out-Null
+  Get-TrayIconRect $tray | Out-Null
   $hiddenIcons = $ae::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
     (New-Object System.Windows.Automation.PropertyCondition($ae::NameProperty, 'Show Hidden Icons')))
   if ($hiddenIcons) {
     $hiddenIcons.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     Start-Sleep -Seconds 2
   }
-  $iconRect = Get-TrayIconRect $hwnd
+  $iconRect = Get-TrayIconRect $tray
   Write-Host "Notification icon at $($iconRect.Left),$($iconRect.Top)-$($iconRect.Right),$($iconRect.Bottom)"
   Save-Rect ($iconRect.Left - 64) ($iconRect.Top - 32) ($iconRect.Right + 64) ($iconRect.Bottom + 32) 'tray-icon'
   if ($hiddenIcons) { $hiddenIcons.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
@@ -173,17 +182,17 @@ function Test-Tray($process, [IntPtr] $hwnd, $root) {
   # A click on the icon shows the window again.
   $window.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Minimized)
   Wait-Until { -not [Shot]::IsWindowVisible($hwnd) } 'Minimizing again did not hide the window.'
-  Send-TrayMessage $hwnd $traySelect
+  Send-TrayMessage $tray $traySelect
   Wait-Until $isShown 'Clicking the notification icon did not show the window.'
 
   # The icon's menu in both themes: 開啟 shows the window, 結束 exits.
   $window.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Minimized)
   Wait-Until { -not [Shot]::IsWindowVisible($hwnd) } 'Minimizing a third time did not hide the window.'
-  $menu = Save-TrayMenu $process.Id $hwnd 'dark-5-tray-menu'
+  $menu = Save-TrayMenu $process.Id $tray 'dark-5-tray-menu'
   Invoke-MenuItem $menu 'TrayOpen'
   Wait-Until $isShown 'The menu item 開啟 ClipTyper did not show the window.'
   Set-AppTheme $true
-  $menu = Save-TrayMenu $process.Id $hwnd 'light-5-tray-menu'
+  $menu = Save-TrayMenu $process.Id $tray 'light-5-tray-menu'
   Invoke-MenuItem $menu 'TrayExit'
   Wait-Until { $process.HasExited } 'The menu item 結束 did not exit ClipTyper.'
   Write-Host 'Notification area checks passed.'

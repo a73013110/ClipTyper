@@ -9,7 +9,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using ClipTyper.Core.Input;
 using ClipTyper.Core.Text;
-using ClipTyper.Windows;
+using ClipTyper.Windows.Typing;
 
 namespace ClipTyper.InputLab;
 
