@@ -1,41 +1,65 @@
 name: Release
 
-# Pushing a version tag publishes a release: v1.2.3 builds the executables as version 1.2.3 and puts them on the
-# repository's Releases page with SHA256SUMS.txt, a signed build provenance attestation and release notes: the
-# download guide in .github/release-notes.md followed by notes generated from the merged pull requests.
-# A tag with a pre-release suffix, such as v1.2.3-beta.1, is published as a pre-release, which the "latest" download
-# link skips.
+# Publishes a release, started either way:
+# - Actions > Release > Run workflow on main, entering a version such as 1.2.3 (works from a phone's browser).
+#   The tag v1.2.3 is created on the commit that was built, once the build and tests have passed.
+# - Pushing a tag such as v1.2.3 from git.
+# Either way the executables are built as version 1.2.3 and put on the repository's Releases page with
+# SHA256SUMS.txt, a signed build provenance attestation and release notes: the download guide in
+# .github/release-notes.md followed by notes generated from the merged pull requests. A version with a pre-release
+# suffix, such as 1.2.3-beta.1, is published as a pre-release, which the "latest" download link skips.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release from main, such as 1.2.3 (or 1.2.3-beta.1 for a pre-release)
+        required: true
+        type: string
 
 permissions:
   contents: read
 
-# Never run two releases of the same tag at once; a second push of the tag waits for the first.
+# Never run two releases of the same version at once; a second one waits for the first.
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release-${{ inputs.version || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  # Rejects a malformed tag before the Windows build starts.
+  # Works out the tag and version, and rejects a bad request before the Windows build starts.
   version:
     runs-on: ubuntu-latest
     outputs:
+      tag: ${{ steps.parse.outputs.tag }}
       version: ${{ steps.parse.outputs.version }}
       prerelease: ${{ steps.parse.outputs.prerelease }}
     steps:
       - id: parse
         env:
-          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          # The version typed into Run workflow (with or without the leading v), or the pushed tag.
+          REQUESTED: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
         run: |
-          # "v" and a SemVer 2.0 version without build metadata: MAJOR.MINOR.PATCH and an optional -pre.release.
-          semver='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
-          if [[ ! $TAG =~ $semver ]]; then
-            echo "::error::'$TAG' is not a version tag. Use v1.2.3, or v1.2.3-beta.1 for a pre-release."
+          version=${REQUESTED#v}
+          tag=v$version
+          # SemVer 2.0 without build metadata: MAJOR.MINOR.PATCH and an optional -pre.release.
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          if [[ ! $version =~ $semver ]]; then
+            echo "::error::'$REQUESTED' is not a version. Use 1.2.3, or 1.2.3-beta.1 for a pre-release."
             exit 1
           fi
-          version=${TAG#v}
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            if [[ $GITHUB_REF != refs/heads/main ]]; then
+              echo "::error::Releases come from main. Run the workflow again with main selected under 'Use workflow from'."
+              exit 1
+            fi
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+              echo "::error::$tag already exists. Enter a newer version."
+              exit 1
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if [[ $version == *-* ]]; then prerelease=true; else prerelease=false; fi
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
@@ -73,14 +97,16 @@ jobs:
         with:
           subject-path: dist/*.exe
 
+      # A pushed tag already exists. From Run workflow, this creates the tag on the commit that was built; a tag made
+      # with this workflow's token starts no second Release run.
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.version.outputs.tag }}
           VERSION: ${{ needs.version.outputs.version }}
           PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
           gh release create "$TAG" dist/*.exe dist/SHA256SUMS.txt \
-            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --notes-file .github/release-notes.md --generate-notes \
             --title "ClipTyper $VERSION" --prerelease="$PRERELEASE"
