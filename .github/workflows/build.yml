@@ -1,8 +1,8 @@
 name: Build
 
-# Restores, builds and tests the solution on Windows, then publishes the single-file ClipTyper.exe and uploads it
-# as the ClipTyper-win-x64 artifact. CI (every push to main and every pull request) and Release (version tags) both
-# call it, so a release is built and tested exactly the way CI checks every commit.
+# Restores, builds and tests the solution on Windows, then publishes the single-file executables (publish.ps1 names
+# them) and uploads them as the ClipTyper-win-x64 artifact. CI (every push to main and every pull request) and
+# Release (version tags) both call it, so a release is built and tested exactly the way CI checks every commit.
 on:
   workflow_call:
     inputs:
@@ -42,5 +42,5 @@ jobs:
       - uses: actions/upload-artifact@v5
         with:
           name: ClipTyper-win-x64
-          path: publish/ClipTyper.exe
+          path: publish/*.exe
           if-no-files-found: error
