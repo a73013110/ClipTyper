@@ -1,0 +1,46 @@
+name: Build
+
+# Restores, builds and tests the solution on Windows, then publishes the single-file ClipTyper.exe and uploads it
+# as the ClipTyper-win-x64 artifact. CI (every push to main and every pull request) and Release (version tags) both
+# call it, so a release is built and tested exactly the way CI checks every commit.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version to stamp into the exe, such as 1.2.3 or 1.2.3-beta.1. Empty keeps the development version.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, test and publish
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore ClipTyper.slnx
+
+      - name: Build
+        run: dotnet build ClipTyper.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution ClipTyper.slnx -c Release --no-build
+
+      - name: Publish
+        env:
+          VERSION: ${{ inputs.version }}
+        run: ./publish.ps1 -SkipTests -Version $env:VERSION
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ClipTyper-win-x64
+          path: publish/ClipTyper.exe
+          if-no-files-found: error

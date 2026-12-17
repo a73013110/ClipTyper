@@ -8,10 +8,13 @@
     <!-- Lets the Windows-only projects build (not run) on Linux/macOS, e.g. in containers. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Deterministic>true</Deterministic>
+    <!-- On GitHub Actions: paths in the embedded symbols do not depend on where the runner checked out the code. -->
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
     <!-- Symbols live inside each assembly, so the single-file exe keeps line numbers in stack traces without loose .pdb files. -->
     <DebugType>embedded</DebugType>
     <Product>ClipTyper</Product>
-    <Version>0.1.0</Version>
+    <!-- Local and CI builds; a release takes its version from the git tag (release workflow, publish.ps1 -Version). -->
+    <Version>0.0.0-dev</Version>
     <Copyright>Copyright © a73013110</Copyright>
     <!-- The repository root, so build output such as the release folder can live there. -->
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
