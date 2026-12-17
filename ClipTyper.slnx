@@ -2,10 +2,17 @@
   <Folder Name="/src/">
     <Project Path="src/ClipTyper.Core/ClipTyper.Core.csproj" />
     <Project Path="src/ClipTyper.Windows/ClipTyper.Windows.csproj" />
+    <Project Path="src/ClipTyper.Presentation/ClipTyper.Presentation.csproj" />
+    <Project Path="src/ClipTyper.UI/ClipTyper.UI.csproj" />
     <Project Path="src/ClipTyper.App/ClipTyper.App.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
     <Project Path="tests/ClipTyper.InputLab/ClipTyper.InputLab.csproj" />
-    <Project Path="tests/ClipTyper.Tests/ClipTyper.Tests.csproj" />
+    <Project Path="tests/ClipTyper.Architecture.Tests/ClipTyper.Architecture.Tests.csproj" />
+    <Project Path="tests/ClipTyper.Core.Tests/ClipTyper.Core.Tests.csproj" />
+    <Project Path="tests/ClipTyper.Presentation.Tests/ClipTyper.Presentation.Tests.csproj" />
+    <Project Path="tests/ClipTyper.UI.Tests/ClipTyper.UI.Tests.csproj" />
+    <Project Path="tests/ClipTyper.Windows.Tests/ClipTyper.Windows.Tests.csproj" />
   </Folder>
 </Solution>

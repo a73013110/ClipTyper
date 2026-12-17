@@ -1,0 +1,91 @@
+<UserControl x:Class="ClipTyper.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="urn:ClipTyper.UI"
+             xmlns:controls="clr-namespace:ClipTyper.App.Controls"
+             xmlns:res="clr-namespace:ClipTyper.Presentation.Resources;assembly=ClipTyper.Presentation"
+             xmlns:vm="clr-namespace:ClipTyper.Presentation.ViewModels;assembly=ClipTyper.Presentation"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
+             Focusable="False">
+  <!-- Grouped settings in one readable column; every change applies and is saved at once. -->
+  <ScrollViewer AutomationProperties.AutomationId="SettingsScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel MaxWidth="680" Margin="24,4,24,24">
+      <TextBlock Style="{StaticResource Text.Title}" Margin="2,0,0,20" Text="{x:Static res:Strings.Shell_Settings}" />
+
+      <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="{x:Static res:Strings.Settings_HotkeyGroup}">
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_Hotkey}" Description="{x:Static res:Strings.Settings_HotkeyDescription}">
+          <controls:ShortcutRecorder AutomationProperties.Name="{x:Static res:Strings.Settings_Hotkey}" Keys="{Binding HotkeyKeys}"
+                                     Command="{Binding RecordHotkeyCommand}" IsRecording="{Binding IsRecordingHotkey}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_Countdown}" Description="{x:Static res:Strings.Settings_CountdownDescription}">
+          <TextBox Style="{StaticResource TextBox.Number}" ui:TextFieldAssist.Suffix="{x:Static res:Strings.Unit_Seconds}"
+                   AutomationProperties.Name="{x:Static res:Strings.Settings_Countdown}" Text="{Binding CountdownSeconds}" />
+        </ui:SettingRow>
+      </HeaderedItemsControl>
+
+      <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="{x:Static res:Strings.Settings_InputGroup}">
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_InputMode}" Description="{Binding InputModeDescription}">
+          <ListBox Style="{StaticResource Segmented}" AutomationProperties.Name="{x:Static res:Strings.Settings_InputMode}"
+                   ItemsSource="{Binding InputModes}" DisplayMemberPath="Title" SelectedValuePath="Mode"
+                   SelectedValue="{Binding InputMode}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_MaxLength}" Description="{x:Static res:Strings.Settings_MaxLengthDescription}">
+          <TextBox Style="{StaticResource TextBox.Number}" ui:TextFieldAssist.Suffix="{x:Static res:Strings.Unit_Characters}"
+                   AutomationProperties.Name="{x:Static res:Strings.Settings_MaxLength}" Text="{Binding MaxLength}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_CloseCompletionLists}" Description="{x:Static res:Strings.Settings_CloseCompletionListsDescription}">
+          <CheckBox AutomationProperties.Name="{x:Static res:Strings.Settings_CloseCompletionLists}" IsChecked="{Binding CloseCompletionLists}" />
+        </ui:SettingRow>
+      </HeaderedItemsControl>
+
+      <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="{x:Static res:Strings.Settings_PacingGroup}">
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_CharDelay}" Description="{x:Static res:Strings.Settings_CharDelayDescription}">
+          <TextBox Style="{StaticResource TextBox.Number}" ui:TextFieldAssist.Suffix="{x:Static res:Strings.Unit_Milliseconds}"
+                   AutomationProperties.Name="{x:Static res:Strings.Settings_CharDelay}" Text="{Binding CharDelayMs}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_NewlineDelay}" Description="{x:Static res:Strings.Settings_NewlineDelayDescription}">
+          <TextBox Style="{StaticResource TextBox.Number}" ui:TextFieldAssist.Suffix="{x:Static res:Strings.Unit_Milliseconds}"
+                   AutomationProperties.Name="{x:Static res:Strings.Settings_NewlineDelay}" Text="{Binding NewlineDelayMs}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_ChunkSize}" Description="{x:Static res:Strings.Settings_ChunkSizeDescription}">
+          <TextBox Style="{StaticResource TextBox.Number}" ui:TextFieldAssist.Suffix="{x:Static res:Strings.Unit_Characters}"
+                   AutomationProperties.Name="{x:Static res:Strings.Settings_ChunkSize}" Text="{Binding ChunkSize}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_ChunkPause}">
+          <TextBox Style="{StaticResource TextBox.Number}" ui:TextFieldAssist.Suffix="{x:Static res:Strings.Unit_Milliseconds}"
+                   AutomationProperties.Name="{x:Static res:Strings.Settings_ChunkPause}" Text="{Binding ChunkPauseMs}" />
+        </ui:SettingRow>
+      </HeaderedItemsControl>
+
+      <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="{x:Static res:Strings.Settings_TextGroup}">
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_ConvertTabs}" Description="{x:Static res:Strings.Settings_ConvertTabsDescription}">
+          <CheckBox AutomationProperties.Name="{x:Static res:Strings.Settings_ConvertTabs}" IsChecked="{Binding ConvertTabsToSpaces}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_TabWidth}" IsEnabled="{Binding ConvertTabsToSpaces}">
+          <TextBox Style="{StaticResource TextBox.Number}" ui:TextFieldAssist.Suffix="{x:Static res:Strings.Unit_Columns}"
+                   AutomationProperties.Name="{x:Static res:Strings.Settings_TabWidth}" Text="{Binding TabWidth}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_StripIndentation}" Description="{x:Static res:Strings.Settings_StripIndentationDescription}">
+          <CheckBox AutomationProperties.Name="{x:Static res:Strings.Settings_StripIndentation}" IsChecked="{Binding StripLeadingIndentation}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_TrimTrailingWhitespace}">
+          <CheckBox AutomationProperties.Name="{x:Static res:Strings.Settings_TrimTrailingWhitespace}" IsChecked="{Binding TrimTrailingWhitespace}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_TrimTrailingNewlines}" Description="{x:Static res:Strings.Settings_TrimTrailingNewlinesDescription}">
+          <CheckBox AutomationProperties.Name="{x:Static res:Strings.Settings_TrimTrailingNewlines}" IsChecked="{Binding TrimTrailingNewlines}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_ReplaceNonBreakingSpaces}" Description="{x:Static res:Strings.Settings_ReplaceNonBreakingSpacesDescription}">
+          <CheckBox AutomationProperties.Name="{x:Static res:Strings.Settings_ReplaceNonBreakingSpaces}" IsChecked="{Binding ReplaceNonBreakingSpaces}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_FullWidthToHalfWidth}" Description="{x:Static res:Strings.Settings_FullWidthToHalfWidthDescription}">
+          <CheckBox AutomationProperties.Name="{x:Static res:Strings.Settings_FullWidthToHalfWidth}" IsChecked="{Binding ConvertFullWidthToHalfWidth}" />
+        </ui:SettingRow>
+      </HeaderedItemsControl>
+
+      <TextBlock Style="{StaticResource Text.Caption}" Margin="2,-12,0,0" Text="{x:Static res:Strings.Settings_SavedNote}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

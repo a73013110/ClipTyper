@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Win32 interop layout. Calls no Windows API, so it also runs on Linux. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ClipTyper.Windows\ClipTyper.Windows.csproj" />
+  </ItemGroup>
+</Project>

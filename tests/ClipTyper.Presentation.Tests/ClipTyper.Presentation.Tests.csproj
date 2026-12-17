@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Application services and view models, driven through fakes of the Core ports. No UI framework, so any OS. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ClipTyper.Presentation\ClipTyper.Presentation.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The typing-platform fakes are shared with the Core tests rather than copied. -->
+    <Compile Include="..\ClipTyper.Core.Tests\Fakes.cs" Link="Fakes\TypingFakes.cs" />
+  </ItemGroup>
+</Project>
