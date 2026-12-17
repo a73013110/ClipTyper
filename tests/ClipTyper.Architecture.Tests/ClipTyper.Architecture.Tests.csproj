@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Keeps the layering honest: which project may depend on which, and which layers stay free of any UI framework. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ClipTyper.Core\ClipTyper.Core.csproj" />
+    <ProjectReference Include="..\..\src\ClipTyper.Presentation\ClipTyper.Presentation.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,3 +1,4 @@
+using ClipTyper.Core.Input;
 using ClipTyper.Core.Typing;
 
 namespace ClipTyper.Core.Settings;

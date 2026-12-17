@@ -13,9 +13,10 @@ namespace ClipTyper.Core.Typing;
 /// Call from the UI thread: the steps before typing resume on the caller's context on purpose, because Windows
 /// reports lock-key state per thread and the UI thread is the one that sees it reliably.
 /// </remarks>
-public sealed class TypingCoordinator(ITypingPlatform platform)
+public sealed class TypingCoordinator(ITypingPlatform platform, TimeProvider timeProvider)
 {
     private readonly ITypingPlatform _platform = platform ?? throw new ArgumentNullException(nameof(platform));
+    private readonly TimeProvider _time = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     private StopSignal? _active;
     private int _busy;
 
@@ -74,7 +75,7 @@ public sealed class TypingCoordinator(ITypingPlatform platform)
                 return new TypingResult(TypingOutcome.KeysStillHeld);
             }
 
-            await Task.Delay(options.Pacing.StartDelayMs, stop.Token);
+            await Task.Delay(TimeSpan.FromMilliseconds(options.Pacing.StartDelayMs), _time, stop.Token);
         }
         catch (OperationCanceledException) when (stop.IsStopRequested)
         {

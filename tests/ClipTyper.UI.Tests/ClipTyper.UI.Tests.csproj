@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The design system's code. Needs the Windows Desktop runtime, so it runs on Windows (as CI does). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ClipTyper.UI\ClipTyper.UI.csproj" />
+  </ItemGroup>
+</Project>

@@ -135,3 +135,21 @@ internal struct RECT
     public int right;
     public int bottom;
 }
+
+/// <summary>Window class registration (<c>WNDCLASSEXW</c>).</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct WNDCLASSEXW
+{
+    public uint cbSize;
+    public uint style;
+    public delegate* unmanaged[Stdcall]<nint, uint, nint, nint, nint> lpfnWndProc;
+    public int cbClsExtra;
+    public int cbWndExtra;
+    public nint hInstance;
+    public nint hIcon;
+    public nint hCursor;
+    public nint hbrBackground;
+    public char* lpszMenuName;
+    public char* lpszClassName;
+    public nint hIconSm;
+}

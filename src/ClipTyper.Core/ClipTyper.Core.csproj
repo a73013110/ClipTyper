@@ -1,11 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Platform-neutral logic: text normalisation, keystroke planning, pacing and session orchestration. -->
+  <!--
+    Domain layer: platform-neutral rules (text normalisation, keystroke planning, pacing, settings) and the ports
+    (interfaces) that platform layers implement. References nothing else in the solution.
+  -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="ClipTyper.Tests" />
     <InternalsVisibleTo Include="ClipTyper.InputLab" />
   </ItemGroup>
 </Project>

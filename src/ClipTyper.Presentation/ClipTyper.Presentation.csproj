@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Presentation layer: application services and view models (MVVM). No UI framework reference, so everything here
+    is unit-testable and could back another front end. User-facing text lives in Resources/Strings.resx.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
+    <NeutralLanguage>zh-TW</NeutralLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ClipTyper.Core\ClipTyper.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Generates a public Strings class at build time, so views can bind to {x:Static} and no designer file is checked in. -->
+    <EmbeddedResource Update="Resources\Strings.resx"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedClassName="Strings"
+                      StronglyTypedNamespace="ClipTyper.Presentation.Resources"
+                      StronglyTypedFileName="$(IntermediateOutputPath)Strings.Designer.cs"
+                      PublicClass="true" />
+  </ItemGroup>
+</Project>
