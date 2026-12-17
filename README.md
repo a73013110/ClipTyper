@@ -23,9 +23,10 @@
 
 需要 Windows 10 1607 以上或 Windows 11（x64）。
 
-- 下載：到 [Releases](https://github.com/a73013110/ClipTyper/releases/latest) 下載 `ClipTyper.exe`（[直接下載最新版](https://github.com/a73013110/ClipTyper/releases/latest/download/ClipTyper.exe)）。這是單一執行檔，不需另外安裝 .NET，放在任何資料夾直接執行即可；更新時用新版覆蓋舊檔，設定保留在 `%APPDATA%\ClipTyper`。
+- 下載：到 [Releases](https://github.com/a73013110/ClipTyper/releases/latest) 下載 `ClipTyper.exe`（[直接下載最新版](https://github.com/a73013110/ClipTyper/releases/latest/download/ClipTyper.exe)）。這是單一執行檔，內含 .NET 執行環境，不需另外安裝任何東西，放在任何資料夾直接執行即可；更新時用新版覆蓋舊檔，設定保留在 `%APPDATA%\ClipTyper`。
+  - 已安裝 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)（x64）的電腦，也可以改下載檔案小很多的 `ClipTyper-framework-dependent.exe`。兩者功能相同、共用設定；沒裝執行環境時它無法啟動，會提示前往下載。
   - 執行檔沒有程式碼簽章，第一次執行時 Windows SmartScreen 可能顯示「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」即可。
-  - 想確認下載的檔案沒被竄改：用 `Get-FileHash ClipTyper.exe` 算出的 SHA256 對照 Release 附的 `SHA256SUMS.txt`；或用 [GitHub CLI](https://cli.github.com/) 執行 `gh attestation verify ClipTyper.exe --repo a73013110/ClipTyper`，確認它是由本專案的發版流程從原始碼建置的。
+  - 想確認下載的檔案沒被竄改：用 `Get-FileHash` 算出的 SHA256 對照 Release 附的 `SHA256SUMS.txt`；或用 [GitHub CLI](https://cli.github.com/) 執行 `gh attestation verify <檔名> --repo a73013110/ClipTyper`，確認它是由本專案的發版流程從原始碼建置的。
   - 還沒發版的最新程式碼：到 GitHub Actions 的 CI 執行結果下載 `ClipTyper-win-x64` 成品。
 - 自行建置執行檔（需要 [.NET 10 SDK](https://dotnet.microsoft.com/download)）：在專案根目錄執行
 
@@ -33,7 +34,7 @@
   .\publish.cmd
   ```
 
-  會先跑完所有測試，再產出單一執行檔 `publish\ClipTyper.exe`（`publish` 資料夾不會進 git）。`publish.cmd` 只是用不更動執行原則的方式呼叫 `publish.ps1`；已允許執行腳本的話也可直接執行 `.\publish.ps1`，加上 `-SkipTests` 可跳過測試。
+  會先跑完所有測試，再在 `publish` 資料夾產出和 Release 相同的兩個單一執行檔 `ClipTyper.exe` 與 `ClipTyper-framework-dependent.exe`（`publish` 資料夾不會進 git）。`publish.cmd` 只是用不更動執行原則的方式呼叫 `publish.ps1`；已允許執行腳本的話也可直接執行 `.\publish.ps1`，加上 `-SkipTests` 可跳過測試。
 
 - 開發時直接執行：`dotnet run --project src/ClipTyper.App`
 
@@ -150,7 +151,7 @@ dotnet test --solution ClipTyper.slnx
 
 ### 發布新版本
 
-版本號以 git tag 為準。在 `main` 上推送 `v主.次.修` 格式的 tag，GitHub Actions 的「Release」流程就會在 Windows 上建置並跑完所有測試，產出帶有該版本號的 `ClipTyper.exe`，再建立 GitHub Release，附上 `ClipTyper.exe`、`SHA256SUMS.txt`、自動產生的版本說明（列出上一版之後合併的 PR）與建置來源證明（artifact attestation）。
+版本號以 git tag 為準。在 `main` 上推送 `v主.次.修` 格式的 tag，GitHub Actions 的「Release」流程就會在 Windows 上建置並跑完所有測試，產出帶有該版本號的兩個執行檔，再建立 GitHub Release，附上 `ClipTyper.exe`、`ClipTyper-framework-dependent.exe`、`SHA256SUMS.txt` 與建置來源證明（artifact attestation）。版本說明開頭是 `.github/release-notes.md` 的下載指引，後面接著自動產生的、上一版之後合併的 PR 清單。
 
 ```powershell
 git checkout main
