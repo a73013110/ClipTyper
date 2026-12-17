@@ -1,7 +1,8 @@
 name: Release
 
-# Pushing a version tag publishes a release: v1.2.3 builds ClipTyper.exe as version 1.2.3 and puts it on the
-# repository's Releases page with SHA256SUMS.txt, generated release notes and a signed build provenance attestation.
+# Pushing a version tag publishes a release: v1.2.3 builds the executables as version 1.2.3 and puts them on the
+# repository's Releases page with SHA256SUMS.txt, a signed build provenance attestation and release notes: the
+# download guide in .github/release-notes.md followed by notes generated from the merged pull requests.
 # A tag with a pre-release suffix, such as v1.2.3-beta.1, is published as a pre-release, which the "latest" download
 # link skips.
 on:
@@ -53,6 +54,11 @@ jobs:
       id-token: write     # sign the attestation with a short-lived Sigstore certificate
       attestations: write # store the attestation with the repository
     steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/release-notes.md
+          sparse-checkout-cone-mode: false
+
       - uses: actions/download-artifact@v5
         with:
           name: ClipTyper-win-x64
@@ -60,12 +66,12 @@ jobs:
 
       - name: Checksums
         working-directory: dist
-        run: sha256sum ClipTyper.exe | tee SHA256SUMS.txt
+        run: sha256sum *.exe | tee SHA256SUMS.txt
 
-      # Lets anyone check that ClipTyper.exe was built by this workflow from this tag: gh attestation verify.
+      # Lets anyone check that an executable was built by this workflow from this tag: gh attestation verify.
       - uses: actions/attest@v4
         with:
-          subject-path: dist/ClipTyper.exe
+          subject-path: dist/*.exe
 
       - name: Create release
         env:
@@ -74,6 +80,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
-          gh release create "$TAG" dist/ClipTyper.exe dist/SHA256SUMS.txt \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+          gh release create "$TAG" dist/*.exe dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --notes-file .github/release-notes.md --generate-notes \
             --title "ClipTyper $VERSION" --prerelease="$PRERELEASE"
