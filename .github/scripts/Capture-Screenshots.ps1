@@ -146,7 +146,7 @@ function Get-TrayIconRect([IntPtr] $hwnd) {
 }
 
 function Get-TrayWindow {
-  $tray = [Shot]::FindWindow('ClipTyper.MessageWindow', $null)
+  $tray = [Shot]::FindWindow('ClipTyper.MessageWindow', [NullString]::Value) # $null would arrive as ''
   if ($tray -eq [IntPtr]::Zero) { throw 'ClipTyper has no message window for its notification icon.' }
   return $tray
 }
