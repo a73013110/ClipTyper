@@ -1,0 +1,79 @@
+name: Release
+
+# Pushing a version tag publishes a release: v1.2.3 builds ClipTyper.exe as version 1.2.3 and puts it on the
+# repository's Releases page with SHA256SUMS.txt, generated release notes and a signed build provenance attestation.
+# A tag with a pre-release suffix, such as v1.2.3-beta.1, is published as a pre-release, which the "latest" download
+# link skips.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+# Never run two releases of the same tag at once; a second push of the tag waits for the first.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  # Rejects a malformed tag before the Windows build starts.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.parse.outputs.version }}
+      prerelease: ${{ steps.parse.outputs.prerelease }}
+    steps:
+      - id: parse
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # "v" and a SemVer 2.0 version without build metadata: MAJOR.MINOR.PATCH and an optional -pre.release.
+          semver='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          if [[ ! $TAG =~ $semver ]]; then
+            echo "::error::'$TAG' is not a version tag. Use v1.2.3, or v1.2.3-beta.1 for a pre-release."
+            exit 1
+          fi
+          version=${TAG#v}
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ $version == *-* ]]; then prerelease=true; else prerelease=false; fi
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write     # create the release
+      id-token: write     # sign the attestation with a short-lived Sigstore certificate
+      attestations: write # store the attestation with the repository
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: ClipTyper-win-x64
+          path: dist
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum ClipTyper.exe | tee SHA256SUMS.txt
+
+      # Lets anyone check that ClipTyper.exe was built by this workflow from this tag: gh attestation verify.
+      - uses: actions/attest@v4
+        with:
+          subject-path: dist/ClipTyper.exe
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: |
+          gh release create "$TAG" dist/ClipTyper.exe dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "ClipTyper $VERSION" --prerelease="$PRERELEASE"
