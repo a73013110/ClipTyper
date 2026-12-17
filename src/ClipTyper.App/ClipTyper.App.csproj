@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Host and views: the composition root (Program, Composition), WPF views bound to the Presentation view models,
+    and app-specific controls. Everything else lives in the layers below.
+  -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -10,10 +14,17 @@
     <ApplicationIcon>ClipTyper.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <!-- Program.Main is the entry point (it composes the services first), so App.xaml is a plain page. -->
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ClipTyper.Core\ClipTyper.Core.csproj" />
     <ProjectReference Include="..\ClipTyper.Windows\ClipTyper.Windows.csproj" />
+    <ProjectReference Include="..\ClipTyper.Presentation\ClipTyper.Presentation.csproj" />
+    <ProjectReference Include="..\ClipTyper.UI\ClipTyper.UI.csproj" />
   </ItemGroup>
 </Project>

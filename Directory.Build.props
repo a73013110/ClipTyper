@@ -19,4 +19,9 @@
     <!-- The repository root, so build output such as the release folder can live there. -->
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
   </PropertyGroup>
+
+  <!-- Every project exposes its internals to its own test project (ClipTyper.Core -> ClipTyper.Core.Tests). -->
+  <ItemGroup Condition="'$(IsTestProject)' != 'true'">
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+  </ItemGroup>
 </Project>

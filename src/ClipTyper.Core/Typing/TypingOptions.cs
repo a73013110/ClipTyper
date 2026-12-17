@@ -1,6 +1,4 @@
-using System.Text.Json.Serialization;
 using ClipTyper.Core.Input;
-using ClipTyper.Core.Settings;
 using ClipTyper.Core.Text;
 
 namespace ClipTyper.Core.Typing;
@@ -9,7 +7,6 @@ public sealed record TypingOptions
 {
     public const int MaxAllowedLength = 1_000_000;
 
-    [JsonConverter(typeof(InputModeJsonConverter))]
     public InputMode Mode { get; set; } = InputMode.Unicode;
 
     public TextOptions Text { get; set; } = new();

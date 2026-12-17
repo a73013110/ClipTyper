@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    The design system's entry point. An app merges this one dictionary into its resources and lets ThemeManager add
+    the palette in front of it:
+
+      <ResourceDictionary Source="pack://application:,,,/ClipTyper.UI;component/Themes/DesignSystem.xaml" />
+
+    Each style file merges what it uses itself (Tokens.xaml, Foundation.xaml), so it also loads on its own.
+  -->
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="Styles/Foundation.xaml" />
+    <ResourceDictionary Source="Styles/Buttons.xaml" />
+    <ResourceDictionary Source="Styles/TextInput.xaml" />
+    <ResourceDictionary Source="Styles/Selection.xaml" />
+    <ResourceDictionary Source="Styles/Scrolling.xaml" />
+    <ResourceDictionary Source="Styles/Feedback.xaml" />
+    <ResourceDictionary Source="Styles/Menus.xaml" />
+    <ResourceDictionary Source="Styles/Layout.xaml" />
+  </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

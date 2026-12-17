@@ -7,7 +7,6 @@ internal static unsafe partial class NativeMethods
 {
     private const string User32 = "user32.dll";
     private const string Kernel32 = "kernel32.dll";
-    private const string DwmApi = "dwmapi.dll";
     private const string Shell32 = "shell32.dll";
     private const string Imm32 = "imm32.dll";
 
@@ -21,7 +20,8 @@ internal static unsafe partial class NativeMethods
 
     // Messages
     public const uint WM_QUIT = 0x0012;
-    public const int WM_HOTKEY = 0x0312;
+    public const uint WM_HOTKEY = 0x0312;
+    public const uint WM_APP = 0x8000;
     public const nint WM_KEYDOWN = 0x0100;
     public const nint WM_SYSKEYDOWN = 0x0104;
     public const nint WM_LBUTTONDOWN = 0x0201;
@@ -56,10 +56,10 @@ internal static unsafe partial class NativeMethods
     // Clipboard
     public const uint CF_UNICODETEXT = 13;
 
-    // Window frame (DWM)
-    public const uint DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
-    public const uint DWMWA_CAPTION_COLOR = 35;
-    public const uint DWMWA_COLOR_DEFAULT = 0xFFFFFFFF;
+    // Windows
+    public const uint WS_EX_TOOLWINDOW = 0x00000080;
+    public const int GWLP_USERDATA = -21;
+    public const int ERROR_CLASS_ALREADY_EXISTS = 1410;
 
     // Notification area (Shell_NotifyIcon)
     public const uint NIM_ADD = 0x0;
@@ -207,6 +207,22 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(Shell32, EntryPoint = "ExtractIconExW", StringMarshalling = StringMarshalling.Utf16)]
     public static partial uint ExtractIconEx(string lpszFile, int nIconIndex, nint* phiconLarge, nint* phiconSmall, uint nIcons);
 
-    [LibraryImport(DwmApi)]
-    public static partial int DwmSetWindowAttribute(nint hwnd, uint dwAttribute, void* pvAttribute, uint cbAttribute);
+    [LibraryImport(User32, EntryPoint = "RegisterClassExW", SetLastError = true)]
+    public static partial ushort RegisterClassEx(WNDCLASSEXW* lpwcx);
+
+    [LibraryImport(User32, EntryPoint = "CreateWindowExW", SetLastError = true)]
+    public static partial nint CreateWindowEx(uint dwExStyle, char* lpClassName, char* lpWindowName, uint dwStyle, int x, int y, int nWidth, int nHeight, nint hWndParent, nint hMenu, nint hInstance, nint lpParam);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool DestroyWindow(nint hWnd);
+
+    [LibraryImport(User32, EntryPoint = "DefWindowProcW")]
+    public static partial nint DefWindowProc(nint hWnd, uint msg, nint wParam, nint lParam);
+
+    [LibraryImport(User32, EntryPoint = "SetWindowLongPtrW")]
+    public static partial nint SetWindowLongPtr(nint hWnd, int nIndex, nint dwNewLong);
+
+    [LibraryImport(User32, EntryPoint = "GetWindowLongPtrW")]
+    public static partial nint GetWindowLongPtr(nint hWnd, int nIndex);
 }
