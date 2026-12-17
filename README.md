@@ -151,19 +151,29 @@ dotnet test --solution ClipTyper.slnx
 
 ### 發布新版本
 
-版本號以 git tag 為準。在 `main` 上推送 `v主.次.修` 格式的 tag，GitHub Actions 的「Release」流程就會在 Windows 上建置並跑完所有測試，產出帶有該版本號的兩個執行檔，再建立 GitHub Release，附上 `ClipTyper.exe`、`ClipTyper-framework-dependent.exe`、`SHA256SUMS.txt` 與建置來源證明（artifact attestation）。版本說明開頭是 `.github/release-notes.md` 的下載指引，後面接著自動產生的、上一版之後合併的 PR 清單。
+每次發版由 GitHub Actions 的「Release」流程完成：在 Windows 上建置並跑完所有測試，產出帶有該版本號的兩個執行檔，再建立 GitHub Release，附上 `ClipTyper.exe`、`ClipTyper-framework-dependent.exe`、`SHA256SUMS.txt` 與建置來源證明（artifact attestation）。版本說明開頭是 `.github/release-notes.md` 的下載指引，後面接著自動產生的、上一版之後合併的 PR 清單。
+
+**從網頁或手機發版**（不需要 git）：
+
+1. 到 GitHub 專案頁的 **Actions → Release**，按右側的 **Run workflow**。
+2. 「Use workflow from」保持 `main`，在 version 欄輸入版號（例如 `1.0.2`），再按 **Run workflow**。
+3. 建置和測試通過後，流程會在建置的那個 commit 建立 tag `v1.0.2`，並發布 Release。
+
+版號已經存在、格式不對（例如 `1.0`），或不是從 `main` 執行時，流程會直接失敗，不會建置也不會建 tag。建置或測試失敗時也不會建 tag，修好並合併到 `main` 後，用同一個版號再執行一次即可。
+
+**從 git 發版**：在 `main` 上推送 tag，效果相同。
 
 ```powershell
 git checkout main
 git pull
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.2
+git push origin v1.0.2
 ```
 
-- tag 帶有預先發行版本字尾（例如 `v1.1.0-beta.1`）時會標成「Pre-release」，不會成為「最新版」，「安裝與執行」裡的直接下載連結也不會指到它。
-- 只有以 `v` 開頭的 tag 會觸發發版。格式不對（例如 `v1.0`）時流程會直接失敗，不會建置也不會發版；刪掉錯的 tag（`git tag -d v1.0`、`git push origin :refs/tags/v1.0`）再推一次正確的即可。
-- 建置或測試失敗時不會建立 Release。修好並合併到 `main` 後，用上面同樣的方式刪掉該 tag，再在新的 commit 上重新打 tag 推送。
-- 本機建置的執行檔版本是 `0.0.0-dev`；要在本機產出指定版本可執行 `.\publish.cmd -Version 1.0.0`。
+推送的 tag 格式不對，或建置、測試失敗時，不會建立 Release；刪掉該 tag（`git tag -d v1.0.2`、`git push origin :refs/tags/v1.0.2`），修好後再推一次。
+
+- 版號帶有預先發行版本字尾（例如 `1.1.0-beta.1`）時會標成「Pre-release」，不會成為「最新版」，「安裝與執行」裡的直接下載連結也不會指到它。
+- 本機建置的執行檔版本是 `0.0.0-dev`；要在本機產出指定版本可執行 `.\publish.cmd -Version 1.0.2`。
 
 ## 授權
 
