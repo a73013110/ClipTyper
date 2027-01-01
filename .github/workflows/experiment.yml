@@ -59,3 +59,4 @@ jobs:
           Mutate 'a misspelled binding' src/Notes.App/Views/SettingsView.xaml '{Binding KeepsHistory}' '{Binding KeepHistory}'
           Mutate 'a control without a name' src/Notes.App/Views/HistoryView.xaml '<kit:PageHeader />' '<kit:PageHeader /><CheckBox />'
           exit 0
+# 2
