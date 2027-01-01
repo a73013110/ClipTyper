@@ -22,7 +22,9 @@ internal sealed class InputMethodSuspension : IDisposable
 
     public static IDisposable Start(nint target)
     {
-        var imeWindow = NativeMethods.ImmGetDefaultIMEWnd(FocusedWindowOf(target));
+        // The input method is tracked per control, so ask for the one with the keyboard focus.
+        var focus = KeyboardFocus.Of(NativeMethods.GetWindowThreadProcessId(target, out _));
+        var imeWindow = NativeMethods.ImmGetDefaultIMEWnd(focus != 0 ? focus : target);
         if (imeWindow == 0
             || !TrySend(imeWindow, NativeMethods.IMC_GETOPENSTATUS, 0, out var open)
             || open == 0
@@ -40,14 +42,6 @@ internal sealed class InputMethodSuspension : IDisposable
         {
             TrySend(_imeWindow, NativeMethods.IMC_SETOPENSTATUS, 1, out _);
         }
-    }
-
-    /// <summary>The control with keyboard focus in the target's thread: the input method is tracked per control.</summary>
-    private static nint FocusedWindowOf(nint window)
-    {
-        var info = new GUITHREADINFO { cbSize = System.Runtime.CompilerServices.Unsafe.SizeOf<GUITHREADINFO>() };
-        var thread = NativeMethods.GetWindowThreadProcessId(window, out _);
-        return thread != 0 && NativeMethods.GetGUIThreadInfo(thread, ref info) && info.hwndFocus != 0 ? info.hwndFocus : window;
     }
 
     private static bool TrySend(nint imeWindow, nint command, nint value, out nint result) =>

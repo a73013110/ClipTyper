@@ -109,7 +109,7 @@ internal sealed class FakePlatform : ITypingPlatform
 
     public TargetWindow? GetForegroundWindow() => Foreground;
 
-    public bool IsForeground(TargetWindow target) => Foreground == target;
+    public bool HasFocus(TargetWindow target) => Foreground == target;
 
     public IKeyboardLayout GetKeyboardLayout(TargetWindow target) => new FakeUsLayout();
 
