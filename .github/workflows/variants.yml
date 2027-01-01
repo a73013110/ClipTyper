@@ -31,3 +31,4 @@ jobs:
           Publish 'framework-r2r' 'win-x64-framework-dependent' @('-p:PublishReadyToRun=true')
           ./eng/Measure-Startup.ps1 -Path (Get-ChildItem out/*.exe) -Count 20
           Get-ChildItem out/*.exe | ForEach-Object { Compress-Archive $_ "$($_.FullName).zip"; "$($_.Name) zipped: $([Math]::Round((Get-Item "$($_.FullName).zip").Length / 1MB, 1)) MiB" }
+# rerun
