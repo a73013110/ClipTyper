@@ -339,7 +339,7 @@ function Test-ThemeChoice([IntPtr] $hwnd, $root) {
 }
 
 function Get-LoginCommand {
-  return (Get-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').GetValue('ClipTyper')
+  return [Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run', 'ClipTyper', $null)
 }
 
 function Switch-StartsAtLogin($root) {
