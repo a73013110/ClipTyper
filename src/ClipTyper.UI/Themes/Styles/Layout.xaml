@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ui="clr-namespace:ClipTyper.UI.Controls">
   <!--
-    Surfaces and layout: cards, pages that fade in, the titled page that scrolls, key caps, and settings groups made of SettingRow lines.
+    Surfaces and layout: cards, pages that fade in, titled pages that scroll, key caps, and settings groups made of SettingRow lines.
   -->
   <ResourceDictionary.MergedDictionaries>
     <ResourceDictionary Source="Foundation.xaml" />
@@ -32,25 +32,20 @@
     </Style.Triggers>
   </Style>
 
-  <!-- What is on a page of text and rows: a title over the content, in one readable column that scrolls.
-       An AutomationId given to it lands on the scroll viewer, the part that automation can use. -->
-  <Style x:Key="Page.Scrolling" TargetType="HeaderedContentControl">
-    <Setter Property="Focusable" Value="False" />
-    <Setter Property="IsTabStop" Value="False" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="HeaderedContentControl">
-          <ScrollViewer AutomationProperties.AutomationId="{TemplateBinding AutomationProperties.AutomationId}"
-                        VerticalScrollBarVisibility="Auto" Focusable="False">
-            <StackPanel MaxWidth="680" Margin="24,4,24,24">
-              <TextBlock Style="{StaticResource Text.Title}" Margin="2,0,0,20"
-                         Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" />
-              <ContentPresenter />
-            </StackPanel>
-          </ScrollViewer>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
+  <!-- A page of text and rows: a Page.Title and groups in a Page.Column, inside a Page.Scroll (Scrolling.xaml). Styles
+       rather than one template, as WPF hides a scroll viewer inside a template from screen readers. -->
+  <Style x:Key="Page.Column" TargetType="StackPanel">
+    <Setter Property="MaxWidth" Value="680" />
+    <Setter Property="Margin" Value="24,4,24,24" />
+  </Style>
+
+  <Style x:Key="Page.Title" TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+    <Setter Property="Margin" Value="2,0,0,20" />
+  </Style>
+
+  <!-- A last remark under a page's groups, closer to them than another group would be. -->
+  <Style x:Key="Page.Footnote" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+    <Setter Property="Margin" Value="2,-12,0,0" />
   </Style>
 
   <!-- Keys of a shortcut, drawn as key caps. -->
