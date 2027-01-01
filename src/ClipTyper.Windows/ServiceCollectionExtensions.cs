@@ -25,6 +25,7 @@ public static class ServiceCollectionExtensions
         return services
             .AddSingleton<ITypingPlatform, Win32TypingPlatform>()
             .AddSingleton<IClipboard, Win32Clipboard>()
+            .AddSingleton<IWebBrowser, DefaultWebBrowser>()
             .AddSingleton<ILoginStartup>(new RunKeyLoginStartup(appName, loginArguments))
             .AddSingleton(_ => new MessageWindow($"{appName}.MessageWindow"))
             .AddSingleton<IGlobalHotkeys, GlobalHotkeys>();

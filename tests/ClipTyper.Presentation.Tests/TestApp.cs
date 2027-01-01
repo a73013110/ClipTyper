@@ -27,6 +27,11 @@ internal sealed class TestApp
 
     public FakeLoginStartup LoginStartup { get; } = new();
 
+    public FakeWebBrowser Browser { get; } = new();
+
+    public AppInfo Info { get; } = new(
+        "MyApp", "1.2.3", "0123456789abcdef", "Copyright © me", "MIT", new Uri("https://example.com/me/my-app"));
+
     public InMemorySettingsStore Store { get; }
 
     public StatusService Status { get; } = new();
@@ -57,8 +62,12 @@ internal sealed class TestApp
     };
 
     /// <summary>
-    /// Runs a test with no synchronization context, as the services would run without a UI dispatcher: whatever waits on
-    /// the fake clock resumes inside <see cref="FakeTimeProvider.Advance"/>, so a test can check the state right after it.
+    /// Advances the clock and lets what waited for it go on. Use inside <see cref="UiContext.Run"/>: the services belong on
+    /// one thread, and only there does a progress report never overtake what comes after it.
     /// </summary>
-    public static Task RunOnClock(Func<Task> test) => Task.Run(test);
+    public async Task AdvanceAsync(TimeSpan time)
+    {
+        Time.Advance(time);
+        await Task.Yield();
+    }
 }

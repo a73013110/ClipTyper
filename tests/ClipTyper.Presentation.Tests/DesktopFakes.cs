@@ -61,6 +61,24 @@ internal sealed class FakeGlobalHotkeys : IGlobalHotkeys
     }
 }
 
+internal sealed class FakeWebBrowser : IWebBrowser
+{
+    /// <summary>Every page opened, in order.</summary>
+    public List<Uri> Opened { get; } = [];
+
+    public bool IsMissing { get; set; }
+
+    public bool Open(Uri address)
+    {
+        if (!IsMissing)
+        {
+            Opened.Add(address);
+        }
+
+        return !IsMissing;
+    }
+}
+
 internal sealed class FakeLoginStartup : ILoginStartup
 {
     public bool IsEnabled { get; set; }

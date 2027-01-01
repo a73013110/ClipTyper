@@ -115,4 +115,10 @@
       </Setter.Value>
     </Setter>
   </Style>
+
+  <!-- Around a page that can be higher than the window (Page.Column in Layout.xaml). -->
+  <Style x:Key="Page.Scroll" TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+    <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="Focusable" Value="False" />
+  </Style>
 </ResourceDictionary>

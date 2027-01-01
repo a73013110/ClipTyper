@@ -3,7 +3,7 @@
   Opens ClipTyper, drives it through UI Automation and saves screenshots of its pages in the light and dark themes.
   Then checks what only a real desktop can show:
   - typing into Notepad, stopping and resuming it, with the progress overlay never taking the focus;
-  - the theme choice, and starting at sign-in;
+  - the theme choice, the about page and its links, and starting at sign-in;
   - the notification area: minimizing hides the window there, the icon and a second start bring it back, the icon's menu
     exits, and closing the window exits too.
   Used by CI so a change to the interface can be looked at without running it. Switches the current user's app theme and
@@ -92,8 +92,13 @@ function Find-Element($root, [string] $automationId) {
   throw "Element '$automationId' not found."
 }
 
-function Set-SettingsPage($root, [bool] $open) {
-  $toggle = (Find-Element $root 'SettingsToggle').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+function Get-PageToggle($root, [string] $page) {
+  return (Find-Element $root "${page}Toggle").GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+}
+
+# Opens a page (Settings or About) with its button in the toolbar, or closes it, which goes back to the editor.
+function Set-Page($root, [string] $page, [bool] $open) {
+  $toggle = Get-PageToggle $root $page
   if (($toggle.Current.ToggleState -eq 'On') -ne $open) { $toggle.Toggle() }
   Start-Sleep -Milliseconds 600
 }
@@ -397,16 +402,50 @@ function Test-MinimizedTarget($process, [IntPtr] $target, [string] $before) {
   Write-Host "  Minimizing the target: $typed typed, $lacking lacking."
 }
 
+# The about page takes the place of the settings page, shows the version the build gave the exe, and fits in the window.
+# Leaves the editor open.
+function Test-About([IntPtr] $hwnd, $root, [string] $theme) {
+  Set-Page $root 'Settings' $true
+  Set-Page $root 'About' $true
+  if ((Get-PageToggle $root 'Settings').Current.ToggleState -ne 'Off') { throw 'Opening the about page left the settings page open.' }
+
+  $version = (Find-Element $root 'Version').Current.Name
+  $stamped = (Get-Item $Exe).VersionInfo.ProductVersion -replace '\+.*$', ''
+  if ($version -cne $stamped) { throw "The about page shows version '$version', but the exe has '$stamped'." }
+  $bounds = $root.Current.BoundingRectangle
+  foreach ($id in 'Version', 'OpenRepository', 'OpenLicense') {
+    $element = (Find-Element $root $id).Current
+    Write-Host "  $id '$($element.Name)' $($element.BoundingRectangle)"
+    if (-not $bounds.Contains($element.BoundingRectangle)) { throw "$id does not fit in the window ($bounds)." }
+  }
+
+  Save-Window $hwnd "$theme-9-about"
+  Set-Page $root 'About' $false
+  Find-Element $root 'Editor' | Out-Null
+}
+
+# The about page's links start the browser, which the status line would deny.
+function Test-Links($root) {
+  Set-Page $root 'About' $true
+  foreach ($id in 'OpenRepository', 'OpenLicense') {
+    (Find-Element $root $id).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Seconds 2
+    $status = (Find-Element $root 'Status').Current.Name
+    if ($status -match '無法開啟瀏覽器') { throw "$id did not open: '$status'." }
+  }
+  Write-Host 'The links of the about page open.'
+}
+
 # The app is set to dark while Windows stays light, and back to following Windows.
 function Test-ThemeChoice([IntPtr] $hwnd, $root) {
-  Set-SettingsPage $root $true
+  Set-Page $root 'Settings' $true
   Set-SettingsScroll $root 0
   $choices = (Find-Element $root 'ThemeChoice').FindAll([System.Windows.Automation.TreeScope]::Children,
     [System.Windows.Automation.Condition]::TrueCondition)
   $choices[2].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
   Save-Window $hwnd 'dark-app-in-light-windows'
   $choices[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
-  Set-SettingsPage $root $false
+  Set-Page $root 'Settings' $false
 }
 
 function Get-LoginCommand {
@@ -414,9 +453,9 @@ function Get-LoginCommand {
 }
 
 function Switch-StartsAtLogin($root) {
-  Set-SettingsPage $root $true
+  Set-Page $root 'Settings' $true
   (Find-Element $root 'StartsAtLogin').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
-  Set-SettingsPage $root $false
+  Set-Page $root 'Settings' $false
 }
 
 # Turns starting at sign-in on, starts ClipTyper with the command Windows would run, and turns it off again there.
@@ -475,13 +514,14 @@ try {
   (Find-Element $root 'LoadClipboardButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
   Start-Sleep -Seconds 1
   Save-Window $hwnd 'light-2-editor'
-  Set-SettingsPage $root $true
+  Set-Page $root 'Settings' $true
   Save-Window $hwnd 'light-3-settings'
   Set-SettingsScroll $root 100
   Save-Window $hwnd 'light-4-settings-end'
+  Test-About $hwnd $root 'light'
   Test-ThemeChoice $hwnd $root
   Test-Resume $process 'light' -Click
-  Set-SettingsPage $root $true
+  Set-Page $root 'Settings' $true
   Set-SettingsScroll $root 100
 
   # Switch while the app runs, to check that it follows the Windows theme live.
@@ -489,8 +529,9 @@ try {
   Save-Window $hwnd 'dark-4-settings-end'
   Set-SettingsScroll $root 0
   Save-Window $hwnd 'dark-3-settings'
-  Set-SettingsPage $root $false
+  Set-Page $root 'Settings' $false
   Save-Window $hwnd 'dark-2-editor'
+  Test-About $hwnd $root 'dark'
   Test-Resume $process 'dark'
 
   $process = Test-LoginStart $process $root
@@ -499,9 +540,12 @@ try {
 
   Test-Tray $process $hwnd $root
 
-  # The window's close button exits rather than hiding in the notification area.
+  # Last, as the browser comes in front of everything else. Then the window's close button exits rather than hiding in the
+  # notification area.
   $process = Start-ClipTyper
-  $ae::FromHandle($process.MainWindowHandle).GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+  $root = $ae::FromHandle($process.MainWindowHandle)
+  Test-Links $root
+  $root.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
   Wait-Until { $process.HasExited } 'Closing the window did not exit ClipTyper.'
   Write-Host 'Closing the window exits.'
 }
