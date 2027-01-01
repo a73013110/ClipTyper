@@ -1,4 +1,3 @@
-using StarterApp.Core.Settings;
 using StarterApp.Presentation.ViewModels;
 
 namespace StarterApp.Presentation.Tests;

@@ -8,6 +8,10 @@ updates:
     groups:
       packages:
         patterns: ['*']
+    ignore:
+      # These belong to a .NET version and move up with TargetFramework.
+      - dependency-name: Microsoft.Extensions.*
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:

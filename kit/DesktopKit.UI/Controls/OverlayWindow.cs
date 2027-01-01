@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -14,13 +15,16 @@ namespace DesktopKit.UI.Controls;
 /// <remarks>
 /// It goes to the screen of the window the user works in, each time it opens or its content changes size. Its height
 /// follows the content; give it a <see cref="FrameworkElement.Width"/>, and the content a margin to keep it off the edges.
-/// Make its buttons <c>Focusable="False"</c>, because a focused button would want the keyboard.
+/// Make its buttons <c>Focusable="False"</c>, because a focused button would want the keyboard. The content is a card of the
+/// style <c>Flyout</c>; its shadow comes with the overlay and lets clicks through (<see cref="OverlayShadow"/>).
 /// </remarks>
 public class OverlayWindow : Window
 {
     public static readonly DependencyProperty IsOpenProperty =
         DependencyProperty.Register(
             nameof(IsOpen), typeof(bool), typeof(OverlayWindow), new FrameworkPropertyMetadata(false, OnIsOpenChanged));
+
+    private FrameworkElement? _shadow;
 
     public OverlayWindow()
     {
@@ -40,6 +44,11 @@ public class OverlayWindow : Window
         set => SetValue(IsOpenProperty, value);
     }
 
+    protected override IEnumerator LogicalChildren => new[] { Content, _shadow }.Where(child => child is not null).GetEnumerator();
+
+    /// <summary>What moves and fades when the overlay comes and goes.</summary>
+    private IEnumerable<UIElement> Layers => new[] { Content, _shadow }.OfType<UIElement>();
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -49,7 +58,11 @@ public class OverlayWindow : Window
         // Without activation, and out of Alt+Tab.
         _ = NativeMethods.SetWindowLongPtr(
             handle, NativeMethods.GWL_EXSTYLE, style | NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW);
-        HwndSource.FromHwnd(handle).AddHook(WindowProc);
+        var source = HwndSource.FromHwnd(handle);
+        source.AddHook(WindowProc);
+
+        _shadow = OverlayShadow.Attach(this, source);
+        AddLogicalChild(_shadow);
     }
 
     private static void OnIsOpenChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -68,37 +81,42 @@ public class OverlayWindow : Window
     private void Open()
     {
         var wasHidden = !IsVisible; // Otherwise it was on its way out, and only has to turn back.
-        var content = Content as UIElement;
-        if (content is not null)
+        foreach (var layer in Layers)
         {
-            MotionSystem.Reset(content);
-            content.IsHitTestVisible = true;
+            MotionSystem.Reset(layer);
+            layer.IsHitTestVisible = true;
         }
 
         Show();
         MoveToCorner(); // Its size may be the same as last time, but the user may be on another screen.
-        if (wasHidden && content is not null && MotionSystem.IsEnabled)
+        if (wasHidden && MotionSystem.IsEnabled)
         {
-            MotionSystem.Enter(content);
+            foreach (var layer in Layers)
+            {
+                MotionSystem.Enter(layer);
+            }
         }
     }
 
     private void Leave()
     {
-        if (!IsVisible || !MotionSystem.IsEnabled || Content is not UIElement content)
+        if (!IsVisible || !MotionSystem.IsEnabled)
         {
             Hide();
             return;
         }
 
-        content.IsHitTestVisible = false; // What is on its way out does nothing any more.
-        MotionSystem.Leave(content, () =>
+        foreach (var layer in Layers)
         {
-            if (!IsOpen)
+            layer.IsHitTestVisible = false; // What is on its way out does nothing any more.
+            MotionSystem.Leave(layer, () =>
             {
-                Hide();
-            }
-        });
+                if (!IsOpen)
+                {
+                    Hide();
+                }
+            });
+        }
     }
 
     private nint WindowProc(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)

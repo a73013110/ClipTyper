@@ -30,7 +30,7 @@ internal static partial class Screenshot
         Console.WriteLine($"   SHOT-BEGIN {label}");
         for (var i = 0; i < data.Length; i += 4000)
         {
-            Console.WriteLine("   SHOT " + data.Substring(i, Math.Min(4000, data.Length - i)));
+            Console.WriteLine($"   SHOT {data.AsSpan(i, Math.Min(4000, data.Length - i))}");
         }
 
         Console.WriteLine("   SHOT-END");

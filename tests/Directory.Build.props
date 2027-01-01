@@ -4,6 +4,8 @@
 
   <PropertyGroup>
     <IsPackable>false</IsPackable>
+    <!-- The recommended rules are for code that ships. -->
+    <AnalysisMode>Default</AnalysisMode>
   </PropertyGroup>
 
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">

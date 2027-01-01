@@ -1,6 +1,4 @@
-using ClipTyper.Core.Input;
 using ClipTyper.Core.Settings;
-using ClipTyper.Presentation.Resources;
 using DesktopKit.Core.Input;
 using DesktopKit.Presentation.Resources;
 using DesktopKit.Testing;

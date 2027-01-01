@@ -45,7 +45,7 @@
         </TextBlock.Style>
       </TextBlock>
       <TextBlock Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AutomationId="OverlayHeadline"
-                 ui:LiveRegion.Text="{Binding Typing.Activity.Message.Headline}" TextTrimming="CharacterEllipsis" />
+                 ui:LiveRegion.News="{Binding Typing.Activity.Message.Headline}" Text="{Binding Typing.Activity.Message.Headline}" TextTrimming="CharacterEllipsis" />
       <Button Grid.Column="2" Margin="8,-4,-8,-4" Style="{StaticResource Button.Quiet}" ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Close}"
               AutomationProperties.AutomationId="OverlayDismiss" AutomationProperties.Name="{x:Static res:Strings.Overlay_Dismiss}"
               ToolTip="{x:Static res:Strings.Overlay_Dismiss}" Command="{Binding DismissCommand}" Focusable="False"

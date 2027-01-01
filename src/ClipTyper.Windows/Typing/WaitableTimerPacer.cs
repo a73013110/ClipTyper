@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using ClipTyper.Core.Typing;
 using ClipTyper.Windows.Native;
-using Microsoft.Win32.SafeHandles;
 
 namespace ClipTyper.Windows.Typing;
 

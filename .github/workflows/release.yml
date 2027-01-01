@@ -78,7 +78,7 @@ jobs:
       id-token: write     # sign the attestation with a short-lived Sigstore certificate
       attestations: write # store the attestation with the repository
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             .github/release-notes.md

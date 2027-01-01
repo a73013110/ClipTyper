@@ -18,6 +18,13 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 
 程式的每一層還可以參考 DesktopKit 的同一層。`tests/DesktopKit.Architecture.Tests` 會檢查，參考錯了測試就失敗。
 
+## 設計原則
+
+- **依賴反轉**：Core 只定義介面，實作在外層，由 `DesktopHost` 與程式的 `Composition` 組起來，啟動時檢查每個服務都建立得了。外界（檔案、Win32、瀏覽器、時間）一律經過介面或 `TimeProvider`，測試就能換成假的、把時鐘快轉。
+- **狀態只有一份**：跨畫面的狀態放在服務裡，ViewModel 只讀它，不另存一份。別人保管的狀態（例如登入時啟動由 Windows 保存）每次都去問。
+- **畫面只有版面**：沒有邏輯，只有繫結。文字放在 `.resx`，顏色、字級、間距與動畫來自設計系統。
+- **一件事只寫在一個地方**：直接改成對的樣子，不加相容層，也不留用不到的程式。
+
 ## 一個程式要提供什麼
 
 | 內容 | 位置 |
@@ -27,6 +34,7 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 | 頁面：繼承 `PageViewModel` 的 ViewModel | `MyApp.Presentation/ViewModels` |
 | 每個頁面的畫面，以及 `App.xaml` 裡的 DataTemplate 與 `AppIcon` | `MyApp.App` |
 | 主視窗與它的 `IShellViewModel` | `MyApp.App/Views`、`MyApp.Presentation/ViewModels` |
+| 程式圖示 `MyApp.ico` | `MyApp.App`（專案檔匯入 `kit/DesktopApp.props`，其他設定都在裡面） |
 | 要註冊的服務與啟動時要做的事 | `MyApp.App/Composition.cs` |
 
 `Program.Main` 只有一行：`DesktopHost.Run<App, ShellWindow>(args, Composition.ConfigureServices, Composition.Start)`。
@@ -36,8 +44,8 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 - **新的頁面**：寫 ViewModel 與畫面，在 `App.xaml` 加 DataTemplate，用 `AddPage<T>()` 註冊。工具列的按鈕、切換與「返回」都會自己出現；第一個註冊的是首頁。
 - **新的設定**：在設定模型加屬性（在 `Sanitized()` 修正超出範圍的值），在設定頁的 ViewModel 加屬性，在畫面加一列 `ui:SettingRow`。讀螢幕軟體需要的名稱由 `SettingRow` 帶給裡面的控制項。
 - **新的全域快捷鍵**：`HotkeyManager.Bind(動作)` 得到一個繫結，設定它的 `Hotkey` 就生效，設成 `null` 就停用。要讓使用者能改，用 `SettingsPageViewModel.AddHotkey` 加上畫面上的 `kit:ShortcutRecorder`。
-- **浮在其他視窗上的提示**：繼承 `ui:OverlayWindow`，繫結 `IsOpen`。它永遠不會取得焦點。
-- **要使用者知道的訊息**：呼叫 `StatusService.Report`；畫面用 `ui:LiveRegion.Text` 顯示，讀螢幕軟體也會唸出來。
+- **浮在其他視窗上的提示**：繼承 `ui:OverlayWindow`，繫結 `IsOpen`，內容用 `Flyout`。它永遠不會取得焦點，外圍的陰影也不會擋住底下程式的點擊。
+- **要使用者知道的訊息**：呼叫 `StatusService.Report`；畫面把 `ui:LiveRegion.News` 繫結到 `News`，讀螢幕軟體就會唸出來。有進度的訊息用第二個參數給不變的部分，才不會每一步都唸。
 - **錯誤紀錄**：注入 `ILogger<T>`。紀錄寫在 `%LOCALAPPDATA%\<程式名稱>\logs\app.log`，沒有人處理的例外也在裡面。
 
 ## 設計系統

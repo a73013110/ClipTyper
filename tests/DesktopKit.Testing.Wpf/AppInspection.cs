@@ -6,7 +6,6 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using DesktopKit.App;
 using DesktopKit.Core;
-using DesktopKit.Presentation.Services;
 using DesktopKit.Presentation.ViewModels;
 using DesktopKit.UI.Theming;
 using Microsoft.Extensions.DependencyInjection;

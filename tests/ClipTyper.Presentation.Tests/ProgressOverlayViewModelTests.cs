@@ -1,4 +1,3 @@
-using ClipTyper.Core.Input;
 using ClipTyper.Core.Settings;
 using ClipTyper.Presentation.ViewModels;
 using DesktopKit.Testing;

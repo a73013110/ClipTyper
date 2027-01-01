@@ -48,9 +48,14 @@ public sealed class JsonSettingsStore<TSettings>(string path, JsonTypeInfo<TSett
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         var temporary = _path + ".tmp";
         using (var stream = File.Create(temporary))
-        using (var writer = new Utf8JsonWriter(stream, Readable))
         {
-            JsonSerializer.Serialize(writer, settings.Sanitized(), _json);
+            using (var writer = new Utf8JsonWriter(stream, Readable))
+            {
+                JsonSerializer.Serialize(writer, settings.Sanitized(), _json);
+            }
+
+            // Onto the disk before the rename is, or a power cut can leave the new name with nothing in it.
+            stream.Flush(flushToDisk: true);
         }
 
         if (_isUnusable)

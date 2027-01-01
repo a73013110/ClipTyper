@@ -24,8 +24,7 @@
     </Setter>
   </Style>
 
-  <!-- A floating card with a soft shadow, e.g. as the content of an OverlayWindow. The shadow has an element of its own, kept as
-       a bitmap, so it is neither drawn again with each change of the content nor blurs its text. -->
+  <!-- A floating card, as the content of an OverlayWindow, which adds the shadow. -->
   <Style x:Key="Flyout" TargetType="ContentControl">
     <Setter Property="Focusable" Value="False" />
     <Setter Property="Background" Value="{DynamicResource Brush.Flyout}" />
@@ -35,17 +34,27 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ContentControl">
-          <Grid>
-            <Grid CacheMode="BitmapCache" IsHitTestVisible="False">
-              <Border Background="{TemplateBinding Background}" CornerRadius="{StaticResource Radius.Card}">
-                <Border.Effect>
-                  <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.28" />
-                </Border.Effect>
-              </Border>
-            </Grid>
-            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
-                    Padding="{TemplateBinding Padding}" CornerRadius="{StaticResource Radius.Card}" SnapsToDevicePixels="True">
-              <ContentPresenter />
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                  Padding="{TemplateBinding Padding}" CornerRadius="{StaticResource Radius.Card}" SnapsToDevicePixels="True">
+            <ContentPresenter />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- The soft shadow around a Flyout, for an area as large as the flyout with its margin. Kept as a bitmap, so it is not
+       drawn again while it moves and fades. -->
+  <Style x:Key="Flyout.Shadow" TargetType="Control">
+    <Setter Property="Background" Value="{DynamicResource Brush.Flyout}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Control">
+          <Grid CacheMode="BitmapCache">
+            <Border Margin="{StaticResource Inset.Flyout}" Background="{TemplateBinding Background}" CornerRadius="{StaticResource Radius.Card}">
+              <Border.Effect>
+                <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.28" />
+              </Border.Effect>
             </Border>
           </Grid>
         </ControlTemplate>

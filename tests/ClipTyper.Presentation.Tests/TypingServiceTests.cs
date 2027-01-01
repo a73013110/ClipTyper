@@ -231,4 +231,38 @@ public sealed class TypingServiceTests
 
         Assert.Equal("abc", app.TypedText);
     });
+
+    [Fact]
+    public void Progress_is_shown_but_is_no_news() => UiContext.Run(async () =>
+    {
+        const int Length = 200;
+        var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = new string('a', Length) } };
+        using var progressShown = new ManualResetEventSlim();
+        app.Platform.Sender.AfterSend = count =>
+        {
+            if (count == Length)
+            {
+                progressShown.Wait(TimeSpan.FromSeconds(10)); // Is not done before its progress is shown.
+            }
+        };
+        var progress = new HashSet<string>();
+        var news = new List<string>();
+        app.Status.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(app.Status.News))
+            {
+                news.Add(app.Status.News);
+            }
+            else if (app.Typing.Activity.Stage == TypingStage.Typing && progress.Add(app.Status.Message) && progress.Count == 2)
+            {
+                progressShown.Set();
+            }
+        };
+
+        await app.Typing.ToggleClipboardTypingAsync();
+
+        Assert.True(progress.Count >= 2);
+        Assert.Equal(3, news.Count); // It waits for the keys, types and is done.
+        Assert.Equal(Strings.Outcome_Completed.Format(Length), news[^1]);
+    });
 }

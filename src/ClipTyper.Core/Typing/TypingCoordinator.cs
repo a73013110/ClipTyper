@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using ClipTyper.Core.Input;
 using ClipTyper.Core.Text;
@@ -156,7 +157,7 @@ public sealed class TypingCoordinator(ITypingPlatform platform, TimeProvider tim
         var builder = new StringBuilder();
         foreach (var rune in characters.Take(Shown))
         {
-            builder.Append(rune.ToString()).Append($" (U+{rune.Value:X4})  ");
+            builder.Append(CultureInfo.InvariantCulture, $"{rune} (U+{rune.Value:X4})  ");
         }
 
         if (characters.Count > Shown)
