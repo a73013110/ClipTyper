@@ -1,25 +1,24 @@
 <UserControl x:Class="StarterApp.App.Views.HomeView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:ui="urn:DesktopKit.UI"
-             xmlns:kitres="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
-             xmlns:res="clr-namespace:StarterApp.Presentation.Resources;assembly=StarterApp.Presentation"
-             xmlns:vm="clr-namespace:StarterApp.Presentation.ViewModels;assembly=StarterApp.Presentation"
-             mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance Type=vm:HomeViewModel}"
-             Focusable="False">
+             xmlns:ui="using:DesktopKit.UI.Controls"
+             xmlns:kitres="using:DesktopKit.Presentation.Resources"
+             xmlns:res="using:StarterApp.Presentation.Resources"
+             IsTabStop="False">
   <!-- In place of what the app is for. -->
-  <Border Style="{StaticResource Card}" Margin="{StaticResource Inset.Window}">
+  <Border Style="{StaticResource Card}" Margin="24,0,24,0">
     <StackPanel MaxWidth="420" HorizontalAlignment="Center" VerticalAlignment="Center">
-      <Image Width="72" Height="72" HorizontalAlignment="Center" Source="{StaticResource AppIcon}" />
-      <TextBlock Style="{StaticResource Text.Title}" Margin="0,20,0,0" TextAlignment="Center" TextWrapping="Wrap"
-                 AutomationProperties.AutomationId="Greeting" AutomationProperties.HeadingLevel="Level1" Text="{Binding Greeting}" />
-      <TextBlock Margin="0,8,0,24" Foreground="{DynamicResource Brush.TextSecondary}" TextAlignment="Center" TextWrapping="Wrap"
-                 Text="{x:Static res:Strings.Home_Introduction}" />
-      <Button Style="{StaticResource Button.Primary}" HorizontalAlignment="Center" AutomationProperties.AutomationId="ActionButton"
-              ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Play}" Content="{x:Static res:Strings.Home_Action}" Command="{Binding ActCommand}" />
+      <ContentControl Width="72" Height="72" HorizontalAlignment="Center" IsTabStop="False" Content="AppIcon"
+                      ContentTemplate="{StaticResource AppIcon}" AutomationProperties.AccessibilityView="Raw" />
+      <TextBlock Margin="0,20,0,0" Style="{StaticResource TitleTextBlockStyle}" TextAlignment="Center" TextWrapping="Wrap"
+                 AutomationProperties.AutomationId="Greeting" AutomationProperties.HeadingLevel="Level1"
+                 Text="{x:Bind ViewModel.Greeting, Mode=OneWay}" />
+      <TextBlock Margin="0,8,0,24" Style="{StaticResource Text.Secondary}" TextAlignment="Center" TextWrapping="Wrap"
+                 Text="{x:Bind res:Strings.Home_Introduction}" />
+      <Button HorizontalAlignment="Center" Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="ActionButton"
+              AutomationProperties.Name="{x:Bind res:Strings.Home_Action}" Command="{x:Bind ViewModel.ActCommand}">
+        <ui:IconLabel Glyph="{x:Bind kitres:Glyphs.Play}" Text="{x:Bind res:Strings.Home_Action}" />
+      </Button>
     </StackPanel>
   </Border>
 </UserControl>

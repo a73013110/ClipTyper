@@ -1,4 +1,5 @@
 using ClipTyper.Core.Settings;
+using ClipTyper.Core.Text;
 using ClipTyper.Core.Typing;
 using ClipTyper.Presentation.Resources;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -71,7 +72,7 @@ public sealed partial class TypingService : ObservableObject
             async cancellationToken =>
             {
                 text = await _clipboard.GetTextAsync(cancellationToken);
-                _status.Report(text is null ? Strings.Status_ClipboardEmpty : Strings.Status_ClipboardLoaded.Format(text.Length));
+                _status.Report(text is null ? Strings.Status_ClipboardEmpty : Strings.Status_ClipboardLoaded.Format(TextSize.Characters(text)));
             },
             failure => _status.Report(failure.ToString()));
         return text;

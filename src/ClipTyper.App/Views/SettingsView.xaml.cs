@@ -1,8 +1,14 @@
-using System.Windows.Controls;
+using ClipTyper.Presentation.ViewModels;
 
 namespace ClipTyper.App.Views;
 
-public partial class SettingsView : UserControl
+public sealed partial class SettingsView
 {
-    public SettingsView() => InitializeComponent();
+    public SettingsView(SettingsViewModel viewModel)
+    {
+        ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        InitializeComponent();
+    }
+
+    public SettingsViewModel ViewModel { get; }
 }

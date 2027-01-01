@@ -1,8 +1,3 @@
-## 下載哪一個？
+## 下載
 
-| 檔案 | 說明 |
-| --- | --- |
-| `ClipTyper.exe` | **建議下載。** 內含 .NET 執行環境，Windows 10/11（x64）下載後直接執行，不需安裝任何東西。 |
-| `ClipTyper-framework-dependent.exe` | 不含執行環境，檔案小很多，但電腦要先安裝 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)（x64）；沒裝的話，執行時會提示前往下載。 |
-
-兩個檔案功能相同，設定都存在 `%APPDATA%\ClipTyper`，可以互換使用。`SHA256SUMS.txt` 是兩者的 SHA256 校驗碼。
+下載 `ClipTyper.exe`，在 Windows 10 1809 以上或 Windows 11（x64）直接執行，不需安裝任何東西：它內含 .NET 與 Windows App SDK 的執行環境。設定存在 `%APPDATA%\ClipTyper`。`SHA256SUMS.txt` 是它的 SHA256 校驗碼。

@@ -1,0 +1,20 @@
+<Project>
+  <!--
+    What every project with a WinUI 3 user interface shares: the Windows App SDK's WinUI, and the oldest Windows it runs on.
+    The program adds what only an exe needs (DesktopApp.props).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <!-- Windows 10 1809, the oldest the Windows App SDK supports. -->
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWinUI>true</UseWinUI>
+    <!-- An exe that runs from any folder, without an MSIX package or anything to install. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <!-- The publish profile reaches the libraries too, but only the program is published as one file (DesktopApp.props). -->
+    <WindowsAppSDKSingleFileVerifyConfiguration>false</WindowsAppSDKSingleFileVerifyConfiguration>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,6 @@
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Automation.Peers;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 
 namespace DesktopKit.UI.Accessibility;
 
@@ -14,13 +14,21 @@ public static class LiveRegion
     public static readonly DependencyProperty NewsProperty =
         DependencyProperty.RegisterAttached("News", typeof(string), typeof(LiveRegion), new PropertyMetadata(null, OnNewsChanged));
 
-    public static string? GetNews(DependencyObject element) => (string?)element.GetValue(NewsProperty);
+    public static string? GetNews(DependencyObject element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        return (string?)element.GetValue(NewsProperty);
+    }
 
-    public static void SetNews(DependencyObject element, string? value) => element.SetValue(NewsProperty, value);
+    public static void SetNews(DependencyObject element, string? value)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        element.SetValue(NewsProperty, value);
+    }
 
     private static void OnNewsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is not UIElement element)
+        if (d is not FrameworkElement element)
         {
             return;
         }
@@ -30,7 +38,7 @@ public static class LiveRegion
         // Nobody listens unless a screen reader or a test runs; then the element has a peer that can tell them.
         if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
         {
-            UIElementAutomationPeer.CreatePeerForElement(element)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            FrameworkElementAutomationPeer.CreatePeerForElement(element)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         }
     }
 }

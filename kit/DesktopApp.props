@@ -1,19 +1,23 @@
 <Project>
   <!--
     What makes a project the program of a desktop app built on DesktopKit. Its name is the product's (AppIdentity.props), and
-    its icon is the .ico of that name next to the project, which its window and taskbar button take from the exe too.
+    its icon is the .ico of that name next to the project, which its window, taskbar button and notification icon take from
+    the exe.
   -->
+  <Import Project="$(MSBuildThisFileDirectory)WinUI.props" />
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
     <AssemblyName>$(Product)</AssemblyName>
     <ApplicationIcon>$(Product).ico</ApplicationIcon>
     <ApplicationManifest>$(KitRoot)app.manifest</ApplicationManifest>
+    <!-- The Windows App SDK goes inside the program instead of being installed on its own, and the native parts it brings are
+         those of x64, the only platform the app is built for. -->
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Builds the resources (resources.pri) that the single-file exe carries inside, which the Windows App SDK checks. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsAppSDKSingleFileVerifyConfiguration>true</WindowsAppSDKSingleFileVerifyConfiguration>
+    <!-- Program.Main is the entry point, through DesktopHost.Run, which composes the services before the app starts. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
-  <ItemGroup>
-    <!-- Program.Main is the entry point (it composes the services first), so App.xaml is a plain page. -->
-    <ApplicationDefinition Remove="App.xaml" />
-    <Page Include="App.xaml" />
-  </ItemGroup>
 </Project>

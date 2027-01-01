@@ -1,7 +1,13 @@
 using System.ComponentModel;
-using System.Windows;
+using DesktopKit.App.Native;
+using DesktopKit.Presentation.Resources;
 using DesktopKit.Presentation.ViewModels;
+using DesktopKit.UI.Interop;
+using DesktopKit.UI.Theming;
 using DesktopKit.Windows.Desktop;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using WinRT.Interop;
 
 namespace DesktopKit.App.Tray;
 
@@ -17,25 +23,30 @@ namespace DesktopKit.App.Tray;
 internal sealed class TrayController : IDisposable
 {
     private readonly Window _window;
+    private readonly nint _handle;
     private readonly IShellViewModel _shell;
     private readonly MessageWindow _messages;
+    private readonly ThemeManager _themes;
     private readonly NotifyIcon _icon;
     private readonly string _appName;
-    private WindowState _restoreState = WindowState.Normal;
+    private readonly DispatcherQueue _queue;
     private bool _disposed;
 
-    public TrayController(Window window, IShellViewModel shell, MessageWindow messages, string appName)
+    public TrayController(Window window, IShellViewModel shell, MessageWindow messages, string appName, ThemeManager themes)
     {
         _window = window ?? throw new ArgumentNullException(nameof(window));
         _shell = shell ?? throw new ArgumentNullException(nameof(shell));
         _messages = messages ?? throw new ArgumentNullException(nameof(messages));
         _appName = appName ?? throw new ArgumentNullException(nameof(appName));
+        _themes = themes ?? throw new ArgumentNullException(nameof(themes));
+        _handle = WindowNative.GetWindowHandle(window);
+        _queue = window.DispatcherQueue;
 
         _icon = new NotifyIcon(messages, shell.TrayToolTip);
         _icon.Selected += OnIconSelected;
         _icon.ContextMenuRequested += OnContextMenuRequested;
         shell.PropertyChanged += OnShellPropertyChanged;
-        window.StateChanged += OnWindowStateChanged;
+        WindowHook.Of(_handle).Add(OnMessage);
         window.Closed += OnWindowClosed;
     }
 
@@ -47,13 +58,13 @@ internal sealed class TrayController : IDisposable
             return;
         }
 
-        _window.Show();
-        if (_window.WindowState == WindowState.Minimized)
+        if (NativeMethods.IsIconic(_handle))
         {
-            _window.WindowState = _restoreState;
+            _ = NativeMethods.ShowWindow(_handle, NativeMethods.SW_RESTORE); // Normal or maximized, as before.
         }
 
-        _ = _window.Activate();
+        _window.Activate();
+        _ = NativeMethods.SetForegroundWindow(_handle);
     }
 
     public void Dispose()
@@ -65,23 +76,30 @@ internal sealed class TrayController : IDisposable
 
         _disposed = true;
         _shell.PropertyChanged -= OnShellPropertyChanged;
-        _window.StateChanged -= OnWindowStateChanged;
         _window.Closed -= OnWindowClosed;
         _icon.Dispose();
     }
 
     private void OnIconSelected(object? sender, EventArgs e) => ShowWindow();
 
-    private void OnContextMenuRequested(object? sender, EventArgs e)
-    {
-        // A new menu each time: it belongs to no window, so one kept from before would not follow a theme change.
-        var menu = new TrayMenu(_appName);
-        menu.OpenRequested += (_, _) => ShowWindow();
-        menu.ExitRequested += (_, _) => _window.Close();
+    // After the icon's message has been handled, rather than in a menu loop inside it.
+    private void OnContextMenuRequested(object? sender, EventArgs e) => _ = _queue.TryEnqueue(ShowMenu);
 
-        // The menu closes when focus leaves it only if its process owns the foreground window.
-        _messages.Activate();
-        menu.IsOpen = true;
+    private void ShowMenu()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        PopupMenu.Show(
+            _messages,
+            [
+                new PopupMenuItem(KitStrings.Tray_Open.Format(_appName), ShowWindow, PopupMenuIcon.Restore, IsDefault: true),
+                null,
+                new PopupMenuItem(KitStrings.Tray_Exit, _window.Close, PopupMenuIcon.Close),
+            ],
+            darkMode: _themes.Theme == AppTheme.Dark);
     }
 
     private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -92,17 +110,16 @@ internal sealed class TrayController : IDisposable
         }
     }
 
-    private void OnWindowStateChanged(object? sender, EventArgs e)
+    private nint OnMessage(uint message, nint wParam, nint lParam, ref bool handled)
     {
-        if (_window.WindowState == WindowState.Minimized)
+        if (message == NativeMethods.WM_SIZE && wParam == NativeMethods.SIZE_MINIMIZED)
         {
-            _window.Hide(); // Off the taskbar; the icon and the global hotkey stay.
+            // Off the taskbar, once Windows is done minimizing; the icon and the global hotkey stay.
+            _ = _queue.TryEnqueue(() => NativeMethods.ShowWindow(_handle, NativeMethods.SW_HIDE));
         }
-        else
-        {
-            _restoreState = _window.WindowState;
-        }
+
+        return 0;
     }
 
-    private void OnWindowClosed(object? sender, EventArgs e) => Dispose();
+    private void OnWindowClosed(object sender, WindowEventArgs args) => Dispose();
 }

@@ -18,11 +18,9 @@
     <Project Path="tests/ClipTyper.Core.Tests/ClipTyper.Core.Tests.csproj" />
     <Project Path="tests/ClipTyper.Presentation.Tests/ClipTyper.Presentation.Tests.csproj" />
     <Project Path="tests/ClipTyper.Windows.Tests/ClipTyper.Windows.Tests.csproj" />
-    <Project Path="tests/ClipTyper.App.Tests/ClipTyper.App.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/kit/">
     <Project Path="tests/DesktopKit.Testing/DesktopKit.Testing.csproj" />
-    <Project Path="tests/DesktopKit.Testing.Wpf/DesktopKit.Testing.Wpf.csproj" />
     <Project Path="tests/DesktopKit.App.Tests/DesktopKit.App.Tests.csproj" />
     <Project Path="tests/DesktopKit.Architecture.Tests/DesktopKit.Architecture.Tests.csproj" />
     <Project Path="tests/DesktopKit.Core.Tests/DesktopKit.Core.Tests.csproj" />

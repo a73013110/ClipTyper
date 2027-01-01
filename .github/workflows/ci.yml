@@ -31,7 +31,7 @@ jobs:
 
       - name: Check
         run: |
-          $exe = Get-ChildItem publish/*.exe -Exclude *-framework-dependent.exe
+          $exe = Get-Item publish/*.exe
           ./tests/Desktop/Test-Desktop.ps1 -Exe $exe.FullName -OutDir screenshots
 
       - name: Size, startup and memory

@@ -1,21 +1,313 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<ResourceDictionary x:Class="DesktopKit.UI.Themes.DesignSystem"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:DesktopKit.UI.Controls">
   <!--
-    The design system's entry point. An app merges this one dictionary into its resources and lets ThemeManager add
-    the palette in front of it:
+    What an app's views share beyond WinUI's own Fluent styles, which come first in the app's resources
+    (XamlControlsResources). Colors are WinUI's theme resources, and the few below it has none for, so every style here
+    follows the light, dark and contrast themes. Sizes are on a 4 px grid. The design system's own controls have their looks
+    in Generic.xaml.
 
-      <ResourceDictionary Source="pack://application:,,,/DesktopKit.UI;component/Themes/DesignSystem.xaml" />
-
-    Each style file merges what it uses itself (Tokens.xaml, Foundation.xaml), so it also loads on its own.
+      <ui:DesignSystem xmlns:ui="using:DesktopKit.UI.Themes" />
   -->
-  <ResourceDictionary.MergedDictionaries>
-    <ResourceDictionary Source="Styles/Foundation.xaml" />
-    <ResourceDictionary Source="Styles/Buttons.xaml" />
-    <ResourceDictionary Source="Styles/TextInput.xaml" />
-    <ResourceDictionary Source="Styles/Selection.xaml" />
-    <ResourceDictionary Source="Styles/Scrolling.xaml" />
-    <ResourceDictionary Source="Styles/Feedback.xaml" />
-    <ResourceDictionary Source="Styles/Menus.xaml" />
-    <ResourceDictionary Source="Styles/Layout.xaml" />
-  </ResourceDictionary.MergedDictionaries>
+
+  <!-- A soft tint of the accent color the user chose in Windows, and what lies on it: behind icons, labels and a button that
+       is on. WinUI has the accent only as a full fill and as text. -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="Brush.AccentSubtle" Color="{ThemeResource SystemAccentColorDark1}" Opacity="0.1" />
+      <SolidColorBrush x:Key="Brush.AccentSubtleHover" Color="{ThemeResource SystemAccentColorDark1}" Opacity="0.15" />
+      <SolidColorBrush x:Key="Brush.OnAccentSubtle" Color="{ThemeResource SystemAccentColorDark2}" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Default">
+      <SolidColorBrush x:Key="Brush.AccentSubtle" Color="{ThemeResource SystemAccentColorLight2}" Opacity="0.17" />
+      <SolidColorBrush x:Key="Brush.AccentSubtleHover" Color="{ThemeResource SystemAccentColorLight2}" Opacity="0.23" />
+      <SolidColorBrush x:Key="Brush.OnAccentSubtle" Color="{ThemeResource SystemAccentColorLight3}" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="HighContrast">
+      <SolidColorBrush x:Key="Brush.AccentSubtle" Color="{ThemeResource SystemColorHighlightColor}" />
+      <SolidColorBrush x:Key="Brush.AccentSubtleHover" Color="{ThemeResource SystemColorHighlightColor}" />
+      <SolidColorBrush x:Key="Brush.OnAccentSubtle" Color="{ThemeResource SystemColorHighlightTextColor}" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- Code and other text to type keeps its columns; Traditional Chinese comes from Microsoft JhengHei UI. -->
+  <FontFamily x:Key="Font.Mono">Cascadia Mono, Consolas, Microsoft JhengHei UI</FontFamily>
+
+  <!-- For x:Bind both ways between a property of type object and a typed one. -->
+  <controls:AsIs x:Key="AsIs" />
+
+  <Thickness x:Key="Inset.Page">28,8,28,28</Thickness>
+  <Thickness x:Key="Gap.Section">0,0,0,28</Thickness>
+  <x:Double x:Key="Width.Page">720</x:Double>
+
+  <!-- A page that scrolls, with its content in one readable column: a setting's control stays near its title. The column goes in
+       a Grid in the ScrollViewer, which centers what is narrower than itself by the width it asks for, not the one it gets. -->
+  <Style x:Key="Page.Scroll" TargetType="ScrollViewer">
+    <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="HorizontalScrollMode" Value="Disabled" />
+    <Setter Property="IsTabStop" Value="False" />
+  </Style>
+  <Style x:Key="Page.Column" TargetType="StackPanel">
+    <Setter Property="MaxWidth" Value="{StaticResource Width.Page}" />
+    <Setter Property="Margin" Value="{StaticResource Inset.Page}" />
+  </Style>
+  <Style x:Key="Page.Title" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="AutomationProperties.HeadingLevel" Value="Level1" />
+  </Style>
+  <!-- A last remark under a page's groups, closer to them than another group would be. -->
+  <Style x:Key="Page.Footnote" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Margin" Value="2,-12,0,0" />
+  </Style>
+
+  <Style x:Key="Text.Secondary" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+  </Style>
+  <Style x:Key="Text.Caption" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+  </Style>
+
+  <!-- A switch on a settings row, which names it: no On or Off beside it. The margin takes back what WinUI keeps free
+       for that text and for a finger, so the switch ends where the other rows' controls do and the row is no higher than theirs. -->
+  <Style x:Key="ToggleSwitch.Row" TargetType="ToggleSwitch" BasedOn="{StaticResource DefaultToggleSwitchStyle}">
+    <Setter Property="OnContent" Value="" />
+    <Setter Property="OffContent" Value="" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Margin" Value="0,-4,-12,-4" />
+  </Style>
+
+  <!-- A surface on the window's backdrop. -->
+  <Style x:Key="Card" TargetType="Border">
+    <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+  </Style>
+
+  <!-- The first card of a page that introduces something, such as the about page's program, and the tile its icon stands on. -->
+  <Style x:Key="Card.Hero" TargetType="Border" BasedOn="{StaticResource Card}">
+    <Setter Property="Padding" Value="24" />
+    <Setter Property="Margin" Value="{StaticResource Gap.Section}" />
+  </Style>
+  <Style x:Key="AppMark" TargetType="Border">
+    <Setter Property="Width" Value="72" />
+    <Setter Property="Height" Value="72" />
+    <Setter Property="Padding" Value="14" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Background" Value="{ThemeResource Brush.AccentSubtle}" />
+  </Style>
+
+  <!-- The last line of a card, under a divider, for figures about its content. -->
+  <Style x:Key="Card.Footer" TargetType="Border">
+    <Setter Property="Padding" Value="20,8" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+  </Style>
+
+  <!-- The bar along the bottom of a window with its status and its main actions, set off by a line. -->
+  <Style x:Key="BottomBar" TargetType="Border">
+    <Setter Property="Padding" Value="24,13,24,16" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+  </Style>
+
+  <!-- A rounded label, such as a version or a count. -->
+  <Style x:Key="Pill" TargetType="ContentControl">
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Padding" Value="10,2,10,3" />
+    <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ContentControl">
+          <!-- Its colors belong together in a contrast theme too, where WinUI would put a dark block behind the text. -->
+          <ContentPresenter HighContrastAdjustment="None" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="Pill.Accent" TargetType="ContentControl" BasedOn="{StaticResource Pill}">
+    <Setter Property="Background" Value="{ThemeResource Brush.AccentSubtle}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{ThemeResource Brush.OnAccentSubtle}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- A badge that stands on its own, rather than beside a title. -->
+  <Style x:Key="IconBadge.Large" TargetType="controls:IconBadge">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="FontSize" Value="20" />
+  </Style>
+
+  <!-- The keys of a shortcut, each on a key cap. ItemsSource: the keys' labels, such as Ctrl, Shift, V. -->
+  <DataTemplate x:Key="KeyCap" x:DataType="x:String">
+    <Border MinWidth="26" Padding="7,2,7,3" CornerRadius="{ThemeResource ControlCornerRadius}"
+            Background="{ThemeResource ControlFillColorDefaultBrush}" BorderBrush="{ThemeResource ControlElevationBorderBrush}"
+            BorderThickness="1">
+      <TextBlock HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind}"
+                 Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+    </Border>
+  </DataTemplate>
+  <Style x:Key="KeyCaps" TargetType="ItemsControl">
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="ItemTemplate" Value="{StaticResource KeyCap}" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" Spacing="4" />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- A button with no fill until the pointer is over it, for toolbars and the like. -->
+  <Style x:Key="Button.Subtle" TargetType="Button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="MinWidth" Value="36" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+    <Setter Property="UseSystemFocusVisuals" Value="True" />
+    <Setter Property="FocusVisualMargin" Value="-3" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <ContentPresenter x:Name="ContentPresenter" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"
+                            CornerRadius="{TemplateBinding CornerRadius}" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            AutomationProperties.AccessibilityView="Raw">
+            <ContentPresenter.BackgroundTransition>
+              <BrushTransition Duration="0:0:0.083" />
+            </ContentPresenter.BackgroundTransition>
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="PointerOver">
+                  <VisualState.Setters>
+                    <Setter Target="ContentPresenter.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Pressed">
+                  <VisualState.Setters>
+                    <Setter Target="ContentPresenter.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Disabled">
+                  <VisualState.Setters>
+                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+          </ContentPresenter>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- A subtle button that stays lit while it is on, such as the one of the page that is open. -->
+  <Style x:Key="ToggleButton.Subtle" TargetType="ToggleButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="MinWidth" Value="36" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+    <Setter Property="UseSystemFocusVisuals" Value="True" />
+    <Setter Property="FocusVisualMargin" Value="-3" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <ContentPresenter x:Name="ContentPresenter" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"
+                            CornerRadius="{TemplateBinding CornerRadius}" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            AutomationProperties.AccessibilityView="Raw">
+            <ContentPresenter.BackgroundTransition>
+              <BrushTransition Duration="0:0:0.083" />
+            </ContentPresenter.BackgroundTransition>
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="PointerOver">
+                  <VisualState.Setters>
+                    <Setter Target="ContentPresenter.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Pressed">
+                  <VisualState.Setters>
+                    <Setter Target="ContentPresenter.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Disabled">
+                  <VisualState.Setters>
+                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Checked">
+                  <VisualState.Setters>
+                    <Setter Target="ContentPresenter.Background" Value="{ThemeResource Brush.AccentSubtle}" />
+                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource Brush.OnAccentSubtle}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CheckedPointerOver">
+                  <VisualState.Setters>
+                    <Setter Target="ContentPresenter.Background" Value="{ThemeResource Brush.AccentSubtleHover}" />
+                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource Brush.OnAccentSubtle}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CheckedPressed">
+                  <VisualState.Setters>
+                    <Setter Target="ContentPresenter.Background" Value="{ThemeResource Brush.AccentSubtle}" />
+                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource Brush.OnAccentSubtle}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CheckedDisabled">
+                  <VisualState.Setters>
+                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Indeterminate" />
+                <VisualState x:Name="IndeterminatePointerOver" />
+                <VisualState x:Name="IndeterminatePressed" />
+                <VisualState x:Name="IndeterminateDisabled" />
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+          </ContentPresenter>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- A glyph of Segoe Fluent Icons (Windows 11), or Segoe MDL2 Assets (Windows 10), at the size of body text. -->
+  <Style x:Key="Icon" TargetType="FontIcon">
+    <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
+    <Setter Property="FontSize" Value="16" />
+  </Style>
 </ResourceDictionary>
