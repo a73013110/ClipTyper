@@ -8,7 +8,7 @@ internal static unsafe partial class NativeMethods
     public const uint DWMWA_CAPTION_COLOR = 35;
     public const uint DWMWA_SYSTEMBACKDROP_TYPE = 38;
     public const uint DWMWA_COLOR_DEFAULT = 0xFFFFFFFF;
-    public const int DWMSBT_AUTO = 0;
+    public const int DWMSBT_NONE = 1;
     public const int DWMSBT_MAINWINDOW = 2; // Mica
 
     public const int WM_SYSCOLORCHANGE = 0x0015;

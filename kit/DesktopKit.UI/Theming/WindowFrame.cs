@@ -37,7 +37,7 @@ internal static unsafe class WindowFrame
         // The material belongs to the frame, so the frame has to reach over the whole window.
         var extent = isWanted ? -1 : 0;
         var margins = new NativeMethods.MARGINS { Left = extent, Right = extent, Top = extent, Bottom = extent };
-        var type = isWanted ? NativeMethods.DWMSBT_MAINWINDOW : NativeMethods.DWMSBT_AUTO;
+        var type = isWanted ? NativeMethods.DWMSBT_MAINWINDOW : NativeMethods.DWMSBT_NONE;
         return NativeMethods.DwmExtendFrameIntoClientArea(window, &margins) == 0
             && NativeMethods.DwmSetWindowAttribute(window, NativeMethods.DWMWA_SYSTEMBACKDROP_TYPE, &type, sizeof(int)) == 0
             && isWanted;
