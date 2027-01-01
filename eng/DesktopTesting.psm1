@@ -23,6 +23,7 @@ public static class Shot {
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hWnd, int x, int y, int width, int height, bool repaint);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extraInfo);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extraInfo);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
@@ -223,19 +224,21 @@ function Save-TrayMenu([int] $processId, [IntPtr] $hwnd, [string] $name) {
   return $menu
 }
 
-# An item of the icon's menu, which is Windows' own, by its text.
-function Invoke-MenuItem($menu, [string] $name) {
-  $condition = New-Object System.Windows.Automation.AndCondition(
-    (New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)),
-    (New-Object System.Windows.Automation.PropertyCondition($ae::NameProperty, $name)))
-  $item = $menu.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
-  if (-not $item) {
-    foreach ($element in $menu.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-      Write-Host "DIAG menu has $($element.Current.ControlType.ProgrammaticName) '$($element.Current.Name)' [$($element.Current.AutomationId)]"
-    }
-    throw "The notification icon's menu has no item '$name'."
+# An item of the icon's menu, which is Windows' own: the first (開啟) or the last (結束). Chosen with the keyboard, as a user
+# may, since UI Automation does not reach the items of a menu whose program waits in it.
+function Select-MenuItem($menu, [ValidateSet('First', 'Last')] [string] $item) {
+  $raw = [System.Windows.Automation.TreeWalker]::RawViewWalker
+  $child = $raw.GetFirstChild($menu)
+  while ($child) {
+    Write-Host "DIAG menu has $($child.Current.ControlType.ProgrammaticName) '$($child.Current.Name)'"
+    $child = $raw.GetNextSibling($child)
   }
-  $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  $arrow = if ($item -eq 'First') { 0x28 } else { 0x26 } # VK_DOWN, VK_UP
+  foreach ($key in $arrow, 0x0D) { # then VK_RETURN
+    [Shot]::keybd_event($key, 0, 0, [UIntPtr]::Zero)
+    [Shot]::keybd_event($key, 0, 2, [UIntPtr]::Zero) # KEYEVENTF_KEYUP
+    Start-Sleep -Milliseconds 200
+  }
 }
 
 function Get-TrayIconRect([IntPtr] $hwnd) {
@@ -295,11 +298,11 @@ function Test-Tray($process) {
   $window.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Minimized)
   Wait-Until { -not [Shot]::IsWindowVisible($hwnd) } 'Minimizing a third time did not hide the window.'
   $menu = Save-TrayMenu $process.Id $tray 'dark-5-tray-menu'
-  Invoke-MenuItem $menu "開啟 $Name"
+  Select-MenuItem $menu 'First'
   Wait-Until $isShown 'The menu item 開啟 did not show the window.'
   Set-AppTheme $true
   $menu = Save-TrayMenu $process.Id $tray 'light-5-tray-menu'
-  Invoke-MenuItem $menu '結束'
+  Select-MenuItem $menu 'Last'
   Wait-Until { $process.HasExited } 'The menu item 結束 did not exit the app.'
   Write-Host 'Notification area checks passed.'
 }
