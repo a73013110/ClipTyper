@@ -1,4 +1,4 @@
-namespace DesktopKit.Presentation.Tests;
+namespace DesktopKit.Core.Tests;
 
 public sealed class AppInfoTests
 {
