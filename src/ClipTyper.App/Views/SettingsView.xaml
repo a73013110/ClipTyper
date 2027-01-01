@@ -6,7 +6,6 @@
              xmlns:kitsettings="using:DesktopKit.App.Settings"
              xmlns:res="using:ClipTyper.Presentation.Resources"
              xmlns:kitres="using:DesktopKit.Presentation.Resources"
-             xmlns:vm="using:ClipTyper.Presentation.ViewModels"
              IsTabStop="False">
   <!-- Grouped settings in one readable column; every change applies and is saved at once. -->
   <ScrollViewer Style="{StaticResource Page.Scroll}" AutomationProperties.AutomationId="SettingsScroll">
@@ -37,9 +36,8 @@
         </ui:SettingsGroup>
 
         <ui:SettingsGroup Header="{x:Bind res:Strings.Settings_InputGroup}" Glyph="{x:Bind kitres:Glyphs.TextInput}">
-          <ui:SettingRow Header="{x:Bind res:Strings.Settings_InputMode}" Description="{x:Bind ViewModel.InputModeDescription, Mode=OneWay}">
-            <ui:SegmentedControl ItemsSource="{x:Bind vm:SettingsViewModel.InputModes}" DisplayMemberPath="Title" SelectedValuePath="Value"
-                                 SelectedValue="{x:Bind ViewModel.InputMode, Mode=TwoWay, Converter={StaticResource AsIs}}" />
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_InputMode}" Description="{x:Bind ViewModel.InputMode.Description, Mode=OneWay}">
+            <ui:SegmentedControl Segments="{x:Bind ViewModel.InputMode.Titles}" SelectedIndex="{x:Bind ViewModel.InputMode.SelectedIndex, Mode=TwoWay}" />
           </ui:SettingRow>
           <ui:SettingRow Header="{x:Bind res:Strings.Settings_MaxLength}" Description="{x:Bind res:Strings.Settings_MaxLengthDescription}">
             <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Characters}" Value="{x:Bind ViewModel.MaxLength, Mode=TwoWay}" />

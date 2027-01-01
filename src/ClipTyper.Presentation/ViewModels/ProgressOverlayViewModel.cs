@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using ClipTyper.Core.Settings;
+using ClipTyper.Presentation.Resources;
 using ClipTyper.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -9,8 +10,8 @@ namespace ClipTyper.Presentation.ViewModels;
 
 /// <summary>
 /// The small window that floats above the others while the app types: progress, time left and why typing stopped. It goes
-/// away by itself, except while an interrupted text can be resumed: what is pending stays in sight until the user resumes
-/// it or closes the window, which gives it up.
+/// away by itself, except under the pointer, or while an interrupted text can be resumed: what is pending stays in sight until
+/// the user resumes it or closes the window, which gives it up.
 /// </summary>
 public sealed partial class ProgressOverlayViewModel : ObservableObject
 {
@@ -44,6 +45,22 @@ public sealed partial class ProgressOverlayViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsOpen { get; private set; }
 
+    /// <summary>Set by the view. What the user is about to read or click stays, and has its full time again afterwards.</summary>
+    public bool IsPointerOver
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value) && !value)
+            {
+                CloseWhenRead();
+            }
+        }
+    }
+
+    /// <summary>What the close button does now.</summary>
+    public string DismissLabel => Typing.CanResume ? Strings.Overlay_GiveUp : Strings.Overlay_Close;
+
     /// <summary>Keys that resume, e.g. Ctrl, Alt, V; empty when the hotkey could not be registered.</summary>
     public IReadOnlyList<string> ResumeKeys => _hotkeys.ActiveResumeHotkey?.GetKeyLabels() ?? [];
 
@@ -63,6 +80,10 @@ public sealed partial class ProgressOverlayViewModel : ObservableObject
         if (e.PropertyName == nameof(TypingService.Activity))
         {
             ShowActivity();
+        }
+        else if (e.PropertyName == nameof(TypingService.CanResume))
+        {
+            OnPropertyChanged(nameof(DismissLabel));
         }
     }
 
@@ -91,6 +112,11 @@ public sealed partial class ProgressOverlayViewModel : ObservableObject
 
         _shown++;
         IsOpen = true;
+        CloseWhenRead();
+    }
+
+    private void CloseWhenRead()
+    {
         if (Typing.Activity.IsFinished && Typing.Unfinished is null)
         {
             _ = CloseAfterAsync(Typing.Activity.Stage == TypingStage.Completed ? CompletedDuration : StoppedDuration);
@@ -99,9 +125,9 @@ public sealed partial class ProgressOverlayViewModel : ObservableObject
 
     private async Task CloseAfterAsync(TimeSpan delay)
     {
-        var shown = _shown;
+        var shown = ++_shown;
         await Task.Delay(delay, _time);
-        if (shown == _shown)
+        if (shown == _shown && !IsPointerOver)
         {
             IsOpen = false;
         }

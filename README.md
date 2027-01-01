@@ -29,8 +29,8 @@
 
 需要 Windows 10 1809 以上或 Windows 11（x64）。
 
-- 下載：到 [Releases](https://github.com/a73013110/ClipTyper/releases/latest) 下載 `ClipTyper.exe`（[直接下載最新版](https://github.com/a73013110/ClipTyper/releases/latest/download/ClipTyper.exe)）。這是單一執行檔，內含 .NET 與 Windows App SDK 的執行環境，不需另外安裝任何東西，放在任何資料夾直接執行即可；更新時用新版覆蓋舊檔，設定保留在 `%APPDATA%\ClipTyper`。
-  - 每個版本第一次執行時，會先把內含的元件解開到暫存資料夾（`%TEMP%\.net\ClipTyper`），所以比之後的啟動慢一些。
+- 下載：到 [Releases](https://github.com/a73013110/ClipTyper/releases/latest) 下載 `ClipTyper.exe`（[直接下載最新版](https://github.com/a73013110/ClipTyper/releases/latest/download/ClipTyper.exe)）。這是單一執行檔，內含 .NET 與 Windows App SDK 的執行環境，不需另外安裝任何東西，放在任何資料夾、改成任何檔名都能直接執行；更新時用新版覆蓋舊檔，設定保留在 `%APPDATA%\ClipTyper`。
+  - 每個版本第一次執行時，會先把內含的元件解開到暫存資料夾（`%TEMP%\.net` 裡與執行檔同名的資料夾），所以比之後的啟動慢一些。
   - 執行檔沒有程式碼簽章，第一次執行時 Windows SmartScreen 可能顯示「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」即可。
   - 想確認下載的檔案沒被竄改：用 `Get-FileHash` 算出的 SHA256 對照 Release 附的 `SHA256SUMS.txt`；或用 [GitHub CLI](https://cli.github.com/) 執行 `gh attestation verify <檔名> --repo a73013110/ClipTyper`，確認它是由本專案的發版流程從原始碼建置的。
   - 還沒發版的最新程式碼：到 GitHub Actions 的 CI 執行結果下載 `executables` 成品。
@@ -76,7 +76,7 @@
 
 - 按視窗的「最小化」，視窗會離開工作列，收進通知區域的 ClipTyper 圖示；快捷鍵照常可用。Windows 11 預設把新圖示放在「顯示隱藏的圖示」（^）裡，可在 設定 → 個人化 → 工作列 → 其他系統匣圖示 把 ClipTyper 打開，讓它固定顯示。
 - 點一下圖示（或再開一次 ClipTyper）就會回到原本的視窗。
-- 在圖示上按右鍵，選「開啟 ClipTyper」或「結束」。
+- 在圖示上按右鍵，可以開啟 ClipTyper、直接到「設定」或「關於」，或結束程式。
 - 按視窗的 X 會直接結束程式，不會留在背景；圖示也一併移除。
 
 ## 設定
@@ -86,8 +86,8 @@
 | 設定 | 預設 | 說明 |
 | --- | --- | --- |
 | 主題 | 跟隨系統 | 跟隨 Windows 的淺色／深色模式（設定 → 個人化 → 色彩），或固定為淺色、深色，切換後立即生效。Windows 使用高對比主題時，一律以高對比顯示。 |
-| 浮動進度提示 | 開 | 輸入時在目標視窗所在螢幕的右下角顯示進度。完成後自動消失；還有文字可續打時會留著。 |
-| 登入 Windows 時自動啟動 | 關 | 登入後直接在通知區域待命，不開視窗。執行檔搬到別處後，手動開一次 ClipTyper 就會更新啟動項目。 |
+| 浮動進度提示 | 開 | 輸入時在目標視窗所在螢幕的右下角顯示進度。完成後自動消失，滑鼠移到上面時會等你看完；還有文字可續打時會留著。 |
+| 登入 Windows 時自動啟動 | 關 | 登入後直接在通知區域待命，不開視窗。執行檔搬到別處或改名後，手動開一次 ClipTyper 就會更新啟動項目。 |
 | 快捷鍵：輸入剪貼簿 | `Ctrl+Shift+V` | 點一下欄位後直接按下新的組合鍵。需搭配 Ctrl、Alt 或 Win（F1–F24 可單獨使用）。 |
 | 快捷鍵：從中斷處續打 | `Ctrl+Alt+V` | 只在有文字沒打完時啟用。不能和上一個相同。 |
 | 倒數秒數 | 3 | 「倒數後送出」的等待秒數。 |
@@ -156,7 +156,7 @@
 | `ClipTyper.App` | WinUI 3 的畫面（`Views/`）與組合根（`Composition`）。 |
 | `DesktopKit.*` | 單一執行個體、通知區域、登入時啟動、全域快捷鍵、設定的儲存與備份、錯誤紀錄、主題與設計系統（WinUI 3）、設定頁與關於頁的共同部分。分層規則、擴充方式與設計系統寫在 [kit/README.md](kit/README.md)。 |
 
-其他資料夾：`tests/`（單元測試、`Desktop/` 的桌面檢查、`ClipTyper.InputLab` 的實機輸入測試）、`eng/`（發佈設定、桌面檢查的共用部分、啟動量測、範本測試）、`starter/`（範本的起始程式）、`assets/icon/`（圖示原稿）。
+其他資料夾：`tests/`（單元測試、`Desktop/` 的桌面檢查、`ClipTyper.InputLab` 的實機輸入測試）、`eng/`（桌面檢查的共用部分、啟動量測、範本測試）、`starter/`（範本的起始程式）、`assets/icon/`（圖示原稿）。
 
 ### 設計原則
 

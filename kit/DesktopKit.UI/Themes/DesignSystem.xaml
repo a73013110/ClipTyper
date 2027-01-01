@@ -31,15 +31,29 @@
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
-  <!-- Code and other text to type keeps its columns; Traditional Chinese comes from Microsoft JhengHei UI. -->
+  <!-- Code and other text to type keeps its columns. -->
   <FontFamily x:Key="Font.Mono">Cascadia Mono, Consolas, Microsoft JhengHei UI</FontFamily>
 
-  <!-- For x:Bind both ways between a property of type object and a typed one. -->
-  <controls:AsIs x:Key="AsIs" />
-
   <Thickness x:Key="Inset.Page">28,8,28,28</Thickness>
+  <Thickness x:Key="Inset.Fill">24,0,24,16</Thickness>
   <Thickness x:Key="Gap.Section">0,0,0,28</Thickness>
   <x:Double x:Key="Width.Page">720</x:Double>
+
+  <!-- WinUI's type ramp, for Chinese: Microsoft JhengHei has no semibold, which WinUI emphasizes with, and Windows would smear
+       the regular weight instead. Its bold is a real one. -->
+  <FontWeight x:Key="Weight.Strong">Bold</FontWeight>
+  <Style x:Key="Text.Strong" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+    <Setter Property="FontWeight" Value="{StaticResource Weight.Strong}" />
+  </Style>
+  <Style x:Key="Text.Subtitle" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
+    <Setter Property="FontWeight" Value="{StaticResource Weight.Strong}" />
+  </Style>
+  <Style x:Key="Text.Secondary" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+  </Style>
+  <Style x:Key="Text.Caption" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+  </Style>
 
   <!-- A page that scrolls, with its content in one readable column: a setting's control stays near its title. The column goes in
        a Grid in the ScrollViewer, which centers what is narrower than itself by the width it asks for, not the one it gets. -->
@@ -53,21 +67,13 @@
     <Setter Property="Margin" Value="{StaticResource Inset.Page}" />
   </Style>
   <Style x:Key="Page.Title" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
+    <Setter Property="FontWeight" Value="{StaticResource Weight.Strong}" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="AutomationProperties.HeadingLevel" Value="Level1" />
   </Style>
   <!-- A last remark under a page's groups, closer to them than another group would be. -->
-  <Style x:Key="Page.Footnote" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
-    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-    <Setter Property="TextWrapping" Value="Wrap" />
-    <Setter Property="Margin" Value="2,-12,0,0" />
-  </Style>
-
-  <Style x:Key="Text.Secondary" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
-    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-  </Style>
-  <Style x:Key="Text.Caption" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
-    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+  <Style x:Key="Page.Footnote" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+    <Setter Property="Margin" Value="0,-12,0,0" />
   </Style>
 
   <!-- A switch on a settings row, which names it: no On or Off beside it. The margin takes back what WinUI keeps free
@@ -85,6 +91,11 @@
     <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+  </Style>
+
+  <!-- A card that fills a page which does not scroll, such as an editor. -->
+  <Style x:Key="Card.Fill" TargetType="Border" BasedOn="{StaticResource Card}">
+    <Setter Property="Margin" Value="{StaticResource Inset.Fill}" />
   </Style>
 
   <!-- The first card of a page that introduces something, such as the about page's program, and the tile its icon stands on. -->
@@ -109,7 +120,7 @@
 
   <!-- The bar along the bottom of a window with its status and its main actions, set off by a line. -->
   <Style x:Key="BottomBar" TargetType="Border">
-    <Setter Property="Padding" Value="24,13,24,16" />
+    <Setter Property="Padding" Value="24,15,24,16" />
     <Setter Property="BorderThickness" Value="0,1,0,0" />
     <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
   </Style>
@@ -141,7 +152,7 @@
     <Setter Property="Background" Value="{ThemeResource Brush.AccentSubtle}" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Foreground" Value="{ThemeResource Brush.OnAccentSubtle}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontWeight" Value="{StaticResource Weight.Strong}" />
   </Style>
 
   <!-- A badge that stands on its own, rather than beside a title. -->
@@ -174,56 +185,11 @@
     </Setter>
   </Style>
 
-  <!-- A button with no fill until the pointer is over it, for toolbars and the like. -->
-  <Style x:Key="Button.Subtle" TargetType="Button">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-    <Setter Property="Padding" Value="10,6" />
-    <Setter Property="MinWidth" Value="36" />
+  <!-- WinUI's button without a fill, as large as an icon needs. -->
+  <Style x:Key="Button.Subtle" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinWidth" Value="32" />
     <Setter Property="MinHeight" Value="32" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
-    <Setter Property="UseSystemFocusVisuals" Value="True" />
-    <Setter Property="FocusVisualMargin" Value="-3" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="Button">
-          <ContentPresenter x:Name="ContentPresenter" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"
-                            CornerRadius="{TemplateBinding CornerRadius}" Content="{TemplateBinding Content}"
-                            ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
-                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                            AutomationProperties.AccessibilityView="Raw">
-            <ContentPresenter.BackgroundTransition>
-              <BrushTransition Duration="0:0:0.083" />
-            </ContentPresenter.BackgroundTransition>
-            <VisualStateManager.VisualStateGroups>
-              <VisualStateGroup x:Name="CommonStates">
-                <VisualState x:Name="Normal" />
-                <VisualState x:Name="PointerOver">
-                  <VisualState.Setters>
-                    <Setter Target="ContentPresenter.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
-                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
-                  </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="Pressed">
-                  <VisualState.Setters>
-                    <Setter Target="ContentPresenter.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
-                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-                  </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="Disabled">
-                  <VisualState.Setters>
-                    <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}" />
-                  </VisualState.Setters>
-                </VisualState>
-              </VisualStateGroup>
-            </VisualStateManager.VisualStateGroups>
-          </ContentPresenter>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
   </Style>
 
   <!-- A subtle button that stays lit while it is on, such as the one of the page that is open. -->
@@ -303,11 +269,5 @@
         </ControlTemplate>
       </Setter.Value>
     </Setter>
-  </Style>
-
-  <!-- A glyph of Segoe Fluent Icons (Windows 11), or Segoe MDL2 Assets (Windows 10), at the size of body text. -->
-  <Style x:Key="Icon" TargetType="FontIcon">
-    <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
-    <Setter Property="FontSize" Value="16" />
   </Style>
 </ResourceDictionary>

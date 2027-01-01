@@ -32,9 +32,10 @@ public sealed class SettingsPageViewModelTests
     [Fact]
     public void The_theme_offers_every_preference()
     {
-        Assert.Equal(Enum.GetValues<ThemePreference>(), _page.Themes.Select(option => option.Value));
+        Assert.Equal(Enum.GetValues<ThemePreference>().Length, _page.Theme.Titles.Count);
+        Assert.Equal(KitStrings.Theme_System, _page.Theme.Titles[_page.Theme.SelectedIndex]);
 
-        _page.Theme = ThemePreference.Dark;
+        _page.Theme.SelectedIndex = _page.Theme.Titles.ToList().IndexOf(KitStrings.Theme_Dark);
 
         Assert.Equal(ThemePreference.Dark, _app.Store.Saved?.Theme);
     }

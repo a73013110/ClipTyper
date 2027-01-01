@@ -61,6 +61,6 @@ public static class TypingMessages
     private static TypingMessage Stopped(TypingResult result, string headline, string? hint = null)
     {
         var count = result.Typed > 0 ? Strings.Outcome_TypedCount.Format(result.Typed, result.Total) : null;
-        return new(headline, count is null || hint is null ? count ?? hint : $"{count} {hint}");
+        return new(headline, count is null || hint is null ? count ?? hint : count + hint);
     }
 }

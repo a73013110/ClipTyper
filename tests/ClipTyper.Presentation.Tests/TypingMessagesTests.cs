@@ -23,7 +23,7 @@ public sealed class TypingMessagesTests
         var message = TypingMessages.Describe(new TypingResult(TypingOutcome.InputBlocked, 3, 8));
 
         Assert.Equal(Strings.Outcome_InputBlocked, message.Headline);
-        Assert.Equal($"{Strings.Outcome_TypedCount.Format(3, 8)} {Strings.Outcome_InputBlockedHint}", message.Detail);
+        Assert.Equal($"{Strings.Outcome_TypedCount.Format(3, 8)}{Strings.Outcome_InputBlockedHint}", message.Detail);
     }
 
     [Fact]

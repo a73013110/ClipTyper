@@ -3,7 +3,6 @@
                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                xmlns:ui="using:DesktopKit.UI.Controls">
   <!-- Light, dark, or what Windows uses. -->
-  <ui:SegmentedControl AutomationProperties.AutomationId="ThemeChoice" ItemsSource="{x:Bind Settings.Themes, Mode=OneWay}"
-                       DisplayMemberPath="Title" SelectedValuePath="Value"
-                       SelectedValue="{x:Bind Settings.Theme, Mode=TwoWay, Converter={StaticResource AsIs}}" />
+  <ui:SegmentedControl AutomationProperties.AutomationId="ThemeChoice" Segments="{x:Bind Settings.Theme.Titles, Mode=OneWay}"
+                       SelectedIndex="{x:Bind Settings.Theme.SelectedIndex, Mode=TwoWay}" />
 </ui:SettingRow>

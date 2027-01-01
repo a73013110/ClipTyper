@@ -9,6 +9,8 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!-- The rules the .NET team recommends; .editorconfig adds a few and says which do not fit here. -->
     <AnalysisMode>Recommended</AnalysisMode>
+    <!-- publish.ps1 trims the program, so code that only works untrimmed, such as most reflection, already fails the build. -->
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <!-- Has the compiler check the documentation comments, which finding unused using lines depends on. Not everything needs
          one (CS1591), nor every parameter of what has one (CS1573). -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

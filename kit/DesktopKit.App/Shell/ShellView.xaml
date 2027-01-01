@@ -1,0 +1,56 @@
+<UserControl x:Class="DesktopKit.App.Shell.ShellView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:DesktopKit.UI.Controls"
+             xmlns:a11y="using:DesktopKit.UI.Accessibility"
+             xmlns:shell="using:DesktopKit.App.Shell"
+             Language="zh-TW"
+             IsTabStop="False">
+  <!-- The title bar with the pages' buttons, what the app puts above its home page, the page, then a bar with the status and the
+       app's main actions. All of it starts and ends on the same two lines, 24 from the window's edges. -->
+  <Grid Background="{x:Bind Background, Mode=OneWay}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <TitleBar x:Name="TitleBar" x:FieldModifier="internal">
+      <TitleBar.LeftHeader>
+        <!-- Some content, as a template is not applied to none. -->
+        <ContentControl Width="18" Height="18" Margin="22,0,0,0" IsTabStop="False" Content="AppIcon" ContentTemplate="{StaticResource AppIcon}"
+                        AutomationProperties.AccessibilityView="Raw" />
+      </TitleBar.LeftHeader>
+      <TitleBar.RightHeader>
+        <shell:PageToolbar Margin="0,0,4,0" Navigator="{x:Bind ViewModel.Navigator, Mode=OneWay}" ButtonStyle="{StaticResource ToggleButton.Subtle}" />
+      </TitleBar.RightHeader>
+    </TitleBar>
+
+    <ContentPresenter Grid.Row="1" Margin="24,4,24,12" Content="{x:Bind HomeBar, Mode=OneWay}"
+                      Visibility="{x:Bind shell:ShellView.ShowsHomeBar(ViewModel.Navigator.Home.IsOpen, HomeBar), Mode=OneWay}" />
+
+    <shell:PageHost Grid.Row="2" Navigator="{x:Bind ViewModel.Navigator, Mode=OneWay}" Views="{x:Bind Views, Mode=OneWay}" />
+
+    <Grid Grid.Row="3">
+      <Border Style="{StaticResource BottomBar}">
+        <Grid MinHeight="32" ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <ui:StatusDot Tone="{x:Bind StatusTone, Mode=OneWay}" />
+          <!-- Two lines are as high as the buttons beside them, so a long message does not move the bar. -->
+          <TextBlock Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AutomationId="Status" Style="{StaticResource Text.Caption}"
+                     MaxLines="2" a11y:LiveRegion.News="{x:Bind ViewModel.Status.News, Mode=OneWay}"
+                     Text="{x:Bind ViewModel.Status.Message, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.Status.Message, Mode=OneWay}" />
+          <ContentPresenter Grid.Column="2" Content="{x:Bind Actions, Mode=OneWay}" />
+        </Grid>
+      </Border>
+      <!-- Along the bar's top line. -->
+      <ProgressBar VerticalAlignment="Top" CornerRadius="0" Maximum="1" Value="{x:Bind Progress, Mode=OneWay}"
+                   Visibility="{x:Bind ShowsProgress, Mode=OneWay}" />
+    </Grid>
+  </Grid>
+</UserControl>

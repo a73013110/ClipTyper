@@ -1,4 +1,5 @@
 using ClipTyper.Core.Settings;
+using ClipTyper.Presentation.Resources;
 using ClipTyper.Presentation.ViewModels;
 using DesktopKit.Testing;
 
@@ -44,6 +45,24 @@ public sealed class ProgressOverlayViewModelTests
     });
 
     [Fact]
+    public void Waits_for_the_pointer_to_leave() => UiContext.Run(async () =>
+    {
+        var (app, overlay) = Create("abc");
+        await app.Typing.ToggleClipboardTypingAsync();
+        overlay.IsPointerOver = true;
+
+        await app.AdvanceAsync(ProgressOverlayViewModel.CompletedDuration);
+        Assert.True(overlay.IsOpen);
+
+        overlay.IsPointerOver = false;
+        await app.AdvanceAsync(ProgressOverlayViewModel.CompletedDuration / 2);
+        Assert.True(overlay.IsOpen);
+
+        await app.AdvanceAsync(ProgressOverlayViewModel.CompletedDuration / 2);
+        Assert.False(overlay.IsOpen);
+    });
+
+    [Fact]
     public void Stays_while_there_is_something_to_resume_and_resumes_it() => UiContext.Run(async () =>
     {
         var (app, overlay) = Create("abcd");
@@ -53,10 +72,12 @@ public sealed class ProgressOverlayViewModelTests
         await app.AdvanceAsync(TimeSpan.FromHours(1));
         Assert.True(overlay.IsOpen);
         Assert.Equal(AppSettings.DefaultResumeHotkey.GetKeyLabels(), overlay.ResumeKeys);
+        Assert.Equal(Strings.Overlay_GiveUp, overlay.DismissLabel);
 
         await overlay.ResumeCommand.ExecuteAsync(null);
         Assert.Equal("abcd", app.TypedText);
         Assert.Empty(overlay.ResumeKeys);
+        Assert.Equal(Strings.Overlay_Close, overlay.DismissLabel);
 
         await app.AdvanceAsync(ProgressOverlayViewModel.CompletedDuration);
         Assert.False(overlay.IsOpen);

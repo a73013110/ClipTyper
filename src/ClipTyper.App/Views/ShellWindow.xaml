@@ -2,91 +2,54 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="using:DesktopKit.UI.Controls"
-        xmlns:a11y="using:DesktopKit.UI.Accessibility"
+        xmlns:kit="using:DesktopKit.App.Controls"
         xmlns:shell="using:DesktopKit.App.Shell"
         xmlns:res="using:ClipTyper.Presentation.Resources"
         xmlns:kitres="using:DesktopKit.Presentation.Resources"
         xmlns:views="using:ClipTyper.App.Views"
         Title="ClipTyper">
-  <!-- The title bar with the pages' buttons, how to use the hotkey, the page, then a bar with the status and the main action. -->
-  <Grid x:Name="Root" Language="zh-TW" KeyboardAcceleratorPlacementMode="Hidden">
-    <Grid.KeyboardAccelerators>
+  <shell:ShellView x:Name="Shell" ViewModel="{x:Bind ViewModel}" Views="{x:Bind Views}" KeyboardAcceleratorPlacementMode="Hidden"
+                   StatusTone="{x:Bind views:StageLook.StatusTone(ViewModel.Typing.IsBusy, ViewModel.Typing.Activity.Stage), Mode=OneWay}"
+                   Progress="{x:Bind ViewModel.Typing.Activity.Progress, Mode=OneWay}"
+                   ShowsProgress="{x:Bind ViewModel.Typing.Activity.IsRunning, Mode=OneWay}">
+    <shell:ShellView.KeyboardAccelerators>
       <KeyboardAccelerator Key="Escape" Invoked="OnEscape" />
-    </Grid.KeyboardAccelerators>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-      <RowDefinition Height="Auto" />
-    </Grid.RowDefinitions>
+    </shell:ShellView.KeyboardAccelerators>
 
-    <TitleBar x:Name="AppTitleBar" Title="ClipTyper">
-      <TitleBar.LeftHeader>
-        <ContentControl Width="18" Height="18" Margin="16,0,0,0" IsTabStop="False" Content="AppIcon" ContentTemplate="{StaticResource AppIcon}"
-                        AutomationProperties.AccessibilityView="Raw" />
-      </TitleBar.LeftHeader>
-      <TitleBar.RightHeader>
-        <shell:PageToolbar Margin="0,0,4,0" Navigator="{x:Bind ViewModel.Navigator}" ButtonStyle="{StaticResource ToggleButton.Subtle}" />
-      </TitleBar.RightHeader>
-    </TitleBar>
+    <!-- How to use the hotkey, and filling the editor from the clipboard. -->
+    <shell:ShellView.HomeBar>
+      <Grid ColumnSpacing="16">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <kit:HotkeyHint Keys="{x:Bind ViewModel.HotkeyKeys, Mode=OneWay}" Text="{x:Bind res:Strings.Shell_HotkeyHint}" />
+        <Button Grid.Column="1" AutomationProperties.AutomationId="LoadClipboardButton"
+                AutomationProperties.Name="{x:Bind res:Strings.Shell_LoadClipboard}"
+                Command="{x:Bind ViewModel.Editor.LoadClipboardCommand}">
+          <ui:IconLabel Glyph="{x:Bind kitres:Glyphs.Paste}" Text="{x:Bind res:Strings.Shell_LoadClipboard}" />
+        </Button>
+      </Grid>
+    </shell:ShellView.HomeBar>
 
-    <!-- Over the editor: how to use the hotkey, and filling the editor from the clipboard. -->
-    <Grid Grid.Row="1" Margin="24,4,24,12" ColumnSpacing="16" Visibility="{x:Bind ViewModel.Editor.IsOpen, Mode=OneWay}">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-        <ui:IconBadge Glyph="{x:Bind kitres:Glyphs.Keyboard}" />
-        <ItemsControl Style="{StaticResource KeyCaps}" ItemsSource="{x:Bind ViewModel.HotkeyKeys, Mode=OneWay}" />
-        <TextBlock Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                   Text="{x:Bind res:Strings.Shell_HotkeyHint}" />
+    <shell:ShellView.Actions>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button AutomationProperties.Name="{x:Bind res:Strings.Shell_Stop}" Command="{x:Bind ViewModel.StopCommand}"
+                Visibility="{x:Bind ViewModel.Typing.IsBusy, Mode=OneWay}">
+          <ui:IconLabel Foreground="{ThemeResource SystemFillColorCriticalBrush}" Glyph="{x:Bind kitres:Glyphs.Stop}"
+                        Text="{x:Bind res:Strings.Shell_Stop}" />
+        </Button>
+        <Button AutomationProperties.AutomationId="ResumeButton"
+                AutomationProperties.Name="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}" Command="{x:Bind ViewModel.ResumeCommand}"
+                Visibility="{x:Bind ViewModel.Typing.CanResume, Mode=OneWay}">
+          <ui:IconLabel Glyph="{x:Bind kitres:Glyphs.Play}" Text="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}" />
+        </Button>
+        <Button AutomationProperties.AutomationId="SendButton" Style="{StaticResource AccentButtonStyle}"
+                AutomationProperties.Name="{x:Bind res:Strings.Shell_Send}" Command="{x:Bind ViewModel.Editor.SendCommand}"
+                Visibility="{x:Bind ui:Show.WhenNot(ViewModel.Editor.IsOpen, ViewModel.Typing.IsBusy), Mode=OneWay}">
+          <ui:IconLabel Glyph="{x:Bind kitres:Glyphs.Send}" Text="{x:Bind res:Strings.Shell_Send}" />
+        </Button>
       </StackPanel>
-      <Button Grid.Column="1" AutomationProperties.AutomationId="LoadClipboardButton"
-              AutomationProperties.Name="{x:Bind res:Strings.Shell_LoadClipboard}"
-              Command="{x:Bind ViewModel.Editor.LoadClipboardCommand}">
-        <ui:IconLabel Glyph="{x:Bind kitres:Glyphs.Paste}" Text="{x:Bind res:Strings.Shell_LoadClipboard}" />
-      </Button>
-    </Grid>
-
-    <shell:PageHost x:Name="Pages" Grid.Row="2" Navigator="{x:Bind ViewModel.Navigator}" Views="{x:Bind Views}" />
-
-    <Grid Grid.Row="3">
-      <Border Style="{StaticResource BottomBar}">
-        <Grid MinHeight="32" ColumnSpacing="8">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <ui:StatusDot Margin="2,1,2,0" Tone="{x:Bind views:StageLook.StatusTone(ViewModel.Typing.IsBusy, ViewModel.Typing.Activity.Stage), Mode=OneWay}" />
-          <TextBlock Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center" AutomationProperties.AutomationId="Status"
-                     Style="{StaticResource Text.Secondary}" TextTrimming="CharacterEllipsis"
-                     a11y:LiveRegion.News="{x:Bind ViewModel.Status.News, Mode=OneWay}" Text="{x:Bind ViewModel.Status.Message, Mode=OneWay}"
-                     ToolTipService.ToolTip="{x:Bind ViewModel.Status.Message, Mode=OneWay}" />
-          <Button Grid.Column="2" FontWeight="SemiBold" AutomationProperties.Name="{x:Bind res:Strings.Shell_Stop}"
-                  Command="{x:Bind ViewModel.StopCommand}" Visibility="{x:Bind ViewModel.Typing.IsBusy, Mode=OneWay}">
-            <ui:IconLabel Foreground="{ThemeResource SystemFillColorCriticalBrush}" Glyph="{x:Bind kitres:Glyphs.Stop}"
-                          Text="{x:Bind res:Strings.Shell_Stop}" />
-          </Button>
-          <Button Grid.Column="3" AutomationProperties.AutomationId="ResumeButton"
-                  AutomationProperties.Name="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}" Command="{x:Bind ViewModel.ResumeCommand}"
-                  Visibility="{x:Bind ViewModel.Typing.CanResume, Mode=OneWay}">
-            <ui:IconLabel Glyph="{x:Bind kitres:Glyphs.Play}" Text="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}" />
-          </Button>
-          <Button Grid.Column="4" MinWidth="132" AutomationProperties.AutomationId="SendButton" Style="{StaticResource AccentButtonStyle}"
-                  AutomationProperties.Name="{x:Bind res:Strings.Shell_Send}" Command="{x:Bind ViewModel.Editor.SendCommand}"
-                  Visibility="{x:Bind ui:Show.WhenNot(ViewModel.Editor.IsOpen, ViewModel.Typing.IsBusy), Mode=OneWay}">
-            <ui:IconLabel Glyph="{x:Bind kitres:Glyphs.Send}" Text="{x:Bind res:Strings.Shell_Send}" />
-          </Button>
-        </Grid>
-      </Border>
-
-      <!-- Progress of the current countdown or typing, along the bar's top line. -->
-      <ProgressBar Margin="0,-1,0,0" VerticalAlignment="Top" Maximum="1" Value="{x:Bind ViewModel.Typing.Activity.Progress, Mode=OneWay}"
-                   Visibility="{x:Bind ViewModel.Typing.Activity.IsRunning, Mode=OneWay}" />
-    </Grid>
-  </Grid>
+    </shell:ShellView.Actions>
+  </shell:ShellView>
 </Window>

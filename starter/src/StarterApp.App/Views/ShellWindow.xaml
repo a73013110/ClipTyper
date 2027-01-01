@@ -1,43 +1,13 @@
 <Window x:Class="StarterApp.App.Views.ShellWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:ui="using:DesktopKit.UI.Controls"
-        xmlns:a11y="using:DesktopKit.UI.Accessibility"
+        xmlns:kit="using:DesktopKit.App.Controls"
         xmlns:shell="using:DesktopKit.App.Shell"
         xmlns:res="using:StarterApp.Presentation.Resources"
-        xmlns:kitres="using:DesktopKit.Presentation.Resources"
         Title="StarterApp">
-  <!-- The title bar with the pages' buttons, how to use the hotkey, the page, then a bar with the status. -->
-  <Grid Language="zh-TW">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-      <RowDefinition Height="Auto" />
-    </Grid.RowDefinitions>
-
-    <TitleBar x:Name="AppTitleBar" Title="StarterApp">
-      <TitleBar.LeftHeader>
-        <ContentControl Width="18" Height="18" Margin="16,0,0,0" IsTabStop="False" Content="AppIcon" ContentTemplate="{StaticResource AppIcon}"
-                        AutomationProperties.AccessibilityView="Raw" />
-      </TitleBar.LeftHeader>
-      <TitleBar.RightHeader>
-        <shell:PageToolbar Margin="0,0,4,0" Navigator="{x:Bind ViewModel.Navigator}" ButtonStyle="{StaticResource ToggleButton.Subtle}" />
-      </TitleBar.RightHeader>
-    </TitleBar>
-
-    <StackPanel Grid.Row="1" Margin="24,4,24,12" Orientation="Horizontal" Spacing="10">
-      <ui:IconBadge Glyph="{x:Bind kitres:Glyphs.Keyboard}" />
-      <ItemsControl Style="{StaticResource KeyCaps}" ItemsSource="{x:Bind ViewModel.HotkeyKeys, Mode=OneWay}" />
-      <TextBlock Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" Text="{x:Bind res:Strings.Shell_HotkeyHint}" />
-    </StackPanel>
-
-    <shell:PageHost Grid.Row="2" Navigator="{x:Bind ViewModel.Navigator}" Views="{x:Bind Views}" />
-
-    <Border Grid.Row="3" Style="{StaticResource BottomBar}">
-      <TextBlock AutomationProperties.AutomationId="Status" Style="{StaticResource Text.Secondary}" TextTrimming="CharacterEllipsis"
-                 a11y:LiveRegion.News="{x:Bind ViewModel.Status.News, Mode=OneWay}" Text="{x:Bind ViewModel.Status.Message, Mode=OneWay}"
-                 ToolTipService.ToolTip="{x:Bind ViewModel.Status.Message, Mode=OneWay}" />
-    </Border>
-  </Grid>
+  <shell:ShellView x:Name="Shell" ViewModel="{x:Bind ViewModel}" Views="{x:Bind Views}">
+    <shell:ShellView.HomeBar>
+      <kit:HotkeyHint Keys="{x:Bind ViewModel.HotkeyKeys, Mode=OneWay}" Text="{x:Bind res:Strings.Shell_HotkeyHint}" />
+    </shell:ShellView.HomeBar>
+  </shell:ShellView>
 </Window>

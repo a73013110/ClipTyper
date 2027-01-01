@@ -22,7 +22,7 @@ public sealed class SettingsViewModelTests
         var (app, viewModel) = Create();
 
         viewModel.CharDelayMs = 42;
-        viewModel.InputMode = InputMode.Keyboard;
+        viewModel.InputMode.SelectedIndex = viewModel.InputMode.Titles.ToList().IndexOf(Strings.InputMode_Keyboard);
 
         Assert.Equal(42, app.Settings.Current.Typing.Pacing.CharDelayMs);
         Assert.Equal(InputMode.Keyboard, app.Store.Saved?.Typing.Mode);
@@ -59,9 +59,9 @@ public sealed class SettingsViewModelTests
     {
         var (_, viewModel) = Create();
 
-        viewModel.InputMode = InputMode.Keyboard;
+        viewModel.InputMode.SelectedIndex = viewModel.InputMode.Titles.ToList().IndexOf(Strings.InputMode_Keyboard);
 
-        Assert.Equal(Strings.InputMode_KeyboardDescription, viewModel.InputModeDescription);
+        Assert.Equal(Strings.InputMode_KeyboardDescription, viewModel.InputMode.Description);
     }
 
     [Fact]

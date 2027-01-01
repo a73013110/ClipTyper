@@ -41,7 +41,10 @@
     <value>續打剩下的 {0:N0} 字</value>
     <comment>Button that types the rest of an interrupted text; {0} characters are left.</comment>
   </data>
-  <data name="Overlay_Dismiss" xml:space="preserve">
+  <data name="Overlay_Close" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="Overlay_GiveUp" xml:space="preserve">
     <value>關閉，不再續打</value>
     <comment>Tool tip and accessible name of the overlay's close button while a text can be resumed.</comment>
   </data>

@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Globalization;
 using DesktopKit.UI.Motion;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation.Peers;
@@ -13,38 +11,26 @@ namespace DesktopKit.UI.Controls;
 
 /// <summary>
 /// A few values shown as one row of equally wide segments, of which one is chosen; arrow keys move the choice. The marker
-/// slides to the chosen segment. Give it the values with <see cref="ItemsSource"/>, and say which property of an item is its
-/// text and which its value, as a list would. Bind <see cref="SelectedValue"/> both ways through <see cref="AsIs"/>.
+/// slides to the chosen segment. Screen readers see a list of radio buttons.
 /// </summary>
-/// <remarks>
-/// Screen readers see a list of radio buttons. The values are compared here, in .NET, so any value works, an enum of the
-/// app's own too.
-/// </remarks>
 [TemplatePart(Name = SegmentsPart, Type = typeof(Grid))]
 [TemplatePart(Name = MarkerPart, Type = typeof(FrameworkElement))]
 public partial class SegmentedControl : Control
 {
-    public static readonly DependencyProperty ItemsSourceProperty =
-        DependencyProperty.Register(nameof(ItemsSource), typeof(object), typeof(SegmentedControl), new PropertyMetadata(null, OnItemsChanged));
+    public static readonly DependencyProperty SegmentsProperty =
+        DependencyProperty.Register(nameof(Segments), typeof(object), typeof(SegmentedControl), new PropertyMetadata(null, OnSegmentsChanged));
 
-    public static readonly DependencyProperty DisplayMemberPathProperty =
-        DependencyProperty.Register(nameof(DisplayMemberPath), typeof(string), typeof(SegmentedControl), new PropertyMetadata(null, OnItemsChanged));
-
-    public static readonly DependencyProperty SelectedValuePathProperty =
-        DependencyProperty.Register(nameof(SelectedValuePath), typeof(string), typeof(SegmentedControl), new PropertyMetadata(null, OnItemsChanged));
-
-    public static readonly DependencyProperty SelectedValueProperty =
-        DependencyProperty.Register(nameof(SelectedValue), typeof(object), typeof(SegmentedControl), new PropertyMetadata(null, OnSelectedValueChanged));
+    public static readonly DependencyProperty SelectedIndexProperty =
+        DependencyProperty.Register(nameof(SelectedIndex), typeof(int), typeof(SegmentedControl), new PropertyMetadata(-1, OnSelectedIndexChanged));
 
     /// <summary>The style of each segment, a <see cref="RadioButton"/>.</summary>
     public static readonly DependencyProperty ItemStyleProperty =
-        DependencyProperty.Register(nameof(ItemStyle), typeof(Style), typeof(SegmentedControl), new PropertyMetadata(null, OnItemsChanged));
+        DependencyProperty.Register(nameof(ItemStyle), typeof(Style), typeof(SegmentedControl), new PropertyMetadata(null, OnSegmentsChanged));
 
     private const string SegmentsPart = "PART_Segments";
     private const string MarkerPart = "PART_Marker";
 
     private readonly List<RadioButton> _segments = [];
-    private readonly List<object?> _values = [];
     private readonly TranslateTransform _offset = new();
     private readonly string _group = $"Segments{Guid.NewGuid():N}";
     private Grid? _panel;
@@ -57,28 +43,18 @@ public partial class SegmentedControl : Control
         DefaultStyleKey = typeof(SegmentedControl);
     }
 
-    public object? ItemsSource
+    /// <summary>What each segment says.</summary>
+    public IReadOnlyList<string>? Segments
     {
-        get => GetValue(ItemsSourceProperty);
-        set => SetValue(ItemsSourceProperty, value);
+        get => (IReadOnlyList<string>?)GetValue(SegmentsProperty);
+        set => SetValue(SegmentsProperty, value);
     }
 
-    public string? DisplayMemberPath
+    /// <summary>The chosen segment; -1 while there is none.</summary>
+    public int SelectedIndex
     {
-        get => (string?)GetValue(DisplayMemberPathProperty);
-        set => SetValue(DisplayMemberPathProperty, value);
-    }
-
-    public string? SelectedValuePath
-    {
-        get => (string?)GetValue(SelectedValuePathProperty);
-        set => SetValue(SelectedValuePathProperty, value);
-    }
-
-    public object? SelectedValue
-    {
-        get => GetValue(SelectedValueProperty);
-        set => SetValue(SelectedValueProperty, value);
+        get => (int)GetValue(SelectedIndexProperty);
+        set => SetValue(SelectedIndexProperty, value);
     }
 
     public Style? ItemStyle
@@ -86,8 +62,6 @@ public partial class SegmentedControl : Control
         get => (Style?)GetValue(ItemStyleProperty);
         set => SetValue(ItemStyleProperty, value);
     }
-
-    private int SelectedIndex => _values.FindIndex(value => Same(value, SelectedValue));
 
     protected override void OnApplyTemplate()
     {
@@ -123,21 +97,10 @@ public partial class SegmentedControl : Control
         base.OnKeyDown(e);
     }
 
-    private static void OnItemsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((SegmentedControl)d).Build();
+    private static void OnSegmentsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((SegmentedControl)d).Build();
 
-    private static void OnSelectedValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+    private static void OnSelectedIndexChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         ((SegmentedControl)d).ShowSelection(slide: true);
-
-    /// <summary>Equal, or the same enum value once one side has come back from WinUI as its number.</summary>
-    private static bool Same(object? first, object? second) =>
-        Equals(first, second)
-        || (first is Enum || second is Enum) && IsWhole(first) && IsWhole(second)
-            && Convert.ToInt64(first, CultureInfo.InvariantCulture) == Convert.ToInt64(second, CultureInfo.InvariantCulture);
-
-    private static bool IsWhole(object? value) => value is Enum or sbyte or byte or short or ushort or int or uint or long;
-
-    private static object? Read(object? item, string? path) =>
-        string.IsNullOrEmpty(path) || item is null ? item : item.GetType().GetProperty(path)?.GetValue(item);
 
     private void Build()
     {
@@ -154,12 +117,11 @@ public partial class SegmentedControl : Control
         _panel.Children.Clear();
         _panel.ColumnDefinitions.Clear();
         _segments.Clear();
-        _values.Clear();
-        foreach (var item in ItemsSource as IEnumerable ?? Array.Empty<object>())
+        foreach (var text in Segments ?? [])
         {
             var segment = new RadioButton
             {
-                Content = Read(item, DisplayMemberPath)?.ToString(),
+                Content = text,
                 GroupName = _group,
                 Style = ItemStyle,
             };
@@ -168,7 +130,6 @@ public partial class SegmentedControl : Control
             _panel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             _panel.Children.Add(segment);
             _segments.Add(segment);
-            _values.Add(Read(item, SelectedValuePath));
         }
 
         ShowSelection(slide: false);
@@ -178,7 +139,7 @@ public partial class SegmentedControl : Control
     {
         if (!_isSelecting && sender is RadioButton segment)
         {
-            SelectedValue = _values[_segments.IndexOf(segment)];
+            SelectedIndex = _segments.IndexOf(segment);
         }
     }
 
@@ -205,8 +166,9 @@ public partial class SegmentedControl : Control
             return;
         }
 
-        _marker.Visibility = index < 0 ? Visibility.Collapsed : Visibility.Visible;
-        if (index < 0 || _panel.ActualWidth == 0)
+        var isChosen = index >= 0 && index < _segments.Count;
+        _marker.Visibility = isChosen ? Visibility.Visible : Visibility.Collapsed;
+        if (!isChosen || _panel.ActualWidth == 0)
         {
             return;
         }

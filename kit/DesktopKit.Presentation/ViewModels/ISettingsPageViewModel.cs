@@ -6,9 +6,7 @@ namespace DesktopKit.Presentation.ViewModels;
 /// <summary>What the settings page of every app has, for the rows DesktopKit draws on it.</summary>
 public interface ISettingsPageViewModel : INotifyPropertyChanged
 {
-    IReadOnlyList<ChoiceOption<ThemePreference>> Themes { get; }
-
-    ThemePreference Theme { get; set; }
+    ChoiceSettingViewModel<ThemePreference> Theme { get; }
 
     bool StartsAtLogin { get; set; }
 }

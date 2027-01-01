@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using DesktopKit.App.Shell;
 using DesktopKit.App.Tray;
 using DesktopKit.App.Views;
@@ -33,7 +34,7 @@ public static class DesktopHost
     /// Registers what is the app's own: its settings, its pages and their views, and an <see cref="IShellViewModel"/>.
     /// </param>
     /// <param name="starting">Starts what has to run from the beginning, before the window is shown.</param>
-    public static int Run<TApp, TWindow>(
+    public static int Run<TApp, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TWindow>(
         string[] args, Action<IServiceCollection> configure, Action<IServiceProvider>? starting = null)
         where TApp : Application, new()
         where TWindow : Window
@@ -63,7 +64,8 @@ public static class DesktopHost
         {
             // Continuations of the view models' async work come back to this, the UI thread.
             var queue = DispatcherQueue.GetForCurrentThread();
-            SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(queue));
+            var context = new UiSynchronizationContext(queue, errors.Report);
+            SynchronizationContext.SetSynchronizationContext(context);
 
             // Windows that float above others, and a main window hidden in the notification area, must not end the app.
             var app = new TApp { DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown };
@@ -73,7 +75,7 @@ public static class DesktopHost
                 try
                 {
                     services = Compose<TWindow>(info, folders, logging, configure);
-                    Start<TWindow>(app, services, instance, options, starting);
+                    Start<TWindow>(app, services, context, instance, options, starting);
                 }
                 catch (Exception ex)
                 {
@@ -92,7 +94,7 @@ public static class DesktopHost
 
     /// <summary>The composition root: the services of DesktopKit, then the app's own.</summary>
     /// <remarks>Building checks that every service can be created, so a missing registration fails here and in the tests.</remarks>
-    public static ServiceProvider Compose<TWindow>(
+    public static ServiceProvider Compose<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TWindow>(
         AppInfo info, AppFolders folders, ILoggerFactory logging, Action<IServiceCollection> configure)
         where TWindow : Window
     {
@@ -113,7 +115,12 @@ public static class DesktopHost
     }
 
     private static void Start<TWindow>(
-        Application app, IServiceProvider services, SingleInstance instance, LaunchOptions options, Action<IServiceProvider>? starting)
+        Application app,
+        IServiceProvider services,
+        SynchronizationContext context,
+        SingleInstance instance,
+        LaunchOptions options,
+        Action<IServiceProvider>? starting)
         where TWindow : Window
     {
         var settings = services.GetRequiredService<ISettingsService>();
@@ -134,12 +141,12 @@ public static class DesktopHost
             services.GetRequiredService<IShellViewModel>(),
             services.GetRequiredService<MessageWindow>(),
             services.GetRequiredService<AppInfo>().Name,
-            themes);
+            themes,
+            context);
         services.GetRequiredService<WindowService>().ShowRequested += (_, _) => tray.ShowWindow();
         starting?.Invoke(services);
         services.GetRequiredService<ILoginStartup>().Repair();
-        var queue = window.DispatcherQueue;
-        instance.Listen(() => queue.TryEnqueue(tray.ShowWindow));
+        instance.Listen(() => context.Post(_ => tray.ShowWindow(), null));
 
         if (!options.StartInBackground)
         {

@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     發佈程式：先跑測試，再在 publish 資料夾產出單一執行檔 <方案名稱>.exe，也就是 Release 附的檔案。檔名取自根目錄的方案檔。
     它內含 .NET 與 Windows App SDK 的執行環境，不需安裝任何東西。
@@ -35,39 +35,26 @@ try {
         Invoke-Dotnet test --solution $solution.Name -c Release
     }
 
-    # Each publish profile (eng\PublishProfiles) and the name its exe gets in publish\. These are also the file names on a
-    # release. WinUI cannot be published as one file that leaves the runtimes out, so there is one build.
-    $builds = [ordered]@{
-        'win-x64' = "$app.exe"
-    }
-
+    # Start empty, so nothing left over from an earlier publish ends up next to the new exe.
     $publishDir = Join-Path $PSScriptRoot 'publish'
-    $stagingDir = Join-Path $publishDir 'staging'
-    # Start empty, so nothing left over from an earlier publish ends up next to the new files.
     if (Test-Path $publishDir) {
         Remove-Item $publishDir -Recurse -Force
     }
 
-    foreach ($name in $builds.Keys) {
-        $output = Join-Path $stagingDir $name
-        # Without the profile, publish would silently produce a bare apphost.
-        $publishProfile = Get-Item "eng\PublishProfiles\$name.pubxml"
-        # Strings: PowerShell would split an unquoted -p:Name=Value into two arguments when passing it on.
-        $publishArgs = @("src/$app.App/$app.App.csproj", "-p:PublishProfileFullPath=$($publishProfile.FullName)", '-o', $output, '-warnaserror')
-        if ($Version) {
-            # A global property, so the referenced projects are stamped with the same version.
-            $publishArgs += "-p:Version=$Version"
-        }
-        Invoke-Dotnet publish @publishArgs
-
-        $files = @(Get-ChildItem $output -File)
-        if ($files.Count -ne 1) {
-            throw "$name 應該只產出一個執行檔，卻產出：$($files.Name -join ', ')"
-        }
-        $exe = Move-Item $files[0].FullName (Join-Path $publishDir $builds[$name]) -PassThru
-        Write-Host ('完成：{0}（版本 {1}，{2:N1} MB）' -f $exe.FullName, $exe.VersionInfo.ProductVersion, ($exe.Length / 1MB)) -ForegroundColor Green
+    # What makes it one exe is in kit\DesktopApp.props.
+    $publishArgs = @("src/$app.App/$app.App.csproj", '-c', 'Release', '-o', $publishDir, '-warnaserror')
+    if ($Version) {
+        # A global property, so the referenced projects are stamped with the same version.
+        $publishArgs += "-p:Version=$Version"
     }
-    Remove-Item $stagingDir -Recurse -Force
+    Invoke-Dotnet publish @publishArgs
+
+    $files = @(Get-ChildItem $publishDir -File)
+    if ($files.Count -ne 1 -or $files[0].Name -ne "$app.exe") {
+        throw "應該只產出 $app.exe，卻產出：$($files.Name -join ', ')"
+    }
+    $exe = $files[0]
+    Write-Host ('完成：{0}（版本 {1}，{2:N1} MB）' -f $exe.FullName, $exe.VersionInfo.ProductVersion, ($exe.Length / 1MB)) -ForegroundColor Green
 }
 finally {
     Pop-Location

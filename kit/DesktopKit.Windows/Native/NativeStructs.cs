@@ -40,28 +40,3 @@ internal unsafe struct WNDCLASSEXW
     public char* lpszClassName;
     public nint hIconSm;
 }
-
-/// <summary>What to change about a menu item.</summary>
-[StructLayout(LayoutKind.Sequential)]
-internal unsafe struct MENUITEMINFOW
-{
-    public uint cbSize;
-    public uint fMask;
-    public uint fType;
-    public uint fState;
-    public uint wID;
-    public nint hSubMenu;
-    public nint hbmpChecked;
-    public nint hbmpUnchecked;
-    public nuint dwItemData;
-    public char* dwTypeData;
-    public uint cch;
-    public nint hbmpItem;
-}
-
-[StructLayout(LayoutKind.Sequential)]
-internal struct POINT
-{
-    public int X;
-    public int Y;
-}

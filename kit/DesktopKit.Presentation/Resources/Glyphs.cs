@@ -19,6 +19,13 @@ public static class Glyphs
     public static string Play => "\uE768";
     public static string Pause => "\uE769";
     public static string Close => "\uE711";
+
+    /// <summary>The app's window, from a place outside it.</summary>
+    public static string OpenWindow => "\uE78B";
+
+    /// <summary>Ends the app, where closing something else would only go back.</summary>
+    public static string Exit => "\uE7E8";
+
     public static string Keyboard => "\uE765";
     public static string Completed => "\uE73E";
 

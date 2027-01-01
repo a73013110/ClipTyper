@@ -19,13 +19,14 @@ public sealed class SettingsViewModel : SettingsPageViewModel<AppSettings>
     {
         TypeHotkey = AddHotkey(s => s.Hotkey, (s, hotkey) => s with { Hotkey = hotkey });
         ResumeHotkey = AddHotkey(s => s.ResumeHotkey, (s, hotkey) => s with { ResumeHotkey = hotkey });
+        InputMode = AddChoice(
+            [
+                new(Core.Input.InputMode.Unicode, Strings.InputMode_Unicode, Strings.InputMode_UnicodeDescription),
+                new(Core.Input.InputMode.Keyboard, Strings.InputMode_Keyboard, Strings.InputMode_KeyboardDescription),
+            ],
+            s => s.Typing.Mode,
+            (s, mode) => s with { Typing = s.Typing with { Mode = mode } });
     }
-
-    public static IReadOnlyList<ChoiceOption<InputMode>> InputModes { get; } =
-    [
-        new(InputMode.Unicode, Strings.InputMode_Unicode, Strings.InputMode_UnicodeDescription),
-        new(InputMode.Keyboard, Strings.InputMode_Keyboard, Strings.InputMode_KeyboardDescription),
-    ];
 
     /// <summary>Types the clipboard.</summary>
     public HotkeySettingViewModel TypeHotkey { get; }
@@ -45,14 +46,7 @@ public sealed class SettingsViewModel : SettingsPageViewModel<AppSettings>
         set => Update(s => s with { CountdownSeconds = value });
     }
 
-    public InputMode InputMode
-    {
-        get => Typing.Mode;
-        set => UpdateTyping(t => t with { Mode = value });
-    }
-
-    /// <summary>The selected mode's explanation, shown under the setting.</summary>
-    public string? InputModeDescription => InputModes.First(option => option.Value == InputMode).Description;
+    public ChoiceSettingViewModel<InputMode> InputMode { get; }
 
     public int MaxLength
     {

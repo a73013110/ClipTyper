@@ -10,18 +10,19 @@ using WinRT.Interop;
 namespace DesktopKit.App.Shell;
 
 /// <summary>
-/// The frame of an app's main window: its content reaches into the title bar, where the app draws its own (a
-/// <see cref="Microsoft.UI.Xaml.Controls.TitleBar"/>), under Windows' own buttons; the exe's icon; and its size, centered on
-/// the screen, with the smallest size it keeps. Sizes are in WinUI units, as on a screen at 100 %.
+/// The frame of an app's main window: its <see cref="ShellView"/> reaches into the title bar, under Windows' own buttons; the
+/// exe's icon; and its size, centered on the screen, with the smallest size it keeps. Sizes are in WinUI units, as on a screen
+/// at 100 %.
 /// </summary>
 public static class ShellChrome
 {
-    public static void Apply(Window window, UIElement titleBar, Size size, Size minimumSize)
+    public static void Apply(Window window, ShellView view, Size size, Size minimumSize)
     {
         ArgumentNullException.ThrowIfNull(window);
-        ArgumentNullException.ThrowIfNull(titleBar);
+        ArgumentNullException.ThrowIfNull(view);
         window.ExtendsContentIntoTitleBar = true;
-        window.SetTitleBar(titleBar);
+        window.SetTitleBar(view.TitleBar);
+        view.TitleBar.Title = window.Title;
         window.AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
 
         var handle = WindowNative.GetWindowHandle(window);

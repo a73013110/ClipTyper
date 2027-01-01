@@ -10,13 +10,29 @@
     <AssemblyName>$(Product)</AssemblyName>
     <ApplicationIcon>$(Product).ico</ApplicationIcon>
     <ApplicationManifest>$(KitRoot)app.manifest</ApplicationManifest>
-    <!-- The Windows App SDK goes inside the program instead of being installed on its own, and the native parts it brings are
-         those of x64, the only platform the app is built for. -->
-    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- Publishing makes one exe that runs on Windows 10 1809 or later and Windows 11, x64, with .NET and the Windows App SDK
+         inside. Set here rather than in a publish profile, because a build already writes the manifest by which the exe finds
+         the Windows App SDK, and publishing takes that one over. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- The Windows App SDK's own files (resources.pri, its DLLs) are found next to the program, so a single file unpacks them
+         on first start, into a folder of its own under %TEMP%\.net. -->
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- Leaves out the code nobody calls and compiles the rest ahead of time. Together they nearly halve both the file and the
+         time it takes to start (eng/Measure-Startup.ps1). -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- IL2104 sums up the trim warnings inside a library. Microsoft's projections of the Windows API have some, in parts for
+         COM objects made from a type's name, which nothing here does. Those of the app's own projects are listed one by one. -->
+    <NoWarn>$(NoWarn);IL2104</NoWarn>
     <!-- Builds the resources (resources.pri) that the single-file exe carries inside, which the Windows App SDK checks. -->
     <EnableMsixTooling>true</EnableMsixTooling>
-    <WindowsAppSDKSingleFileVerifyConfiguration>true</WindowsAppSDKSingleFileVerifyConfiguration>
+    <!-- The Windows App SDK looks for the resources under the exe's name or this one. Only this one still fits once the user has
+         given the exe another name. -->
+    <ProjectPriFileName>resources.pri</ProjectPriFileName>
     <!-- Program.Main is the entry point, through DesktopHost.Run, which composes the services before the app starts. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>

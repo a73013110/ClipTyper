@@ -1,7 +1,6 @@
 using ClipTyper.Presentation.Services;
 using DesktopKit.Presentation.Resources;
 using DesktopKit.UI.Controls;
-using Microsoft.UI.Xaml;
 
 namespace ClipTyper.App.Views;
 
@@ -30,7 +29,7 @@ public static class StageLook
         : stage is TypingStage.Idle ? Tone.Neutral
         : BadgeTone(stage);
 
-    /// <summary>Progress once there is some; while typing, from the first character on.</summary>
-    public static Visibility HasProgress(TypingActivity activity) =>
-        activity is not null && (activity.Progress > 0 || activity.Stage is TypingStage.Typing) ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>On the overlay: how far typing is, or got before it stopped. What is done needs none.</summary>
+    public static bool ShowsProgress(TypingActivity activity) =>
+        activity is { Stage: TypingStage.Typing } or { Stage: TypingStage.Stopped, Progress: > 0 };
 }

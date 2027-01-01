@@ -56,7 +56,7 @@
             <ItemsControl x:Name="Keys" Style="{StaticResource KeyCaps}" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center"
                           ItemsSource="{TemplateBinding Keys}" />
             <TextBlock x:Name="PART_Prompt" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                       Visibility="Collapsed" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                       Visibility="Collapsed" FontWeight="{StaticResource Weight.Strong}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
           </Grid>
         </ControlTemplate>
       </Setter.Value>

@@ -11,8 +11,6 @@
     <UseWinUI>true</UseWinUI>
     <!-- An exe that runs from any folder, without an MSIX package or anything to install. -->
     <WindowsPackageType>None</WindowsPackageType>
-    <!-- The publish profile reaches the libraries too, but only the program is published as one file (DesktopApp.props). -->
-    <WindowsAppSDKSingleFileVerifyConfiguration>false</WindowsAppSDKSingleFileVerifyConfiguration>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" />

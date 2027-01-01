@@ -4,8 +4,8 @@ using DesktopKit.UI.Theming;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Windows.Foundation;
-using Windows.Graphics;
 using WinRT.Interop;
 
 namespace DesktopKit.UI.Controls;
@@ -17,8 +17,8 @@ namespace DesktopKit.UI.Controls;
 /// </summary>
 /// <remarks>
 /// It goes to the screen of the window the user works in, each time it opens or its content changes size. Windows draws its
-/// rounded corners and shadow, which let clicks through; what is on the card slides in, unless the user has turned animation
-/// effects off. Give its buttons <c>AllowFocusOnInteraction="False"</c>, because a focused button would want the keyboard.
+/// rounded corners and shadow, which let clicks through. The whole window fades and slides in and out, unless the user has
+/// turned animation effects off. Give its buttons <c>AllowFocusOnInteraction="False"</c>, because a focused button would want the keyboard.
 /// </remarks>
 public partial class OverlayWindow : Window
 {
@@ -29,6 +29,7 @@ public partial class OverlayWindow : Window
     private readonly OverlayCard _card;
     private readonly nint _handle;
     private readonly HashSet<nint> _hooked = [];
+    private readonly Transition _presence;
 
     /// <param name="content">What the window shows.</param>
     /// <param name="card">The card in <paramref name="content"/> that says whether it is open.</param>
@@ -36,9 +37,11 @@ public partial class OverlayWindow : Window
     {
         _content = content ?? throw new ArgumentNullException(nameof(content));
         _card = card ?? throw new ArgumentNullException(nameof(card));
-        content.HorizontalAlignment = HorizontalAlignment.Left;
-        content.VerticalAlignment = VerticalAlignment.Top;
-        Content = content;
+
+        // A canvas lets what is on it be as large as it wants, whatever the size of the window, which follows it.
+        var canvas = new Canvas();
+        canvas.Children.Add(content);
+        Content = canvas;
         _handle = WindowNative.GetWindowHandle(this);
 
         var presenter = OverlappedPresenter.Create();
@@ -46,14 +49,14 @@ public partial class OverlayWindow : Window
         presenter.IsResizable = false;
         presenter.IsMaximizable = false;
         presenter.IsMinimizable = false;
-        presenter.SetBorderAndTitleBar(true, false); // A thin border, with its shadow, and no title bar.
+        presenter.SetBorderAndTitleBar(false, false); // Windows still draws an edge and a shadow around rounded corners.
         AppWindow.SetPresenter(presenter);
         AppWindow.IsShownInSwitchers = false;
 
-        // Never activated, not even by a click, and neither on the taskbar nor in Alt+Tab.
+        // Never activated, not even by a click, and neither on the taskbar nor in Alt+Tab. Layered, so that it can fade.
         var style = NativeMethods.GetWindowLongPtr(_handle, NativeMethods.GWL_EXSTYLE);
         _ = NativeMethods.SetWindowLongPtr(
-            _handle, NativeMethods.GWL_EXSTYLE, style | NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW);
+            _handle, NativeMethods.GWL_EXSTYLE, style | NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_LAYERED);
         WindowFrame.SetRoundCorners(_handle);
         WindowHook.Of(_handle).Add(OnMessage);
         _hooked.Add(_handle);
@@ -63,9 +66,11 @@ public partial class OverlayWindow : Window
             SystemBackdrop = new OverlayBackdrop();
         }
 
+        _presence = new Transition(ShowPresence);
         card.HasBackdrop = SystemBackdrop is not null;
         card.IsOpenChanged += OnIsOpenChanged;
-        card.SizeChanged += (_, _) => Fit();
+        card.SizeChanged += (_, _) => Place();
+        Closed += (_, _) => _presence.Stop();
     }
 
     /// <summary>Called by <see cref="ThemeManager"/>.</summary>
@@ -82,64 +87,56 @@ public partial class OverlayWindow : Window
     {
         if (!_card.IsOpen)
         {
-            AppWindow.Hide();
+            _presence.Run(0, MotionSystem.Normal, AppWindow.Hide);
             return;
         }
 
-        Fit();
         if (!AppWindow.IsVisible)
         {
+            ShowPresence(_presence.Value); // Still where it left from.
+            Place();
             AppWindow.Show(false); // Without activating it.
             KeepChildrenInactive(_handle);
-            if (_card.Content is UIElement inside)
-            {
-                MotionSystem.Enter(inside); // The card itself stays, as it is the window's background where there is no acrylic.
-            }
         }
 
-        MoveToCorner(); // Its size may be the same as last time, but the user may be on another screen.
+        Place(); // Its size may be the same as last time, but the user may be on another screen.
+        _presence.Run(1, MotionSystem.Entrance);
     }
 
-    /// <summary>Makes the window as large as its content, in screen pixels, whose size per WinUI unit differs between screens.</summary>
-    private void Fit()
+    /// <summary>0 is gone and 1 fully there; in between, the window is translucent and a little below its place.</summary>
+    private void ShowPresence(double presence)
     {
+        _ = NativeMethods.SetLayeredWindowAttributes(_handle, 0, (byte)Math.Round(presence * byte.MaxValue), NativeMethods.LWA_ALPHA);
+        Place();
+    }
+
+    /// <summary>
+    /// Makes the window as large as its content and puts it in the corner, above topmost windows that came later. In screen
+    /// pixels, whose size per WinUI unit differs between screens.
+    /// </summary>
+    private unsafe void Place()
+    {
+        var monitor = NativeMethods.MonitorFromWindow(NativeMethods.GetForegroundWindow(), NativeMethods.MONITOR_DEFAULTTOPRIMARY);
+        var info = new NativeMethods.MONITORINFO { Size = (uint)sizeof(NativeMethods.MONITORINFO) };
         _content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var scale = NativeMethods.GetDpiForWindow(_handle) / 96.0;
         var width = (int)Math.Ceiling(_content.DesiredSize.Width * scale);
         var height = (int)Math.Ceiling(_content.DesiredSize.Height * scale);
-        if (width == 0 || height == 0)
+        if (width == 0 || height == 0 || !NativeMethods.GetMonitorInfo(monitor, &info))
         {
             return;
         }
 
-        if (AppWindow.ClientSize.Width != width || AppWindow.ClientSize.Height != height)
-        {
-            AppWindow.ResizeClient(new SizeInt32(width, height));
-            MoveToCorner();
-        }
-    }
-
-    private unsafe void MoveToCorner()
-    {
-        var monitor = NativeMethods.MonitorFromWindow(NativeMethods.GetForegroundWindow(), NativeMethods.MONITOR_DEFAULTTOPRIMARY);
-        var info = new NativeMethods.MONITORINFO { Size = (uint)sizeof(NativeMethods.MONITORINFO) };
-        if (!NativeMethods.GetMonitorInfo(monitor, &info))
-        {
-            return;
-        }
-
-        var margin = (int)Math.Round(Margin * NativeMethods.GetDpiForWindow(_handle) / 96.0);
-        var size = AppWindow.Size;
-
-        // Also puts the window back above other topmost windows that came later.
+        var margin = (int)Math.Round(Margin * scale);
+        var slide = (int)Math.Round((1 - _presence.Value) * MotionSystem.SlideDistance * scale);
         _ = NativeMethods.SetWindowPos(
             _handle,
             NativeMethods.HWND_TOPMOST,
-            info.WorkArea.Right - size.Width - margin,
-            info.WorkArea.Bottom - size.Height - margin,
-            0,
-            0,
-            NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+            info.WorkArea.Right - width - margin,
+            info.WorkArea.Bottom - height - margin + slide,
+            width,
+            height,
+            NativeMethods.SWP_NOACTIVATE);
     }
 
     /// <summary>
@@ -179,8 +176,8 @@ public partial class OverlayWindow : Window
                 handled = true;
                 return NativeMethods.MA_NOACTIVATE;
             case NativeMethods.WM_DPICHANGED:
-                // Moved to a screen with other scaling: once WinUI has taken the new scale, fit again.
-                _ = DispatcherQueue.TryEnqueue(Fit);
+                // Moved to a screen with other scaling: once WinUI has taken the new scale, size it again.
+                _ = DispatcherQueue.TryEnqueue(Place);
                 break;
         }
 

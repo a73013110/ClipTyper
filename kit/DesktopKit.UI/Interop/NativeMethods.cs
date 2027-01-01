@@ -18,10 +18,11 @@ internal static unsafe partial class NativeMethods
 
     public const int GWL_EXSTYLE = -20;
     public const nint WS_EX_TOOLWINDOW = 0x00000080;
+    public const nint WS_EX_LAYERED = 0x00080000;
     public const nint WS_EX_NOACTIVATE = 0x08000000;
+    public const uint LWA_ALPHA = 0x2;
 
     public const nint HWND_TOPMOST = -1;
-    public const uint SWP_NOSIZE = 0x0001;
     public const uint SWP_NOACTIVATE = 0x0010;
 
     public const uint MONITOR_DEFAULTTOPRIMARY = 1;
@@ -57,6 +58,14 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetWindowPos(nint hwnd, nint insertAfter, int x, int y, int width, int height, uint flags);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetLayeredWindowAttributes(nint hwnd, uint colorKey, byte alpha, uint flags);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetForegroundWindow(nint hwnd);
 
     [LibraryImport("comctl32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -7,9 +7,9 @@ using Microsoft.UI.Xaml.Controls;
 namespace DesktopKit.App.Shell;
 
 /// <summary>
-/// The pages of the main window, one on top of the other, of which the open one is shown. Every page's view is made once and
-/// stays, so a page keeps what the user did on it while another is open. A page that opens slides in, unless the user has
-/// turned animation effects off.
+/// The pages of the main window, one on top of the other, of which the open one is shown. A page's view is made when it is
+/// first opened, so the app starts without the others, and then stays, so a page keeps what the user did on it while another
+/// is open. A page that opens slides in, unless the user has turned animation effects off.
 /// </summary>
 public sealed partial class PageHost : Grid
 {
@@ -19,7 +19,8 @@ public sealed partial class PageHost : Grid
     public static readonly DependencyProperty ViewsProperty =
         DependencyProperty.Register(nameof(Views), typeof(PageViews), typeof(PageHost), new PropertyMetadata(null, OnSourceChanged));
 
-    private readonly Dictionary<PageViewModel, UIElement> _shown = [];
+    private readonly Dictionary<PageViewModel, UIElement> _made = [];
+    private PageNavigator? _watched;
 
     public PageNavigator? Navigator
     {
@@ -37,39 +38,47 @@ public sealed partial class PageHost : Grid
 
     private void Build()
     {
-        foreach (var page in _shown.Keys)
+        foreach (var page in _watched?.Pages ?? [])
         {
             page.PropertyChanged -= OnPagePropertyChanged;
         }
 
         Children.Clear();
-        _shown.Clear();
-        if (Navigator is not { } navigator || Views is not { } views)
+        _made.Clear();
+        _watched = Views is null ? null : Navigator;
+        foreach (var page in _watched?.Pages ?? [])
         {
-            return;
-        }
-
-        foreach (var page in navigator.Pages)
-        {
-            var view = views.Create(page);
-            view.Visibility = page.IsOpen ? Visibility.Visible : Visibility.Collapsed;
-            Children.Add(view);
-            _shown.Add(page, view);
             page.PropertyChanged += OnPagePropertyChanged;
+            Show(page);
         }
     }
 
     private void OnPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(PageViewModel.IsOpen) || sender is not PageViewModel page || !_shown.TryGetValue(page, out var view))
+        if (e.PropertyName == nameof(PageViewModel.IsOpen) && sender is PageViewModel page)
         {
-            return;
+            Show(page);
+            if (page.IsOpen)
+            {
+                MotionSystem.Enter(_made[page]);
+            }
+        }
+    }
+
+    private void Show(PageViewModel page)
+    {
+        if (!_made.TryGetValue(page, out var view))
+        {
+            if (!page.IsOpen)
+            {
+                return;
+            }
+
+            view = Views!.Create(page);
+            _made.Add(page, view);
+            Children.Add(view);
         }
 
         view.Visibility = page.IsOpen ? Visibility.Visible : Visibility.Collapsed;
-        if (page.IsOpen)
-        {
-            MotionSystem.Enter(view);
-        }
     }
 }

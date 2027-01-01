@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Opens ClipTyper, drives it as a user would and saves screenshots of its pages in the light and dark themes. Checks what
   only a real desktop can show: typing into Notepad, stopping and resuming it, with the progress overlay never taking the
@@ -232,6 +232,7 @@ try {
   $process = Test-LoginStart $process $root
   Test-Tray $process
   Test-LinksAndClosing
+  Test-RenamedExe
 }
 finally {
   Stop-DesktopTest $process

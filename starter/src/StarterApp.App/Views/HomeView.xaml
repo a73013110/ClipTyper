@@ -6,14 +6,14 @@
              xmlns:res="using:StarterApp.Presentation.Resources"
              IsTabStop="False">
   <!-- In place of what the app is for. -->
-  <Border Style="{StaticResource Card}" Margin="24,0,24,0">
+  <Border Style="{StaticResource Card.Fill}">
     <StackPanel MaxWidth="420" HorizontalAlignment="Center" VerticalAlignment="Center">
       <ContentControl Width="72" Height="72" HorizontalAlignment="Center" IsTabStop="False" Content="AppIcon"
                       ContentTemplate="{StaticResource AppIcon}" AutomationProperties.AccessibilityView="Raw" />
-      <TextBlock Margin="0,20,0,0" Style="{StaticResource TitleTextBlockStyle}" TextAlignment="Center" TextWrapping="Wrap"
-                 AutomationProperties.AutomationId="Greeting" AutomationProperties.HeadingLevel="Level1"
+      <TextBlock Margin="0,20,0,0" Style="{StaticResource Page.Title}" TextAlignment="Center"
+                 AutomationProperties.AutomationId="Greeting"
                  Text="{x:Bind ViewModel.Greeting, Mode=OneWay}" />
-      <TextBlock Margin="0,8,0,24" Style="{StaticResource Text.Secondary}" TextAlignment="Center" TextWrapping="Wrap"
+      <TextBlock Margin="0,8,0,24" Style="{StaticResource Text.Secondary}" TextAlignment="Center"
                  Text="{x:Bind res:Strings.Home_Introduction}" />
       <Button HorizontalAlignment="Center" Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="ActionButton"
               AutomationProperties.Name="{x:Bind res:Strings.Home_Action}" Command="{x:Bind ViewModel.ActCommand}">

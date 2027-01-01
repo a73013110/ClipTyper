@@ -54,10 +54,8 @@
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
               <StackPanel VerticalAlignment="Center" Spacing="2">
-                <TextBlock x:Name="HeaderText" Text="{TemplateBinding Header}" TextWrapping="Wrap"
-                           Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
-                <TextBlock x:Name="DescriptionText" Style="{StaticResource CaptionTextBlockStyle}" Text="{TemplateBinding Description}"
-                           TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="HeaderText" Style="{StaticResource BodyTextBlockStyle}" Text="{TemplateBinding Header}" />
+                <TextBlock x:Name="DescriptionText" Style="{StaticResource Text.Caption}" Text="{TemplateBinding Description}" />
               </StackPanel>
               <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                 HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -87,9 +85,9 @@
                 </VisualState>
               </VisualStateGroup>
             </VisualStateManager.VisualStateGroups>
-            <StackPanel Margin="2,0,0,0" Orientation="Horizontal" Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="10">
               <controls:IconBadge x:Name="Badge" Glyph="{TemplateBinding Glyph}" />
-              <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" Text="{TemplateBinding Header}"
+              <TextBlock Style="{StaticResource Text.Strong}" VerticalAlignment="Center" Text="{TemplateBinding Header}"
                          AutomationProperties.HeadingLevel="Level2" />
             </StackPanel>
             <Border Style="{StaticResource Card}">
@@ -193,7 +191,7 @@
         <ControlTemplate TargetType="controls:EmptyState">
           <StackPanel Spacing="8">
             <controls:IconBadge Margin="0,0,0,8" HorizontalAlignment="Center" Style="{StaticResource IconBadge.Large}" Glyph="{TemplateBinding Glyph}" />
-            <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" TextAlignment="Center" TextWrapping="Wrap" Text="{TemplateBinding Header}" />
+            <TextBlock Style="{StaticResource Text.Subtitle}" TextAlignment="Center" TextWrapping="Wrap" Text="{TemplateBinding Header}" />
             <TextBlock Style="{StaticResource Text.Caption}" TextAlignment="Center" TextWrapping="Wrap" Text="{TemplateBinding Description}" />
           </StackPanel>
         </ControlTemplate>
@@ -248,7 +246,7 @@
                       <VisualState x:Name="Checked">
                         <VisualState.Setters>
                           <Setter Target="Label.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
-                          <Setter Target="Label.FontWeight" Value="SemiBold" />
+                          <Setter Target="Label.FontWeight" Value="{StaticResource Weight.Strong}" />
                         </VisualState.Setters>
                       </VisualState>
                       <VisualState x:Name="Unchecked" />
@@ -295,16 +293,31 @@
     </Setter>
   </Style>
 
-  <!-- The content of an overlay, on Windows' acrylic when there is some, or on a color of its own. -->
+  <!-- The content of an overlay, on Windows' acrylic when there is some, or on a color of its own. Progress runs along its
+       bottom edge, so the card is as high with it as without. -->
   <Style TargetType="controls:OverlayCard">
-    <Setter Property="Padding" Value="20,16,16,16" />
+    <Setter Property="Padding" Value="16" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="IsTabStop" Value="False" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="controls:OverlayCard">
-          <Grid x:Name="Surface" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+          <Grid x:Name="Surface" Background="{TemplateBinding Background}">
             <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="ProgressStates">
+                <VisualState x:Name="NoProgress" />
+                <VisualState x:Name="Progress">
+                  <VisualState.Setters>
+                    <Setter Target="Bar.Visibility" Value="Visible" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="StoppedProgress">
+                  <VisualState.Setters>
+                    <Setter Target="Bar.Visibility" Value="Visible" />
+                    <Setter Target="Bar.ShowError" Value="True" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
               <VisualStateGroup x:Name="BackdropStates">
                 <VisualState x:Name="Backdrop" />
                 <VisualState x:Name="NoBackdrop">
@@ -314,7 +327,8 @@
                 </VisualState>
               </VisualStateGroup>
             </VisualStateManager.VisualStateGroups>
-            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+            <ContentPresenter Margin="{TemplateBinding Padding}" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+            <ProgressBar x:Name="Bar" VerticalAlignment="Bottom" CornerRadius="0" Maximum="1" Value="{TemplateBinding Progress}" Visibility="Collapsed" />
           </Grid>
         </ControlTemplate>
       </Setter.Value>

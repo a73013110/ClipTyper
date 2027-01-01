@@ -22,6 +22,9 @@ public abstract class SettingsPageViewModel<TSettings> : PageViewModel, ISetting
     private readonly StatusService _status;
     private readonly List<HotkeySettingViewModel> _hotkeySettings = [];
 
+    /// <summary>Settings with a view model of their own, to refresh with the page.</summary>
+    private readonly List<Action> _parts = [];
+
     protected SettingsPageViewModel(
         SettingsService<TSettings> settings, HotkeyManager hotkeys, ILoginStartup loginStartup, StatusService status)
     {
@@ -29,6 +32,15 @@ public abstract class SettingsPageViewModel<TSettings> : PageViewModel, ISetting
         _hotkeys = hotkeys ?? throw new ArgumentNullException(nameof(hotkeys));
         _loginStartup = loginStartup ?? throw new ArgumentNullException(nameof(loginStartup));
         _status = status ?? throw new ArgumentNullException(nameof(status));
+
+        Theme = AddChoice(
+            [
+                new(ThemePreference.System, KitStrings.Theme_System),
+                new(ThemePreference.Light, KitStrings.Theme_Light),
+                new(ThemePreference.Dark, KitStrings.Theme_Dark),
+            ],
+            s => s.Theme,
+            (s, theme) => s.WithTheme(theme));
 
         // A change from anywhere, including a value the sanitizer corrected, refreshes every field.
         _settings.Changed += (_, _) => Refresh();
@@ -40,18 +52,7 @@ public abstract class SettingsPageViewModel<TSettings> : PageViewModel, ISetting
 
     public override string Icon => Glyphs.Settings;
 
-    public IReadOnlyList<ChoiceOption<ThemePreference>> Themes { get; } =
-    [
-        new(ThemePreference.System, KitStrings.Theme_System),
-        new(ThemePreference.Light, KitStrings.Theme_Light),
-        new(ThemePreference.Dark, KitStrings.Theme_Dark),
-    ];
-
-    public ThemePreference Theme
-    {
-        get => Current.Theme;
-        set => Update(s => s.WithTheme(value));
-    }
+    public ChoiceSettingViewModel<ThemePreference> Theme { get; }
 
     /// <summary>Kept by the system rather than in the settings file, so it is always asked for afresh.</summary>
     public bool StartsAtLogin
@@ -89,6 +90,15 @@ public abstract class SettingsPageViewModel<TSettings> : PageViewModel, ISetting
         }
     }
 
+    /// <summary>A setting on this page that is one of a few values.</summary>
+    protected ChoiceSettingViewModel<T> AddChoice<T>(
+        IReadOnlyList<ChoiceOption<T>> options, Func<TSettings, T> read, Func<TSettings, T, TSettings> write)
+    {
+        var setting = new ChoiceSettingViewModel<T>(options, () => read(Current), value => _settings.Update(current => write(current, value)));
+        _parts.Add(setting.Refresh);
+        return setting;
+    }
+
     /// <summary>A hotkey on this page; no two of them can have the same keys.</summary>
     protected HotkeySettingViewModel AddHotkey(Func<TSettings, Hotkey> read, Func<TSettings, Hotkey, TSettings> write)
     {
@@ -100,12 +110,13 @@ public abstract class SettingsPageViewModel<TSettings> : PageViewModel, ISetting
             hotkey => _settings.Update(current => write(current, hotkey)),
             hotkey => _hotkeySettings.Exists(other => other != setting && other.Hotkey == hotkey));
         _hotkeySettings.Add(setting);
+        _parts.Add(setting.Refresh);
         return setting;
     }
 
     private void Refresh()
     {
         OnPropertyChanged(string.Empty);
-        _hotkeySettings.ForEach(setting => setting.Refresh());
+        _parts.ForEach(refresh => refresh());
     }
 }

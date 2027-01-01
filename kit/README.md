@@ -33,7 +33,7 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 | 設定的模型，實作 `IAppSettings<T>` | `MyApp.Core/Settings` |
 | 頁面：繼承 `PageViewModel` 的 ViewModel | `MyApp.Presentation/ViewModels` |
 | 每個頁面的畫面（建構子接收它的 ViewModel），以及 `App.xaml` 裡的 `AppIcon` | `MyApp.App` |
-| 主視窗與它的 `IShellViewModel` | `MyApp.App/Views`、`MyApp.Presentation/ViewModels` |
+| 主視窗：把 `kit:ShellView`（標題列、頁面、狀態列）放進去並填入自己的內容，以及它的 `IShellViewModel` | `MyApp.App/Views`、`MyApp.Presentation/ViewModels` |
 | 程式圖示 `MyApp.ico` | `MyApp.App`（專案檔匯入 `kit/DesktopApp.props`，其他設定都在裡面） |
 | 要註冊的服務、每個頁面用哪個畫面（`AddPageView`），以及啟動時要做的事 | `MyApp.App/Composition.cs` |
 
@@ -41,27 +41,32 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 
 ## 常見的擴充
 
-- **新的頁面**：寫 ViewModel 與畫面，用 `AddPage<T>()` 註冊 ViewModel、在 `Composition` 用 `AddPageView<T, 畫面>()` 配上畫面。標題列的按鈕、切換與「返回」（`kit:PageHeader`）都會自己出現；第一個註冊的是首頁。每個畫面只建立一次，切到別頁時保留內容與復原紀錄。
-- **新的設定**：在設定模型加屬性（在 `Sanitized()` 修正超出範圍的值），在設定頁的 ViewModel 加屬性，在畫面的 `ui:SettingsGroup` 加一列 `ui:SettingRow`；新的一組要給 `Glyph`（名稱在 `Glyphs`）。開關用 `ToggleSwitch.Row` 樣式，數字用 `ui:NumberField`，幾個選項用 `ui:SegmentedControl`。讀螢幕軟體需要的名稱由 `SettingRow` 帶給裡面的控制項。
-- **新的全域快捷鍵**：`HotkeyManager.Bind(動作)` 得到一個繫結，設定它的 `Hotkey` 就生效，設成 `null` 就停用。要讓使用者能改，用 `SettingsPageViewModel.AddHotkey` 加上畫面上的 `kit:ShortcutRecorder`。
-- **浮在其他視窗上的提示**：畫面的根是 `ui:OverlayCard`，繫結它的 `IsOpen`；再寫一個繼承 `ui:OverlayWindow` 的視窗包住畫面，用 `AddOverlay<T>()` 註冊。它永遠不會取得焦點，按鈕要設 `AllowFocusOnInteraction="False"`；圓角與陰影由 Windows 畫，不會擋住底下程式的點擊。
+- **新的頁面**：寫 ViewModel 與畫面，用 `AddPage<T>()` 註冊 ViewModel、在 `Composition` 用 `AddPageView<T, 畫面>()` 配上畫面。標題列的按鈕、通知區域選單的項目、切換與「返回」（`kit:PageHeader`）都會自己出現；第一個註冊的是首頁。每個畫面在第一次打開時才建立，而且只建立一次，切到別頁時保留內容與復原紀錄。
+- **新的設定**：在設定模型加屬性（在 `Sanitized()` 修正超出範圍的值），在設定頁的 ViewModel 加屬性，在畫面的 `ui:SettingsGroup` 加一列 `ui:SettingRow`；新的一組要給 `Glyph`（名稱在 `Glyphs`）。開關用 `ToggleSwitch.Row` 樣式，數字用 `ui:NumberField`，幾個選項用 `SettingsPageViewModel.AddChoice` 加上 `ui:SegmentedControl`（`Segments` 是名稱、`SelectedIndex` 是選了哪個）。讀螢幕軟體需要的名稱由 `SettingRow` 帶給裡面的控制項。
+- **新的全域快捷鍵**：`HotkeyManager.Bind(動作)` 得到一個繫結，設定它的 `Hotkey` 就生效，設成 `null` 就停用。要讓使用者能改，用 `SettingsPageViewModel.AddHotkey` 加上畫面上的 `kit:ShortcutRecorder`；要在首頁提醒這組按鍵，用 `kit:HotkeyHint`。
+- **浮在其他視窗上的提示**：畫面的根是 `ui:OverlayCard`，繫結它的 `IsOpen`；再寫一個繼承 `ui:OverlayWindow` 的視窗包住畫面，用 `AddOverlay<T>()` 註冊。視窗大小跟著卡片的內容走，進出場的動畫也在裡面；底部的進度條用 `ShowsProgress`、`Progress` 與 `IsStopped`。會自己關掉的提示要繫結 `IsPointerOver`，滑鼠在上面時先別關。它永遠不會取得焦點，按鈕要設 `AllowFocusOnInteraction="False"`；圓角與陰影由 Windows 畫，不會擋住底下程式的點擊。
+- **不在任何視窗裡的選單**：`ui:ScreenMenu` 在螢幕的某一點打開一個 WinUI 的 `MenuFlyout`，通知區域的選單就是它。
 - **要使用者知道的訊息**：呼叫 `StatusService.Report`；畫面把 `LiveRegion.News`（`DesktopKit.UI.Accessibility`）繫結到 `News`，讀螢幕軟體就會唸出來。有進度的訊息用第二個參數給不變的部分，才不會每一步都唸。
 - **錯誤紀錄**：注入 `ILogger<T>`。紀錄寫在 `%LOCALAPPDATA%\<程式名稱>\logs\app.log`，沒有人處理的例外也在裡面。
 
 ## 設計系統
 
 - **顏色**只用 WinUI 的主題資源（`{ThemeResource CardBackgroundFillColorDefaultBrush}` 這類），淺色、深色與高對比都由 WinUI 切換。WinUI 沒有的只有強調色的淡底（`Brush.AccentSubtle`、`Brush.OnAccentSubtle`），定義在 `DesignSystem.xaml` 的 `ThemeDictionaries`，跟著使用者在 Windows 選的強調色走。畫面上不寫死任何顏色；程式圖示 `AppIcon` 是例外。
-- **字級**用 WinUI 的文字樣式（`TitleTextBlockStyle`、`BodyStrongTextBlockStyle`、`CaptionTextBlockStyle`），間距以 4 px 為單位，寫在 `DesignSystem.xaml`。
+- **字級**沿用 WinUI 的級距：內文不用樣式，其他用 `Page.Title`、`Text.Subtitle`、`Text.Strong`、`Text.Secondary`、`Text.Caption`。要強調時用 `Weight.Strong`，不用 `SemiBold`：微軟正黑體沒有半粗體，Windows 會把一般體抹粗，筆畫就糊了。間距以 4 px 為單位，寫在 `DesignSystem.xaml`。
 - **動畫**只動透明度與位置，時間長度在 `MotionSystem`。使用者在 Windows 關掉動畫效果時，全部直接到位。
 - **背景材質**：Windows 11 上主視窗用 Mica、浮動提示用壓克力；舊版 Windows 與高對比主題用純色。`ThemeManager` 處理，也替標題列的按鈕配色，畫面不用管。
 - **標題列**：主視窗的內容延伸到標題列，用 WinUI 的 `TitleBar` 放圖示、名稱與頁面按鈕，由 `ShellChrome.Apply` 接好。
 - **版面**：頁面用 `Page.Scroll`，裡面一個 `Grid`，再放 `Page.Column`（欄寬 720；直接放進 `ScrollViewer` 不會置中）。同一類的設定收在一張卡片裡：`ui:SettingsGroup` 畫圖示、標題與卡片，`ui:SettingRow` 是其中一列，列與列之間的線會自己出現。
-- **卡片**用 `Card`，介紹頁面主角的第一張用 `Card.Hero`，最後一行的數字用 `Card.Footer`；還沒有內容時，在上面疊一個 `ui:EmptyState`（圖示、標題、該做什麼）。
+- **卡片**用 `Card`，填滿整頁、不捲動的用 `Card.Fill`，介紹頁面主角的第一張用 `Card.Hero`，最後一行的數字用 `Card.Footer`；還沒有內容時，在上面疊一個 `ui:EmptyState`（圖示、標題、該做什麼）。
 - **狀態**用顏色加文字：`ui:IconBadge`（淡底上的圖示）與 `ui:StatusDot`（狀態列前的圓點）的 `Tone` 有中性、強調、成功、停止四種；版號這類短標籤用 `Pill`、`Pill.Accent`。
 - **按鈕**的圖示與文字用 `ui:IconLabel`。視窗底部的狀態與主要動作用 `BottomBar`，快捷鍵的字鍵用 `KeyCaps`，工具列的按鈕用 `Button.Subtle`、`ToggleButton.Subtle`，主要動作用 WinUI 的 `AccentButtonStyle`。
+
+## 發行
+
+`publish.ps1` 產出一個不需要安裝任何東西的執行檔，改成任何檔名都能執行。`kit/DesktopApp.props` 裡的設定會裁掉沒有用到的程式碼並預先編譯，檔案大小與啟動時間都少了將近一半，代價是不能靠反射找型別：用原始碼產生器（`JsonSerializerContext`、`[ObservableProperty]`）、`x:Bind` 與明確的註冊。寫了裁剪後會壞的程式，平常建置時就會出現警告而失敗。`eng/Measure-Startup.ps1` 量檔案大小、啟動時間與記憶體，CI 每次都會把結果寫在摘要裡。
 
 ## 測試
 
 - `DesktopKit.Testing`：假的剪貼簿、快捷鍵、瀏覽器、設定檔，以及單一執行緒的訊息迴圈。
 - 畫面的繫結全用 `x:Bind`，寫錯屬性名稱或型別在建置時就失敗。`DesktopKit.UI.Tests` 與 `DesktopKit.App.Tests` 只測不需要視窗的邏輯（`kit/WinUI.Tests.props`），不需要 Windows App SDK 的執行環境。
-- `eng/DesktopTesting.psm1`：在真正的桌面上操作程式並截圖，CI 每次都會跑：每一頁、兩種主題、關於頁、通知區域與登入時啟動。
+- `eng/DesktopTesting.psm1`：在真正的桌面上操作程式並截圖，CI 每次都會跑：每一頁、兩種主題、關於頁、通知區域、登入時啟動，以及改了檔名的執行檔。

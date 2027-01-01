@@ -6,7 +6,7 @@
              xmlns:kitres="using:DesktopKit.Presentation.Resources"
              IsTabStop="False">
   <!-- The text to type on one card. Empty, it says what to do; with text, its size shows underneath. -->
-  <Border Style="{StaticResource Card}" Margin="24,0,24,0">
+  <Border Style="{StaticResource Card.Fill}">
     <Grid>
       <Grid.RowDefinitions>
         <RowDefinition Height="*" />

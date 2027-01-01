@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Opens StarterApp, drives it as a user would and saves screenshots of its pages in the light and dark themes. Checks what
   only a real desktop can show: what DesktopTesting.psm1 checks for every app, and below it what this app adds.
@@ -44,6 +44,7 @@ try {
   $process = Test-LoginStart $process $root
   Test-Tray $process
   Test-LinksAndClosing
+  Test-RenamedExe
 }
 finally {
   Stop-DesktopTest $process

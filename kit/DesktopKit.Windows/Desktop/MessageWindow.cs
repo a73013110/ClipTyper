@@ -10,8 +10,8 @@ public delegate nint WindowMessageHook(uint message, nint wParam, nint lParam, r
 
 /// <summary>
 /// An invisible window that receives messages for desktop features (global hotkeys, the notification-area icon), so they
-/// work whether or not any visible window exists. Messages arrive through the thread's message loop, e.g. WPF's
-/// dispatcher; create, use and dispose it on that thread.
+/// work whether or not any visible window exists. Messages arrive through the thread's message loop, such as
+/// WinUI's; create, use and dispose it on that thread.
 /// </summary>
 /// <remarks>
 /// It is a hidden top-level window rather than a message-only one: only top-level windows receive broadcasts such as
@@ -67,12 +67,6 @@ public sealed unsafe class MessageWindow : IDisposable
     /// <summary>Lets the given message through to this window even when the app runs elevated and the sender does not.</summary>
     public void AllowMessageFromLowerPrivilege(uint message) =>
         _ = NativeMethods.ChangeWindowMessageFilterEx(Handle, message, NativeMethods.MSGFLT_ALLOW, 0);
-
-    /// <summary>
-    /// Brings this app to the foreground; call it before opening a menu that has no owner window. Windows closes such a
-    /// menu on a click elsewhere, or on Esc, only while the menu's app is in the foreground.
-    /// </summary>
-    public void Activate() => _ = NativeMethods.SetForegroundWindow(Handle);
 
     public void Dispose()
     {

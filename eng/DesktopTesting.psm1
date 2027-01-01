@@ -1,7 +1,7 @@
-﻿<#
+<#
   What the desktop checks of every app share: driving the app through UI Automation as a user would, screenshots, and the
   checks of what DesktopKit gives each app:
-  - the theme choice, the about page and its links, and starting at sign-in;
+  - the theme choice, the about page and its links, starting at sign-in, and running under another name;
   - the notification area: minimizing hides the window there, the icon and a second start bring it back, the icon's menu
     exits, and closing the window exits too.
   It switches the current user's app theme and what starts at sign-in, so use it on a build machine, not on your own desktop.
@@ -23,7 +23,6 @@ public static class Shot {
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hWnd, int x, int y, int width, int height, bool repaint);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extraInfo);
-  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extraInfo);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
@@ -166,21 +165,25 @@ function Set-SettingsScroll($root, [double] $percent) {
 # The icon belongs to the app's hidden message window (window class MyApp.MessageWindow), not to the main window.
 $trayMessage = 0x8001
 $traySelect = [IntPtr]((1 -shl 16) -bor 0x0400)      # NIN_SELECT
+$trayRightClick = [IntPtr]((1 -shl 16) -bor 0x0205) # WM_RBUTTONUP
 $trayContextMenu = [IntPtr]((1 -shl 16) -bor 0x007B) # WM_CONTEXTMENU
 
-# Posts what Explorer would, and lets the app take the foreground as Explorer does on a click.
+# Posts what Explorer would, with the pointer's place, and lets the app take the foreground as Explorer does on a click.
 function Send-TrayMessage([IntPtr] $hwnd, [IntPtr] $trayEvent) {
+  $point = [System.Windows.Forms.Cursor]::Position
+  $at = [IntPtr]((($point.Y -band 0xFFFF) -shl 16) -bor ($point.X -band 0xFFFF))
   [Shot]::AllowSetForegroundWindow([uint32]::MaxValue) | Out-Null
-  [Shot]::PostMessage($hwnd, $trayMessage, [IntPtr]::Zero, $trayEvent) | Out-Null
+  [Shot]::PostMessage($hwnd, $trayMessage, $at, $trayEvent) | Out-Null
 }
 
-# The icon's menu is Windows' own popup menu, a window of the class #32768.
+# The icon's menu, in a window of its own, found by one of its items.
 function Find-TrayMenu([int] $processId) {
+  $ofProcess = New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, $processId)
+  $exit = New-Object System.Windows.Automation.PropertyCondition($ae::AutomationIdProperty, 'TrayExit')
   for ($i = 0; $i -lt 20; $i++) {
-    $handle = [Shot]::FindWindow('#32768', [NullString]::Value)
-    if ($handle -ne [IntPtr]::Zero) {
-      $menu = $ae::FromHandle($handle)
-      if ($menu.Current.ProcessId -eq $processId) { return $menu }
+    foreach ($window in $ae::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $ofProcess)) {
+      $item = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $exit)
+      if ($item) { return [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($item) }
     }
     Start-Sleep -Milliseconds 250
   }
@@ -189,23 +192,20 @@ function Find-TrayMenu([int] $processId) {
   throw 'The notification icon did not open its menu.'
 }
 
-function Save-TrayMenu([int] $processId, [IntPtr] $hwnd, [string] $name) {
+# Opens the icon's menu, takes its picture and returns it.
+function Open-TrayMenu([int] $processId, [IntPtr] $hwnd, [string] $name) {
+  Send-TrayMessage $hwnd $trayRightClick
   Send-TrayMessage $hwnd $trayContextMenu
   $menu = Find-TrayMenu $processId
-  Start-Sleep -Milliseconds 1500 # Past the menu's fade-in.
+  Start-Sleep -Milliseconds 800 # Past the menu's way in.
   $bounds = $menu.Current.BoundingRectangle
   Save-Rect ([int]$bounds.Left - 12) ([int]$bounds.Top - 12) ([int]$bounds.Right + 12) ([int]$bounds.Bottom + 12) $name
+  return $menu
 }
 
-# An item of the icon's menu, which is Windows' own: the first (開啟) or the last (結束). Chosen with the keyboard, as a user
-# may, since UI Automation shows none of the items of this menu.
-function Select-MenuItem([ValidateSet('First', 'Last')] [string] $item) {
-  $arrow = if ($item -eq 'First') { 0x28 } else { 0x26 } # VK_DOWN, VK_UP
-  foreach ($key in $arrow, 0x0D) { # then VK_RETURN
-    [Shot]::keybd_event($key, 0, 0, [UIntPtr]::Zero)
-    [Shot]::keybd_event($key, 0, 2, [UIntPtr]::Zero) # KEYEVENTF_KEYUP
-    Start-Sleep -Milliseconds 200
-  }
+# Chooses an item of the icon's menu: TrayOpen, TrayExit, or Tray and the id of a page.
+function Select-MenuItem($menu, [string] $id) {
+  (Find-Element $menu $id).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
 function Get-TrayIconRect([IntPtr] $hwnd) {
@@ -261,15 +261,15 @@ function Test-Tray($process) {
   Send-TrayMessage $tray $traySelect
   Wait-Until $isShown 'Clicking the notification icon did not show the window.'
 
-  # The icon's menu in both themes: 開啟 shows the window, 結束 exits.
+  # The icon's menu in both themes: 開啟 shows the window, a page's item shows that page, 結束 exits.
   $window.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Minimized)
   Wait-Until { -not [Shot]::IsWindowVisible($hwnd) } 'Minimizing a third time did not hide the window.'
-  Save-TrayMenu $process.Id $tray 'dark-5-tray-menu'
-  Select-MenuItem 'First'
+  Select-MenuItem (Open-TrayMenu $process.Id $tray 'dark-5-tray-menu') 'TrayOpen'
   Wait-Until $isShown 'The menu item 開啟 did not show the window.'
+  Select-MenuItem (Open-TrayMenu $process.Id $tray 'dark-6-tray-menu') 'TrayAbout'
+  Wait-Until { (Get-PageToggle $root 'About').Current.ToggleState -eq 'On' } 'The menu item 關於 did not open the page.'
   Set-AppTheme $true
-  Save-TrayMenu $process.Id $tray 'light-5-tray-menu'
-  Select-MenuItem 'Last'
+  Select-MenuItem (Open-TrayMenu $process.Id $tray 'light-5-tray-menu') 'TrayExit'
   Wait-Until { $process.HasExited } 'The menu item 結束 did not exit the app.'
   Write-Host 'Notification area checks passed.'
 }
@@ -396,6 +396,25 @@ function Test-LinksAndClosing {
   Wait-Until { $process.HasExited } 'Closing the window did not exit the app.'
   Write-Host 'Closing the window exits.'
   if (Get-AppLog | Select-String '\[(Error|Critical)\]') { throw 'The app logged errors.' }
+}
+
+# Users give a downloaded exe another name, which must not keep it from finding what it carries.
+function Test-RenamedExe {
+  $folder = New-Item (Join-Path ([IO.Path]::GetTempPath()) "$Name renamed") -ItemType Directory -Force
+  $copy = Copy-Item $Exe (Join-Path $folder "$Name (1).exe") -PassThru -Force
+  $process = Start-Process $copy.FullName -PassThru
+  try {
+    Wait-Until { $process.Refresh(); $process.MainWindowHandle -ne [IntPtr]::Zero } 'The renamed exe opened no window.'
+    Find-Element (Get-Root $process) 'SettingsToggle' | Out-Null # A message about an error has a window too.
+    $process.CloseMainWindow() | Out-Null
+    Wait-Until { $process.HasExited } 'The renamed exe did not exit.'
+  }
+  finally {
+    if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
+    # Windows lets go of an exe a moment after it has ended.
+    Wait-Until { Remove-Item $folder -Recurse -Force -ErrorAction SilentlyContinue; -not (Test-Path $folder) } "$folder could not be removed."
+  }
+  Write-Host 'The exe runs under another name.'
 }
 
 Export-ModuleMember -Function *

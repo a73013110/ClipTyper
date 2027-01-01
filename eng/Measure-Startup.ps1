@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Measures what a user notices of an exe before using it: its size, the time from starting it until its window takes input,
   and the memory it then holds. CI writes the figures to the summary of each run, where a change that costs a lot shows.
@@ -40,6 +40,7 @@ function Measure-Start([string] $exe) {
   $memory = $process.PrivateMemorySize64
   $process.CloseMainWindow() | Out-Null
   if (-not $process.WaitForExit(10000)) { $process.Kill(); $process.WaitForExit() }
+  elseif ($process.ExitCode) { throw "$exe opened a window only to say why it could not start." }
   return @{ Milliseconds = $milliseconds; Memory = $memory }
 }
 

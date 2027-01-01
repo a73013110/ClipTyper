@@ -1,0 +1,18 @@
+<UserControl x:Class="DesktopKit.App.Controls.HotkeyHint"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:DesktopKit.UI.Controls"
+             xmlns:res="using:DesktopKit.Presentation.Resources"
+             VerticalAlignment="Center"
+             IsTabStop="False">
+  <Grid ColumnSpacing="12">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <ui:IconBadge Glyph="{x:Bind res:Glyphs.Keyboard}" />
+    <ItemsControl Grid.Column="1" Style="{StaticResource KeyCaps}" ItemsSource="{x:Bind Keys, Mode=OneWay}" />
+    <TextBlock Grid.Column="2" Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" TextWrapping="NoWrap" Text="{x:Bind Text, Mode=OneWay}" />
+  </Grid>
+</UserControl>

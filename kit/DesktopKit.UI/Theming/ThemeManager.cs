@@ -58,6 +58,14 @@ public sealed class ThemeManager
     /// <summary>The theme in use.</summary>
     public AppTheme Theme { get; private set; }
 
+    /// <summary>The theme in use as WinUI has it, for content in a window that is not tracked.</summary>
+    public ElementTheme ElementTheme => Theme switch
+    {
+        AppTheme.Light => ElementTheme.Light,
+        AppTheme.Dark => ElementTheme.Dark,
+        _ => ElementTheme.Default, // WinUI draws the contrast theme's colors by itself.
+    };
+
     /// <summary>The theme Windows asks apps to use now.</summary>
     public static AppTheme DetectSystemTheme() =>
         new AccessibilitySettings().HighContrast ? AppTheme.HighContrast
@@ -99,12 +107,7 @@ public sealed class ThemeManager
     private void ApplyTo(Window window)
     {
         var root = window.Content as FrameworkElement;
-        root?.RequestedTheme = Theme switch
-        {
-            AppTheme.Light => ElementTheme.Light,
-            AppTheme.Dark => ElementTheme.Dark,
-            _ => ElementTheme.Default, // WinUI draws the contrast theme's colors by itself.
-        };
+        root?.RequestedTheme = ElementTheme;
         WindowFrame.SetDarkMode(WindowNative.GetWindowHandle(window), Theme == AppTheme.Dark);
 
         if (window is OverlayWindow overlay)

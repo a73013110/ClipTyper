@@ -17,8 +17,10 @@ public enum TypingStage
 /// <param name="Detail">Figures, or what the user can do next.</param>
 public sealed record TypingMessage(string Headline, string? Detail = null)
 {
-    /// <summary>Both parts on one line.</summary>
-    public override string ToString() => Detail is null ? Headline : $"{Headline} {Detail}";
+    public bool HasDetail => Detail is not null;
+
+    /// <summary>Both parts on one line. A full stop in Chinese has its space built in.</summary>
+    public override string ToString() => Detail is null ? Headline : Headline.EndsWith('。') ? Headline + Detail : $"{Headline} {Detail}";
 }
 
 /// <summary>What the typing operation is doing, or how the last one ended, ready to show.</summary>

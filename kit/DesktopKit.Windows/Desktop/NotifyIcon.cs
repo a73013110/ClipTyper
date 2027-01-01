@@ -2,6 +2,16 @@ using DesktopKit.Windows.Native;
 
 namespace DesktopKit.Windows.Desktop;
 
+/// <summary>Where on the screen, in pixels, the menu of a <see cref="NotifyIcon"/> belongs: at the pointer, or at the icon when asked for with the keyboard.</summary>
+public sealed class NotifyIconMenuEventArgs(int x, int y, bool fromKeyboard) : EventArgs
+{
+    public int X { get; } = x;
+
+    public int Y { get; } = y;
+
+    public bool FromKeyboard { get; } = fromKeyboard;
+}
+
 /// <summary>
 /// The app's icon in the notification area (system tray), showing the exe's own icon. It comes back by itself when
 /// Explorer restarts, and <see cref="Dispose"/> removes it, so no icon is left behind after the app exits.
@@ -21,6 +31,7 @@ public sealed unsafe class NotifyIcon : IDisposable
     private readonly nint _icon;
     private string _toolTip;
     private bool _shown;
+    private bool _rightClicked;
     private bool _disposed;
 
     /// <param name="window">Receives the icon's messages; the events are raised on its thread.</param>
@@ -44,7 +55,7 @@ public sealed unsafe class NotifyIcon : IDisposable
     public event EventHandler? Selected;
 
     /// <summary>Right-clicked the icon, or pressed the menu key or Shift+F10 on it.</summary>
-    public event EventHandler? ContextMenuRequested;
+    public event EventHandler<NotifyIconMenuEventArgs>? ContextMenuRequested;
 
     public string ToolTip
     {
@@ -107,20 +118,29 @@ public sealed unsafe class NotifyIcon : IDisposable
             return 0;
         }
 
-        // NOTIFYICON_VERSION_4: the low word of lParam is the event, the high word the icon id.
+        // NOTIFYICON_VERSION_4: the low word of lParam is the event, the high word the icon id. wParam is the point, its
+        // coordinates signed, as a screen can lie left of or above the first.
         if (message != CallbackMessage || (uint)((lParam >> 16) & 0xFFFF) != _id)
         {
             return 0;
         }
 
         handled = true;
-        var handler = (int)(lParam & 0xFFFF) switch
+        switch ((int)(lParam & 0xFFFF))
         {
-            NativeMethods.NIN_SELECT or NativeMethods.NIN_KEYSELECT => Selected,
-            NativeMethods.WM_CONTEXTMENU => ContextMenuRequested,
-            _ => null,
-        };
-        handler?.Invoke(this, EventArgs.Empty);
+            case NativeMethods.NIN_SELECT or NativeMethods.NIN_KEYSELECT:
+                Selected?.Invoke(this, EventArgs.Empty);
+                break;
+            case NativeMethods.WM_RBUTTONUP: // Comes right before the request for the menu, unless that is from the keyboard.
+                _rightClicked = true;
+                break;
+            case NativeMethods.WM_CONTEXTMENU:
+                var request = new NotifyIconMenuEventArgs((short)(wParam & 0xFFFF), (short)((wParam >> 16) & 0xFFFF), fromKeyboard: !_rightClicked);
+                _rightClicked = false;
+                ContextMenuRequested?.Invoke(this, request);
+                break;
+        }
+
         return 0;
     }
 

@@ -25,7 +25,7 @@
                               AutomationProperties.AccessibilityView="Raw" />
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-              <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="{x:Bind ViewModel.App.Name}" />
+              <TextBlock Style="{StaticResource Text.Subtitle}" Text="{x:Bind ViewModel.App.Name}" />
               <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Text="{x:Bind ViewModel.App.Description}" />
               <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Spacing="6">
                 <ContentControl Style="{StaticResource Pill.Accent}" Content="{x:Bind sys:String.Format('v{0}', ViewModel.App.Version)}" />
