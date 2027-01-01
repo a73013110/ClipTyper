@@ -109,6 +109,23 @@ function Save-Rect([int] $left, [int] $top, [int] $right, [int] $bottom, [string
   Write-Host "Saved $name ($width x $height)"
 }
 
+# What is behind the window's content, between its left edge and the cards: Windows' backdrop material or the palette's
+# color. A backdrop that Windows does not draw would leave it black, in either theme.
+function Test-WindowColor([IntPtr] $hwnd, [bool] $light) {
+  $rect = New-Object Shot+RECT
+  [Shot]::DwmGetWindowAttribute($hwnd, 9, [ref]$rect, 16) | Out-Null
+  $bitmap = New-Object System.Drawing.Bitmap 1, 1
+  $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+  $graphics.CopyFromScreen($rect.Left + 12, [int](($rect.Top + $rect.Bottom) / 2), 0, 0, $bitmap.Size)
+  $color = $bitmap.GetPixel(0, 0)
+  $graphics.Dispose(); $bitmap.Dispose()
+  $darkest, $lightest = if ($light) { 225, 255 } else { 20, 52 }
+  Write-Host "Window color: $($color.R), $($color.G), $($color.B)"
+  foreach ($channel in $color.R, $color.G, $color.B) {
+    if ($channel -lt $darkest -or $channel -gt $lightest) { throw "The window's background does not fit the theme." }
+  }
+}
+
 function Wait-Until([scriptblock] $condition, [string] $failure) {
   for ($i = 0; $i -lt 40; $i++) {
     if (& $condition) { return }
@@ -310,7 +327,10 @@ function Test-ThemeChoice([IntPtr] $hwnd, $root) {
     [System.Windows.Automation.Condition]::TrueCondition)
   $choices[2].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
   Save-Window $hwnd 'dark-app-in-light-windows'
+  Test-WindowColor $hwnd $false
   $choices[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+  Start-Sleep -Milliseconds 700
+  Test-WindowColor $hwnd $true
   Set-Page $root 'Settings' $false
 }
 
