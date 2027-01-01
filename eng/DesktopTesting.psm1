@@ -151,7 +151,16 @@ function Get-PageToggle($root, [string] $page) {
 # Opens a page (Settings or About) with its button in the toolbar, or closes it, which goes back to the home page.
 function Set-Page($root, [string] $page, [bool] $open) {
   $toggle = Get-PageToggle $root $page
-  if (($toggle.Current.ToggleState -eq 'On') -ne $open) { $toggle.Toggle() }
+  if (($toggle.Current.ToggleState -eq 'On') -ne $open) {
+    try { $toggle.Toggle() }
+    catch {
+      $inner = $_.Exception.InnerException
+      Write-Host ('DIAG Set-Page {0}: {1} 0x{2:X8} {3}' -f $page, $inner.GetType().FullName, $inner.HResult, $inner.Message)
+      $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+      Save-Rect $screen.Left $screen.Top $screen.Right $screen.Bottom "failure-page-$page"
+      throw
+    }
+  }
   Start-Sleep -Milliseconds 600
 }
 
