@@ -2,6 +2,9 @@ using ClipTyper.Core.Settings;
 using ClipTyper.Core.Tests;
 using ClipTyper.Core.Typing;
 using ClipTyper.Presentation.Services;
+using DesktopKit.Presentation.Services;
+using DesktopKit.Testing;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
 namespace ClipTyper.Presentation.Tests;
@@ -11,10 +14,12 @@ internal sealed class TestApp
 {
     public TestApp(AppSettings? settings = null)
     {
-        Store = new InMemorySettingsStore(settings);
-        Settings = new SettingsService(Store, Status);
-        Typing = new TypingService(new TypingCoordinator(Platform, Time), Clipboard, Settings, Status, Time);
-        Hotkeys = new HotkeyService(GlobalHotkeys, Settings, Typing, Status);
+        Store = new InMemorySettingsStore<AppSettings>(settings);
+        Settings = Store.CreateService(Status);
+        Typing = new TypingService(
+            new TypingCoordinator(Platform, Time), Clipboard, Settings, Status, Time, NullLogger<TypingService>.Instance);
+        HotkeyManager = new HotkeyManager(GlobalHotkeys, Status);
+        Hotkeys = new HotkeyService(HotkeyManager, Settings, Typing);
     }
 
     public FakeTimeProvider Time { get; } = new();
@@ -27,18 +32,15 @@ internal sealed class TestApp
 
     public FakeLoginStartup LoginStartup { get; } = new();
 
-    public FakeWebBrowser Browser { get; } = new();
-
-    public AppInfo Info { get; } = new(
-        "MyApp", "1.2.3", "0123456789abcdef", "Copyright © me", "MIT", new Uri("https://example.com/me/my-app"));
-
-    public InMemorySettingsStore Store { get; }
+    public InMemorySettingsStore<AppSettings> Store { get; }
 
     public StatusService Status { get; } = new();
 
-    public SettingsService Settings { get; }
+    public SettingsService<AppSettings> Settings { get; }
 
     public TypingService Typing { get; }
+
+    public HotkeyManager HotkeyManager { get; }
 
     public HotkeyService Hotkeys { get; }
 

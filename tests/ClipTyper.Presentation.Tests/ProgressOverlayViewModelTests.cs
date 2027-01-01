@@ -1,5 +1,7 @@
 using ClipTyper.Core.Input;
+using ClipTyper.Core.Settings;
 using ClipTyper.Presentation.ViewModels;
+using DesktopKit.Testing;
 
 namespace ClipTyper.Presentation.Tests;
 
@@ -51,7 +53,7 @@ public sealed class ProgressOverlayViewModelTests
 
         await app.AdvanceAsync(TimeSpan.FromHours(1));
         Assert.True(overlay.IsOpen);
-        Assert.Equal(Hotkey.DefaultResume.GetKeyLabels(), overlay.ResumeKeys);
+        Assert.Equal(AppSettings.DefaultResumeHotkey.GetKeyLabels(), overlay.ResumeKeys);
 
         await overlay.ResumeCommand.ExecuteAsync(null);
         Assert.Equal("abcd", app.TypedText);
@@ -72,7 +74,7 @@ public sealed class ProgressOverlayViewModelTests
 
         Assert.False(overlay.IsOpen);
         Assert.False(app.Typing.CanResume);
-        Assert.Equal([Hotkey.Default], app.GlobalHotkeys.Active);
+        Assert.Equal([AppSettings.DefaultHotkey], app.GlobalHotkeys.Active);
     });
 
     [Fact]

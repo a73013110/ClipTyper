@@ -1,5 +1,5 @@
 using ClipTyper.Presentation.ViewModels;
-using ClipTyper.UI.Controls;
+using DesktopKit.UI.Controls;
 
 namespace ClipTyper.App.Views;
 

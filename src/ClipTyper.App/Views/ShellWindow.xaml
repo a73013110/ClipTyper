@@ -3,8 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:ui="urn:ClipTyper.UI"
+        xmlns:ui="urn:DesktopKit.UI"
         xmlns:res="clr-namespace:ClipTyper.Presentation.Resources;assembly=ClipTyper.Presentation"
+        xmlns:kitres="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
         xmlns:vm="clr-namespace:ClipTyper.Presentation.ViewModels;assembly=ClipTyper.Presentation"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:ShellViewModel}"
@@ -17,20 +18,6 @@
         FontSize="{StaticResource FontSize.Body}"
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display">
-  <Window.Resources>
-    <!-- A page, shown while its view model is open. Every page stays alive, so the editor keeps its text, caret and undo history. -->
-    <Style x:Key="ShellPage" TargetType="ContentControl" BasedOn="{StaticResource Page}">
-      <Setter Property="Grid.Row" Value="1" />
-      <Setter Property="Focusable" Value="False" />
-      <Setter Property="Visibility"
-              Value="{Binding Content.IsOpen, RelativeSource={RelativeSource Self}, Converter={StaticResource VisibleWhenTrue}}" />
-    </Style>
-    <!-- Opens a page; pressed again, goes back to the editor. -->
-    <Style x:Key="PageToggle" TargetType="ToggleButton" BasedOn="{StaticResource Button.Quiet}">
-      <Setter Property="Margin" Value="8,0,0,0" />
-      <Setter Property="ToolTip" Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}" />
-    </Style>
-  </Window.Resources>
   <Window.InputBindings>
     <KeyBinding Key="Escape" Command="{Binding StopCommand}" />
   </Window.InputBindings>
@@ -53,20 +40,13 @@
       </StackPanel>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
         <Button AutomationProperties.AutomationId="LoadClipboardButton" Content="{x:Static res:Strings.Shell_LoadClipboard}"
-                ui:ButtonAssist.Icon="{StaticResource Icon.Paste}" Command="{Binding Editor.LoadClipboardCommand}"
+                ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Paste}" Command="{Binding Editor.LoadClipboardCommand}"
                 Visibility="{Binding Editor.IsOpen, Converter={StaticResource VisibleWhenTrue}}" />
-        <ToggleButton Style="{StaticResource PageToggle}" AutomationProperties.AutomationId="SettingsToggle"
-                      AutomationProperties.Name="{x:Static res:Strings.Shell_Settings}"
-                      ui:ButtonAssist.Icon="{StaticResource Icon.Settings}" IsChecked="{Binding SettingsPage.IsOpen}" />
-        <ToggleButton Style="{StaticResource PageToggle}" AutomationProperties.AutomationId="AboutToggle"
-                      AutomationProperties.Name="{x:Static res:Strings.Shell_About}"
-                      ui:ButtonAssist.Icon="{StaticResource Icon.About}" IsChecked="{Binding AboutPage.IsOpen}" />
+        <ItemsControl Style="{StaticResource Shell.PageButtons}" ItemsSource="{Binding Navigator.Others}" />
       </StackPanel>
     </Grid>
 
-    <ContentControl Style="{StaticResource ShellPage}" Content="{Binding Editor}" />
-    <ContentControl Style="{StaticResource ShellPage}" Content="{Binding SettingsPage}" />
-    <ContentControl Style="{StaticResource ShellPage}" Content="{Binding AboutPage}" />
+    <ItemsControl Grid.Row="1" Style="{StaticResource Shell.Pages}" ItemsSource="{Binding Navigator.Pages}" />
 
     <!-- Progress of the current countdown or typing. -->
     <ProgressBar Grid.Row="2" Margin="24,14,24,0" Style="{StaticResource Progress.Thin}"
@@ -95,13 +75,13 @@
                  Style="{StaticResource Text.Secondary}" Text="{Binding Status.Message}" ToolTip="{Binding Status.Message}" />
       <StackPanel Grid.Column="2" Orientation="Horizontal">
         <Button Style="{StaticResource Button.Destructive}" Content="{x:Static res:Strings.Shell_Stop}"
-                ui:ButtonAssist.Icon="{StaticResource Icon.Stop}" Command="{Binding StopCommand}"
+                ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Stop}" Command="{Binding StopCommand}"
                 Visibility="{Binding Typing.IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
         <Button AutomationProperties.AutomationId="ResumeButton" Content="{Binding Typing.ResumeLabel}"
-                ui:ButtonAssist.Icon="{StaticResource Icon.Resume}" Command="{Binding ResumeCommand}"
+                ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Play}" Command="{Binding ResumeCommand}"
                 Visibility="{Binding Typing.CanResume, Converter={StaticResource VisibleWhenTrue}}" />
         <Button AutomationProperties.AutomationId="SendButton" Margin="8,0,0,0" Content="{x:Static res:Strings.Shell_Send}"
-                ui:ButtonAssist.Icon="{StaticResource Icon.Send}" Command="{Binding Editor.SendCommand}">
+                ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Send}" Command="{Binding Editor.SendCommand}">
           <Button.Style>
             <Style TargetType="Button" BasedOn="{StaticResource Button.Primary}">
               <Style.Triggers>

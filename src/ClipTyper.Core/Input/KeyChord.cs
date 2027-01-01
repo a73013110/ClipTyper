@@ -1,3 +1,5 @@
+using DesktopKit.Core.Input;
+
 namespace ClipTyper.Core.Input;
 
 /// <summary>A physical key press: the key's virtual-key code, its scan code and the modifiers it needs.</summary>

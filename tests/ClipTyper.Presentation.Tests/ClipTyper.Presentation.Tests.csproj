@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Application services and view models, driven through fakes of the Core ports. No UI framework, so any OS. -->
+  <!-- Application services and view models, driven through fakes of the ports. No UI framework, so any OS. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
@@ -8,6 +8,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ClipTyper.Presentation\ClipTyper.Presentation.csproj" />
+    <ProjectReference Include="..\DesktopKit.Testing\DesktopKit.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The typing-platform fakes are shared with the Core tests rather than copied. -->

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The ports of DesktopKit.Core on Windows, and what else an app needs from the Windows desktop: global hotkeys, the
+    notification area, the clipboard, starting at sign-in, the web browser, and one running copy at a time.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DesktopKit.Core\DesktopKit.Core.csproj" />
+  </ItemGroup>
+</Project>

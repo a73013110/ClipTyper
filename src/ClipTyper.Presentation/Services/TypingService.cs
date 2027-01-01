@@ -1,7 +1,11 @@
-using ClipTyper.Core.Desktop;
+using ClipTyper.Core.Settings;
 using ClipTyper.Core.Typing;
 using ClipTyper.Presentation.Resources;
 using CommunityToolkit.Mvvm.ComponentModel;
+using DesktopKit.Core.Desktop;
+using DesktopKit.Presentation.Resources;
+using DesktopKit.Presentation.Services;
+using Microsoft.Extensions.Logging;
 
 namespace ClipTyper.Presentation.Services;
 
@@ -16,23 +20,26 @@ public sealed partial class TypingService : ObservableObject
 
     private readonly TypingCoordinator _coordinator;
     private readonly IClipboard _clipboard;
-    private readonly SettingsService _settings;
+    private readonly SettingsService<AppSettings> _settings;
     private readonly StatusService _status;
     private readonly TimeProvider _time;
+    private readonly ILogger _logger;
     private CancellationTokenSource? _operation;
 
     public TypingService(
         TypingCoordinator coordinator,
         IClipboard clipboard,
-        SettingsService settings,
+        SettingsService<AppSettings> settings,
         StatusService status,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        ILogger<TypingService> logger)
     {
         _coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _status = status ?? throw new ArgumentNullException(nameof(status));
         _time = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     [ObservableProperty]
@@ -210,6 +217,7 @@ public sealed partial class TypingService : ObservableObject
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // The hotkey path has no caller to observe failures, so every operation reports them here.
+            _logger.LogError(ex, "Typing failed.");
             reportFailure(new TypingMessage(Strings.Status_Error.Format(ex.Message)));
         }
         finally

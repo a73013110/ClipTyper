@@ -1,7 +1,8 @@
 using ClipTyper.Core.Input;
 using ClipTyper.Core.Typing;
-using static ClipTyper.Windows.Native.KEYBDINPUT;
 using ClipTyper.Windows.Native;
+using DesktopKit.Core.Input;
+using static ClipTyper.Windows.Native.KEYBDINPUT;
 
 namespace ClipTyper.Windows.Typing;
 

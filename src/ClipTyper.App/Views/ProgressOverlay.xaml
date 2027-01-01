@@ -3,8 +3,9 @@
                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-                  xmlns:ui="urn:ClipTyper.UI"
+                  xmlns:ui="urn:DesktopKit.UI"
                   xmlns:res="clr-namespace:ClipTyper.Presentation.Resources;assembly=ClipTyper.Presentation"
+                  xmlns:kitres="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
                   xmlns:vm="clr-namespace:ClipTyper.Presentation.ViewModels;assembly=ClipTyper.Presentation"
                   mc:Ignorable="d"
                   d:DataContext="{d:DesignInstance Type=vm:ProgressOverlayViewModel}"
@@ -34,14 +35,14 @@
         <TextBlock Margin="0,0,12,0">
           <TextBlock.Style>
             <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Icon}">
-              <Setter Property="Text" Value="{StaticResource Icon.Typing}" />
+              <Setter Property="Text" Value="{x:Static kitres:Glyphs.Keyboard}" />
               <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
               <Style.Triggers>
                 <DataTrigger Binding="{Binding Typing.Activity.Stage}" Value="Completed">
-                  <Setter Property="Text" Value="{StaticResource Icon.Completed}" />
+                  <Setter Property="Text" Value="{x:Static kitres:Glyphs.Completed}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Typing.Activity.Stage}" Value="Stopped">
-                  <Setter Property="Text" Value="{StaticResource Icon.Stopped}" />
+                  <Setter Property="Text" Value="{x:Static kitres:Glyphs.Info}" />
                   <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
                 </DataTrigger>
               </Style.Triggers>
@@ -50,7 +51,7 @@
         </TextBlock>
         <TextBlock Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AutomationId="OverlayHeadline"
                    Text="{Binding Typing.Activity.Message.Headline}" TextTrimming="CharacterEllipsis" />
-        <Button Grid.Column="2" Margin="8,-4,-8,-4" Style="{StaticResource Button.Quiet}" ui:ButtonAssist.Icon="{StaticResource Icon.Close}"
+        <Button Grid.Column="2" Margin="8,-4,-8,-4" Style="{StaticResource Button.Quiet}" ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Close}"
                 AutomationProperties.AutomationId="OverlayDismiss" AutomationProperties.Name="{x:Static res:Strings.Overlay_Dismiss}"
                 ToolTip="{x:Static res:Strings.Overlay_Dismiss}" Command="{Binding DismissCommand}" Focusable="False"
                 Visibility="{Binding Typing.CanResume, Converter={StaticResource VisibleWhenTrue}}" />
@@ -83,7 +84,7 @@
           </TextBlock>
           <StackPanel Margin="0,12,0,2" Orientation="Horizontal"
                       Visibility="{Binding Typing.CanResume, Converter={StaticResource VisibleWhenTrue}}">
-            <Button Style="{StaticResource Button.Primary}" ui:ButtonAssist.Icon="{StaticResource Icon.Resume}"
+            <Button Style="{StaticResource Button.Primary}" ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Play}"
                     AutomationProperties.AutomationId="OverlayResume" Content="{Binding Typing.ResumeLabel}"
                     Command="{Binding ResumeCommand}" Focusable="False" />
             <ItemsControl Margin="12,0,0,0" Style="{StaticResource KeyCaps}" ItemsSource="{Binding ResumeKeys}" />
