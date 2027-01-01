@@ -229,7 +229,12 @@ function Invoke-MenuItem($menu, [string] $name) {
     (New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)),
     (New-Object System.Windows.Automation.PropertyCondition($ae::NameProperty, $name)))
   $item = $menu.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
-  if (-not $item) { throw "The notification icon's menu has no item '$name'." }
+  if (-not $item) {
+    foreach ($element in $menu.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+      Write-Host "DIAG menu has $($element.Current.ControlType.ProgrammaticName) '$($element.Current.Name)' [$($element.Current.AutomationId)]"
+    }
+    throw "The notification icon's menu has no item '$name'."
+  }
   $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
