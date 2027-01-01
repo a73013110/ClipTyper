@@ -27,7 +27,6 @@ public partial class OverlayWindow : Window
     private readonly FrameworkElement _content;
     private readonly OverlayCard _card;
     private readonly nint _handle;
-    private readonly OverlayBackdrop? _backdrop;
     private readonly HashSet<nint> _hooked = [];
 
     /// <param name="content">What the window shows.</param>
@@ -60,16 +59,16 @@ public partial class OverlayWindow : Window
 
         if (OverlayBackdrop.IsSupported)
         {
-            SystemBackdrop = _backdrop = new OverlayBackdrop();
+            SystemBackdrop = new OverlayBackdrop();
         }
 
-        card.HasBackdrop = _backdrop is not null;
+        card.HasBackdrop = SystemBackdrop is not null;
         card.IsOpenChanged += OnIsOpenChanged;
         card.SizeChanged += (_, _) => Fit();
     }
 
     /// <summary>Called by <see cref="ThemeManager"/>.</summary>
-    internal void ApplyTheme(AppTheme theme) => _backdrop?.SetTheme(
+    internal void ApplyTheme(AppTheme theme) => (SystemBackdrop as OverlayBackdrop)?.SetTheme(
         theme switch
         {
             AppTheme.Light => SystemBackdropTheme.Light,
