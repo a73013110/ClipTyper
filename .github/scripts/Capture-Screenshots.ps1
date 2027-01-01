@@ -28,6 +28,7 @@ public static class Shot {
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string windowName);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, System.Text.StringBuilder lParam);
+  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hWnd, int x, int y, int width, int height, bool repaint);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extraInfo);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
@@ -258,16 +259,31 @@ function Get-EditorText([IntPtr] $notepad) {
   return ($text.ToString() -replace "`r`n?", "`n").TrimEnd("`n")
 }
 
-function Start-Notepad([string] $name) {
+# A click of the real mouse pointer. ClipTyper ignores it while typing, as it does all input made by programs.
+function Send-Click([double] $x, [double] $y) {
+  [Shot]::SetCursorPos([int]$x, [int]$y) | Out-Null
+  [Shot]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero) # MOUSEEVENTF_LEFTDOWN
+  [Shot]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero) # MOUSEEVENTF_LEFTUP
+}
+
+# Opens Notepad with an empty file, in the left or right half of the screen.
+function Start-Notepad([string] $name, [switch] $Right) {
   $file = Join-Path ([IO.Path]::GetTempPath()) "$name.txt"
   Set-Content $file '' -NoNewline
   $notepad = Start-Process notepad.exe $file -PassThru
   Wait-Until { $notepad.Refresh(); $notepad.MainWindowHandle -ne [IntPtr]::Zero } 'Notepad did not open.'
+  $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+  $width = [int]($area.Width / 2)
+  $left = $area.Left + $(if ($Right) { $width } else { 0 })
+  [Shot]::MoveWindow($notepad.MainWindowHandle, $left, $area.Top, $width, $area.Height, $true) | Out-Null
   return $notepad
 }
 
-function Set-Foreground([IntPtr] $hwnd) {
-  [Shot]::SetForegroundWindow($hwnd) | Out-Null
+# Brings a window forward with a click on its title bar, as Windows lets no background program do it otherwise.
+function Select-Window([IntPtr] $hwnd) {
+  $rect = New-Object Shot+RECT
+  [Shot]::DwmGetWindowAttribute($hwnd, 9, [ref]$rect, 16) | Out-Null # DWMWA_EXTENDED_FRAME_BOUNDS
+  Send-Click ($rect.Left + ($rect.Right - $rect.Left) * 0.6) ($rect.Top + 12)
   Wait-Until { [Shot]::GetForegroundWindow() -eq $hwnd } 'A window did not come to the foreground.'
 }
 
@@ -286,19 +302,19 @@ function Assert-Received([string] $received, [string] $expected, [string] $when)
   throw "$when, Notepad has $($received.Length) characters instead of $($expected.Length); they differ from character $at on: '$($received.Substring($from, [Math]::Min(40, $received.Length - $from)))'."
 }
 
-# Types a text into Notepad. Several times another window comes forward in the middle, which stops typing; it is resumed
+# Types a text into Notepad. Several times another window is clicked in the middle, which stops typing; it is resumed
 # with a real click on the overlay or with the hotkey. At every stop Notepad must have exactly what the overlay counts, in
 # the end the whole text, and it must keep the focus while the overlay is on show.
 function Test-Resume($process, [string] $theme, [switch] $Click) {
   $text = (1..30 | ForEach-Object { "Line $_, 第 $_ 行：SELECT a.Id FROM T;" }) -join "`n"
   Set-Clipboard -Value $text
   $other = Start-Notepad "other-$theme"
-  $notepad = Start-Notepad "cliptyper-$theme"
+  $notepad = Start-Notepad "cliptyper-$theme" -Right
   $target = $notepad.MainWindowHandle
   $hasFocus = { [Shot]::GetForegroundWindow() -eq $target }
 
   try {
-    Set-Foreground $target
+    Select-Window $target
     Send-Hotkey 1
     Start-Sleep -Seconds 4
     Save-Overlay $process.Id "$theme-6-overlay-typing"
@@ -306,18 +322,16 @@ function Test-Resume($process, [string] $theme, [switch] $Click) {
 
     $stops = 12
     for ($stop = 1; $stop -le $stops; $stop++) {
-      Set-Foreground $other.MainWindowHandle
+      Select-Window $other.MainWindowHandle
       $typed = Wait-Stopped $process.Id
-      Set-Foreground $target
+      Select-Window $target
       if ($typed -ge $text.Length) { throw "Typing was done before stop $stop." }
       Assert-Received (Get-EditorText $target) $text.Substring(0, $typed) "At stop $stop"
       if ($stop -eq 1) { Save-Overlay $process.Id "$theme-7-overlay-stopped" }
 
       if ($Click) {
         $button = (Find-Overlay $process.Id 'OverlayResume').Current.BoundingRectangle
-        [Shot]::SetCursorPos([int]($button.Left + $button.Width / 2), [int]($button.Top + $button.Height / 2)) | Out-Null
-        [Shot]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero) # MOUSEEVENTF_LEFTDOWN
-        [Shot]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero) # MOUSEEVENTF_LEFTUP
+        Send-Click ($button.Left + $button.Width / 2) ($button.Top + $button.Height / 2)
       }
       else {
         Send-Hotkey 2
