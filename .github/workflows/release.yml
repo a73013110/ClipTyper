@@ -80,12 +80,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: .github/release-notes.md
+          sparse-checkout: |
+            .github/release-notes.md
+            THIRD-PARTY-NOTICES.txt
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v8
         with:
-          name: ClipTyper-win-x64
+          name: executables
           path: dist
 
       - name: Checksums
@@ -106,7 +108,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
-          gh release create "$TAG" dist/*.exe dist/SHA256SUMS.txt \
+          gh release create "$TAG" dist/*.exe dist/SHA256SUMS.txt THIRD-PARTY-NOTICES.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --notes-file .github/release-notes.md --generate-notes \
-            --title "ClipTyper $VERSION" --prerelease="$PRERELEASE"
+            --title "${GITHUB_REPOSITORY#*/} $VERSION" --prerelease="$PRERELEASE"

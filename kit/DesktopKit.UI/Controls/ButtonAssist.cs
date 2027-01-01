@@ -13,13 +13,17 @@ public static class ButtonAssist
     public static readonly DependencyProperty IconProperty =
         DependencyProperty.RegisterAttached("Icon", typeof(string), typeof(ButtonAssist), new FrameworkPropertyMetadata(null));
 
-    /// <summary>Background while the pointer is over the button.</summary>
+    /// <summary>Laid over the background while the pointer is over the button.</summary>
     public static readonly DependencyProperty HoverBackgroundProperty =
         DependencyProperty.RegisterAttached("HoverBackground", typeof(Brush), typeof(ButtonAssist), new FrameworkPropertyMetadata(null));
 
-    /// <summary>Background while the button is pressed.</summary>
+    /// <summary>Laid over the background while the button is pressed.</summary>
     public static readonly DependencyProperty PressedBackgroundProperty =
         DependencyProperty.RegisterAttached("PressedBackground", typeof(Brush), typeof(ButtonAssist), new FrameworkPropertyMetadata(null));
+
+    /// <summary>Laid over the background while a toggle button is on.</summary>
+    public static readonly DependencyProperty CheckedBackgroundProperty =
+        DependencyProperty.RegisterAttached("CheckedBackground", typeof(Brush), typeof(ButtonAssist), new FrameworkPropertyMetadata(null));
 
     public static string? GetIcon(DependencyObject element) => (string?)element.GetValue(IconProperty);
 
@@ -32,4 +36,8 @@ public static class ButtonAssist
     public static Brush? GetPressedBackground(DependencyObject element) => (Brush?)element.GetValue(PressedBackgroundProperty);
 
     public static void SetPressedBackground(DependencyObject element, Brush? value) => element.SetValue(PressedBackgroundProperty, value);
+
+    public static Brush? GetCheckedBackground(DependencyObject element) => (Brush?)element.GetValue(CheckedBackgroundProperty);
+
+    public static void SetCheckedBackground(DependencyObject element, Brush? value) => element.SetValue(CheckedBackgroundProperty, value);
 }

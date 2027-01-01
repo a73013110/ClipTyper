@@ -28,7 +28,7 @@ public static class DesktopHost
     /// <typeparam name="TWindow">The main window. Closing it ends the app; minimizing it leaves the icon.</typeparam>
     /// <param name="args">The command line.</param>
     /// <param name="configure">
-    /// Registers what is the app's own: its settings, pages, <typeparamref name="TWindow"/> and an <see cref="IShellViewModel"/>.
+    /// Registers what is the app's own: its settings, its pages and an <see cref="IShellViewModel"/>.
     /// </param>
     /// <param name="starting">Starts what has to run from the beginning, before the window is shown.</param>
     public static int Run<TApp, TWindow>(
@@ -55,7 +55,7 @@ public static class DesktopHost
         var errors = new ErrorReporter(logging.CreateLogger(info.Name), info, folders.LogFile);
 
         // Disposed after the message loop ends, on this (the UI) thread, which owns the window-bound services.
-        using var services = Compose(info, folders, logging, configure);
+        using var services = Compose<TWindow>(info, folders, logging, configure);
         var app = new TApp { ShutdownMode = ShutdownMode.OnMainWindowClose };
         app.DispatcherUnhandledException += errors.OnDispatcherUnhandledException;
         app.Startup += (_, _) => Start<TWindow>(app, services, instance, options, starting);
@@ -64,8 +64,9 @@ public static class DesktopHost
 
     /// <summary>The composition root: the services of DesktopKit, then the app's own.</summary>
     /// <remarks>Building checks that every service can be created, so a missing registration fails here and in the tests.</remarks>
-    public static ServiceProvider Compose(
+    public static ServiceProvider Compose<TWindow>(
         AppInfo info, AppFolders folders, ILoggerFactory logging, Action<IServiceCollection> configure)
+        where TWindow : Window
     {
         var services = new ServiceCollection()
             .AddSingleton(TimeProvider.System)
@@ -74,7 +75,8 @@ public static class DesktopHost
             .AddSingleton(logging)
             .AddSingleton(typeof(ILogger<>), typeof(Logger<>))
             .AddWindowsDesktop(info.Name, loginArguments: LaunchOptions.BackgroundArgument)
-            .AddDesktopPresentation();
+            .AddDesktopPresentation()
+            .AddSingleton<TWindow>();
         configure(services);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
@@ -97,6 +99,7 @@ public static class DesktopHost
             services.GetRequiredService<IShellViewModel>(),
             services.GetRequiredService<MessageWindow>(),
             services.GetRequiredService<AppInfo>().Name);
+        services.GetRequiredService<WindowService>().ShowRequested += (_, _) => tray.ShowWindow();
         starting?.Invoke(services);
         services.GetRequiredService<ILoginStartup>().Repair();
         instance.Listen(() => app.Dispatcher.InvokeAsync(tray.ShowWindow));

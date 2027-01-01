@@ -6,7 +6,10 @@ internal static unsafe partial class NativeMethods
 {
     public const uint DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     public const uint DWMWA_CAPTION_COLOR = 35;
+    public const uint DWMWA_SYSTEMBACKDROP_TYPE = 38;
     public const uint DWMWA_COLOR_DEFAULT = 0xFFFFFFFF;
+    public const int DWMSBT_AUTO = 0;
+    public const int DWMSBT_MAINWINDOW = 2; // Mica
 
     public const int WM_SYSCOLORCHANGE = 0x0015;
     public const int WM_SETTINGCHANGE = 0x001A;
@@ -28,6 +31,9 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport("dwmapi.dll")]
     public static partial int DwmSetWindowAttribute(nint hwnd, uint dwAttribute, void* pvAttribute, uint cbAttribute);
+
+    [LibraryImport("dwmapi.dll")]
+    public static partial int DwmExtendFrameIntoClientArea(nint hwnd, MARGINS* margins);
 
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     public static partial nint GetWindowLongPtr(nint hwnd, int index);
@@ -59,6 +65,15 @@ internal static unsafe partial class NativeMethods
         public int Left;
         public int Top;
         public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MARGINS
+    {
+        public int Left;
+        public int Right;
+        public int Top;
         public int Bottom;
     }
 

@@ -1,8 +1,11 @@
-using System.Collections;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using DesktopKit.Core.Input;
+using DesktopKit.Presentation.Resources;
 
 namespace DesktopKit.App.Controls;
 
@@ -14,7 +17,7 @@ namespace DesktopKit.App.Controls;
 public sealed class ShortcutRecorder : Control
 {
     public static readonly DependencyProperty KeysProperty =
-        DependencyProperty.Register(nameof(Keys), typeof(IEnumerable), typeof(ShortcutRecorder), new FrameworkPropertyMetadata(null));
+        DependencyProperty.Register(nameof(Keys), typeof(IReadOnlyList<string>), typeof(ShortcutRecorder), new FrameworkPropertyMetadata(null, OnKeysChanged));
 
     public static readonly DependencyProperty CommandProperty =
         DependencyProperty.Register(nameof(Command), typeof(ICommand), typeof(ShortcutRecorder), new FrameworkPropertyMetadata(null));
@@ -32,9 +35,9 @@ public sealed class ShortcutRecorder : Control
     }
 
     /// <summary>Labels of the current shortcut's keys, e.g. Ctrl, Shift, V.</summary>
-    public IEnumerable? Keys
+    public IReadOnlyList<string>? Keys
     {
-        get => (IEnumerable?)GetValue(KeysProperty);
+        get => (IReadOnlyList<string>?)GetValue(KeysProperty);
         set => SetValue(KeysProperty, value);
     }
 
@@ -49,6 +52,11 @@ public sealed class ShortcutRecorder : Control
         get => (bool)GetValue(IsRecordingProperty);
         set => SetValue(IsRecordingProperty, value);
     }
+
+    /// <summary>The shortcut as one text, e.g. Ctrl+Shift+V.</summary>
+    private string Shortcut => string.Join('+', Keys ?? []);
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
@@ -111,6 +119,14 @@ public sealed class ShortcutRecorder : Control
         }
     }
 
+    private static void OnKeysChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (UIElementAutomationPeer.FromElement((UIElement)d) is Peer peer)
+        {
+            peer.RaiseValueChanged(string.Join('+', (IReadOnlyList<string>?)e.OldValue ?? []));
+        }
+    }
+
     private static KeyModifiers ToKeyModifiers(ModifierKeys modifiers)
     {
         var result = KeyModifiers.None;
@@ -135,5 +151,40 @@ public sealed class ShortcutRecorder : Control
         }
 
         return result;
+    }
+
+    /// <summary>Tells screen readers what the field is and which shortcut it holds, and lets them start recording.</summary>
+    private sealed class Peer(ShortcutRecorder owner) : FrameworkElementAutomationPeer(owner), IValueProvider, IInvokeProvider
+    {
+        private ShortcutRecorder Recorder => (ShortcutRecorder)Owner;
+
+        public string Value => Recorder.Shortcut;
+
+        /// <summary>A shortcut is pressed, not written.</summary>
+        public bool IsReadOnly => true;
+
+        public void SetValue(string value) => throw new InvalidOperationException("A shortcut is recorded from the keyboard.");
+
+        public void Invoke()
+        {
+            if (!IsEnabled())
+            {
+                throw new ElementNotEnabledException();
+            }
+
+            // Answer first: recording moves the focus.
+            Recorder.Dispatcher.InvokeAsync(() => Recorder.Focus());
+        }
+
+        public void RaiseValueChanged(string old) => RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, old, Value);
+
+        public override object? GetPattern(PatternInterface patternInterface) =>
+            patternInterface is PatternInterface.Value or PatternInterface.Invoke ? this : base.GetPattern(patternInterface);
+
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
+
+        protected override string GetLocalizedControlTypeCore() => KitStrings.Hotkey_ControlType;
+
+        protected override string GetClassNameCore() => nameof(ShortcutRecorder);
     }
 }

@@ -7,7 +7,6 @@
                Header="{x:Static res:KitStrings.Settings_Theme}"
                Description="{x:Static res:KitStrings.Settings_ThemeDescription}">
   <!-- Binds to SettingsPageViewModel. A subclass does not pick up the implicit SettingRow style, hence Style above. -->
-  <ListBox Style="{StaticResource Segmented}" AutomationProperties.AutomationId="ThemeChoice"
-           AutomationProperties.Name="{x:Static res:KitStrings.Settings_Theme}"
-           ItemsSource="{Binding Themes}" DisplayMemberPath="Title" SelectedValuePath="Value" SelectedValue="{Binding Theme}" />
+  <ui:SegmentedControl AutomationProperties.AutomationId="ThemeChoice" ItemsSource="{Binding Themes}" DisplayMemberPath="Title"
+                       SelectedValuePath="Value" SelectedValue="{Binding Theme}" />
 </ui:SettingRow>

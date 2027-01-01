@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         return services
             .AddSingleton<StatusService>()
             .AddSingleton<HotkeyManager>()
+            .AddSingleton<WindowService>()
             .AddSingleton<PageNavigator>();
     }
 

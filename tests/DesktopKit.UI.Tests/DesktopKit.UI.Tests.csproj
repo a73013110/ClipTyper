@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(KitRoot)DesktopKit.UI\DesktopKit.UI.csproj" />
+    <ProjectReference Include="..\DesktopKit.Testing.Wpf\DesktopKit.Testing.Wpf.csproj" />
   </ItemGroup>
 </Project>

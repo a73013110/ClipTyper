@@ -1,0 +1,36 @@
+name: Template
+
+# Makes a new app from this repository with dotnet new and builds, tests, publishes and runs it, so the template cannot
+# fall behind the code it is made of. The new app does not get this workflow.
+on:
+  push:
+    branches: [main, claude/project-thread-nkkpla] # the branch only until this is merged
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  new-app:
+    name: Make and run a new app
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Make it, build it and run it
+        run: ./eng/Test-Template.ps1 -OutDir "$env:RUNNER_TEMP/SampleApp" -Desktop
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: new-app-screenshots
+          path: ${{ runner.temp }}/SampleApp/screenshots
+          if-no-files-found: warn

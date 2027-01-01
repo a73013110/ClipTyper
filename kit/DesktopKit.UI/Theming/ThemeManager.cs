@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -9,8 +10,8 @@ namespace DesktopKit.UI.Theming;
 
 /// <summary>
 /// Keeps an app in the theme the user wants, by default the one Windows uses: loads the matching palette (light, dark or
-/// high contrast) into the given resources and draws each tracked window's title bar to match. Follows changes while the
-/// app runs, as long as it tracks at least one window.
+/// high contrast) into the given resources and gives each tracked window the matching title bar and backdrop. Follows
+/// changes while the app runs, as long as it tracks at least one window.
 /// </summary>
 public sealed class ThemeManager
 {
@@ -20,7 +21,7 @@ public sealed class ThemeManager
         $"pack://application:,,,/{typeof(ThemeManager).Assembly.GetName().Name};component/Themes/Palettes/";
 
     private readonly ResourceDictionary _resources;
-    private readonly List<nint> _windows = [];
+    private readonly List<Window> _windows = [];
     private ResourceDictionary? _palette;
     private AppTheme? _requested;
     private bool _refreshQueued;
@@ -58,17 +59,17 @@ public sealed class ThemeManager
         : AppTheme.Light;
 
     /// <summary>
-    /// Applies the theme to a window's title bar now and whenever it changes, and listens through the window for changes
-    /// in Windows. Creates the window's handle, so this also works for a window that is not shown yet.
+    /// Applies the theme to a window's frame and background now and whenever it changes, and listens through the window for
+    /// changes in Windows. Creates the window's handle, so this also works for a window that is not shown yet.
     /// </summary>
     public void Track(Window window)
     {
         ArgumentNullException.ThrowIfNull(window);
         var handle = new WindowInteropHelper(window).EnsureHandle();
         HwndSource.FromHwnd(handle).AddHook(WindowProc);
-        window.Closed += (_, _) => _windows.Remove(handle);
-        _windows.Add(handle);
-        ApplyFrame(handle);
+        window.Closed += (_, _) => _windows.Remove(window);
+        _windows.Add(window);
+        ApplyTo(window);
     }
 
     /// <summary>The user's contrast theme is there for readability, so it beats any other choice.</summary>
@@ -98,14 +99,30 @@ public sealed class ThemeManager
 
         _palette = palette;
         Theme = theme;
-        _windows.ForEach(ApplyFrame);
+        _windows.ForEach(ApplyTo);
     }
 
-    private void ApplyFrame(nint handle)
+    /// <summary>
+    /// Windows 11 draws Mica behind the whole window, title bar included, wherever the window leaves it visible. Elsewhere the
+    /// palette's window color takes its place. A contrast theme gets its own colors and no material.
+    /// </summary>
+    private void ApplyTo(Window window)
     {
-        // In high contrast the system draws the title bar in the contrast theme's colors.
-        Color? caption = Theme != AppTheme.HighContrast && _palette?["Brush.Window"] is SolidColorBrush brush ? brush.Color : null;
-        WindowFrame.Apply(handle, darkMode: Theme == AppTheme.Dark, caption);
+        var source = (HwndSource)PresentationSource.FromVisual(window);
+        var usesPalette = Theme != AppTheme.HighContrast;
+        var hasBackdrop = WindowFrame.SetBackdrop(source.Handle, usesPalette);
+        Color? caption = usesPalette && !hasBackdrop && _palette?["Brush.Window"] is SolidColorBrush brush ? brush.Color : null;
+        WindowFrame.SetTitleBar(source.Handle, darkMode: Theme == AppTheme.Dark, caption);
+
+        source.CompositionTarget!.BackgroundColor = hasBackdrop ? Colors.Transparent : SystemColors.WindowColor;
+        if (hasBackdrop)
+        {
+            window.Background = Brushes.Transparent;
+        }
+        else
+        {
+            window.ClearValue(Control.BackgroundProperty); // Back to the color its style gives it.
+        }
     }
 
     private nint WindowProc(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
