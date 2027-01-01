@@ -132,20 +132,39 @@ public sealed partial class TypingService : ObservableObject
         }
     }
 
-    private async Task TypeAsync(string text, CancellationToken cancellationToken) =>
-        Finish(await _coordinator.TypeAsync(text, _settings.Current.Typing, CreateProgress(), cancellationToken));
+    private Task TypeAsync(string text, CancellationToken cancellationToken) =>
+        ReportAsync(progress => _coordinator.TypeAsync(text, _settings.Current.Typing, progress, cancellationToken));
 
-    private async Task ResumeAsync(TypingJob job, CancellationToken cancellationToken) =>
-        Finish(await _coordinator.ResumeAsync(job, _settings.Current.Typing, CreateProgress(), cancellationToken));
+    private Task ResumeAsync(TypingJob job, CancellationToken cancellationToken) =>
+        ReportAsync(progress => _coordinator.ResumeAsync(job, _settings.Current.Typing, progress, cancellationToken));
 
-    private Progress<TypingProgress> CreateProgress() => new(report => Publish(new TypingActivity(
-        report.Phase == TypingPhase.WaitingForKeyRelease ? TypingStage.WaitingForKeyRelease : TypingStage.Typing,
-        TypingMessages.Describe(report),
-        report.Typed,
-        report.Total)));
-
-    private void Finish(TypingResult result)
+    /// <summary>Runs a typing session and publishes its progress, its result and what it leaves to resume.</summary>
+    private async Task ReportAsync(Func<IProgress<TypingProgress>, Task<TypingResult>> session)
     {
+        var isOver = false;
+        var progress = new Progress<TypingProgress>(report =>
+        {
+            // Reports are posted, so one of a very short session can arrive after the result, which must have the last word.
+            if (!isOver)
+            {
+                Publish(new TypingActivity(
+                    report.Phase == TypingPhase.WaitingForKeyRelease ? TypingStage.WaitingForKeyRelease : TypingStage.Typing,
+                    TypingMessages.Describe(report),
+                    report.Typed,
+                    report.Total));
+            }
+        });
+
+        TypingResult result;
+        try
+        {
+            result = await session(progress);
+        }
+        finally
+        {
+            isOver = true;
+        }
+
         if (result.IsCompleted || result.Unfinished is not null)
         {
             Unfinished = result.Unfinished;
