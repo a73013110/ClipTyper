@@ -11,6 +11,9 @@
     <UseWinUI>true</UseWinUI>
     <!-- An exe that runs from any folder, without an MSIX package or anything to install. -->
     <WindowsPackageType>None</WindowsPackageType>
+    <!-- Builds the resources (resources.pri) that the single-file exe carries inside. The publish profile reaches the
+         libraries too, and the Windows App SDK asks this of every project a single file is published with. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" />

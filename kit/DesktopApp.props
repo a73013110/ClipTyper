@@ -14,8 +14,6 @@
          those of x64, the only platform the app is built for. -->
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <!-- Builds the resources (resources.pri) the single-file exe carries inside. -->
-    <EnableMsixTooling>true</EnableMsixTooling>
     <!-- Program.Main is the entry point, through DesktopHost.Run, which composes the services before the app starts. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
