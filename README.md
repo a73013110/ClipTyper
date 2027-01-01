@@ -159,10 +159,10 @@
 
 ### 設計原則
 
-- **依賴反轉**：Core 只定義介面（`ITypingPlatform`、`IClipboard`、`IGlobalHotkeys` 等），實作在外層，由 `DesktopHost` 與 `Composition` 用 Microsoft.Extensions.DependencyInjection 組起來，啟動時檢查每個服務都建立得了。時間一律經由 `TimeProvider`，測試可以快轉時鐘。
-- **狀態只有一份**：輸入的階段、進度與訊息由 `TypingService.Activity` 一次公布，主視窗與浮動提示都讀它；登入時啟動由 Windows 保存，程式每次都向系統查；名稱、著作權、授權與網址只寫在 `AppIdentity.props`，版號由 git tag 帶入，「關於」頁再從執行檔讀出來。
-- **畫面只有版面**：`Views/` 沒有邏輯，只有繫結；顏色、字級、間距與動畫都來自設計系統。
-- **ClipTyper 的擴充點**：新的輸入方式擴充 `InputMode` 與 `KeystrokePlanner`；新的打字平台實作 `ITypingPlatform`。頁面、設定與快捷鍵的加法見 [kit/README.md](kit/README.md)。
+共通的原則與頁面、設定、快捷鍵的加法在 [kit/README.md](kit/README.md)。ClipTyper 自己的部分：
+
+- **打字的狀態只有一份**：階段、進度與訊息由 `TypingService.Activity` 一次公布，主視窗與浮動提示都讀它。
+- **打字的每一步都能換**：`TypingCoordinator` 只認得 `ITypingPlatform`，所以整個流程不需要 Windows 就能測試。新的輸入方式擴充 `InputMode` 與 `KeystrokePlanner`，新的平台實作 `ITypingPlatform`。
 
 ### 用它開新專案
 

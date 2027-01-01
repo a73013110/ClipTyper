@@ -18,6 +18,13 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 
 程式的每一層還可以參考 DesktopKit 的同一層。`tests/DesktopKit.Architecture.Tests` 會檢查，參考錯了測試就失敗。
 
+## 設計原則
+
+- **依賴反轉**：Core 只定義介面，實作在外層，由 `DesktopHost` 與程式的 `Composition` 組起來，啟動時檢查每個服務都建立得了。外界（檔案、Win32、瀏覽器、時間）一律經過介面或 `TimeProvider`，測試就能換成假的、把時鐘快轉。
+- **狀態只有一份**：跨畫面的狀態放在服務裡，ViewModel 只讀它，不另存一份。別人保管的狀態（例如登入時啟動由 Windows 保存）每次都去問。
+- **畫面只有版面**：沒有邏輯，只有繫結。文字放在 `.resx`，顏色、字級、間距與動畫來自設計系統。
+- **一件事只寫在一個地方**：直接改成對的樣子，不加相容層，也不留用不到的程式。
+
 ## 一個程式要提供什麼
 
 | 內容 | 位置 |
@@ -27,6 +34,7 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 | 頁面：繼承 `PageViewModel` 的 ViewModel | `MyApp.Presentation/ViewModels` |
 | 每個頁面的畫面，以及 `App.xaml` 裡的 DataTemplate 與 `AppIcon` | `MyApp.App` |
 | 主視窗與它的 `IShellViewModel` | `MyApp.App/Views`、`MyApp.Presentation/ViewModels` |
+| 程式圖示 `MyApp.ico` | `MyApp.App`（專案檔匯入 `kit/DesktopApp.props`，其他設定都在裡面） |
 | 要註冊的服務與啟動時要做的事 | `MyApp.App/Composition.cs` |
 
 `Program.Main` 只有一行：`DesktopHost.Run<App, ShellWindow>(args, Composition.ConfigureServices, Composition.Start)`。
