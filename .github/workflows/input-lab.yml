@@ -229,7 +229,7 @@ jobs:
           Save-Screen rdp-fullscreen
           exit $failed
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: input-lab
