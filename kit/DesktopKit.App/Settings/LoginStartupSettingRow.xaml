@@ -1,0 +1,11 @@
+<ui:SettingRow x:Class="DesktopKit.App.Settings.LoginStartupSettingRow"
+               xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:ui="urn:DesktopKit.UI"
+               xmlns:res="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
+               Style="{StaticResource {x:Type ui:SettingRow}}"
+               Header="{x:Static res:KitStrings.Settings_StartsAtLogin}"
+               Description="{x:Static res:KitStrings.Settings_StartsAtLoginDescription}">
+  <!-- Binds to SettingsPageViewModel. -->
+  <CheckBox AutomationProperties.AutomationId="StartsAtLogin" IsChecked="{Binding StartsAtLogin}" />
+</ui:SettingRow>

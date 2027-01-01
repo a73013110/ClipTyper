@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "a73013110",
+  "classifications": ["Desktop", "WPF", "Solution"],
+  "identity": "DesktopKit.Starter",
+  "name": "Windows 桌面程式（WPF、DesktopKit）",
+  "shortName": "desktopkit",
+  "description": "一個可以直接執行、測試與發版的 Windows 桌面程式：首頁、設定頁、關於頁、全域快捷鍵、通知區域與登入時啟動。",
+  "sourceName": "StarterApp",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "solution" },
+  "symbols": {
+    "description": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "一句話說明程式做什麼，顯示在「關於」頁。",
+      "defaultValue": "一句話說明這個程式做什麼。",
+      "replaces": "一句話說明這個程式做什麼。"
+    },
+    "owner": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "GitHub 帳號或組織，用在著作權與專案網址。",
+      "defaultValue": "github-owner",
+      "replaces": "github-owner"
+    }
+  },
+  "sources": [
+    {
+      "source": "./",
+      "target": "./",
+      "include": [
+        "kit/**",
+        "eng/**",
+        "tests/DesktopKit.*/**",
+        "tests/Directory.Build.props",
+        ".github/workflows/build.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        ".github/dependabot.yml",
+        ".editorconfig",
+        ".gitattributes",
+        ".gitignore",
+        "Directory.Build.props",
+        "Directory.Packages.props",
+        "global.json",
+        "publish.cmd",
+        "publish.ps1",
+        "LICENSE",
+        "THIRD-PARTY-NOTICES.txt"
+      ],
+      "exclude": ["**/bin/**", "**/obj/**", "eng/Test-Template.ps1"]
+    },
+    {
+      "source": "./starter/",
+      "target": "./",
+      "exclude": ["**/bin/**", "**/obj/**"]
+    }
+  ]
+}

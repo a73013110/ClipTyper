@@ -1,6 +1,9 @@
+using ClipTyper.Core.Settings.Serialization;
 using ClipTyper.Core.Typing;
 using ClipTyper.Presentation.Services;
 using ClipTyper.Presentation.ViewModels;
+using DesktopKit.Presentation;
+using DesktopKit.Presentation.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ClipTyper.Presentation;
@@ -8,26 +11,21 @@ namespace ClipTyper.Presentation;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the application services and view models. The host registers the ports they need: the Core
-    /// <c>ISettingsStore</c>, <c>IClipboard</c>, <c>IGlobalHotkeys</c>, <c>ILoginStartup</c>, <c>IWebBrowser</c> and
-    /// <c>ITypingPlatform</c>, and a <see cref="TimeProvider"/>.
+    /// Registers ClipTyper's settings, services and view models. The host registers what they need: the services of
+    /// DesktopKit, and an <see cref="ITypingPlatform"/>.
     /// </summary>
-    /// <param name="app">What the about page shows.</param>
-    public static IServiceCollection AddPresentation(this IServiceCollection services, AppInfo app)
+    public static IServiceCollection AddPresentation(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(app);
         return services
-            .AddSingleton(app)
+            .AddSettings(SettingsJsonContext.Default.AppSettings)
             .AddSingleton<TypingCoordinator>()
-            .AddSingleton<StatusService>()
-            .AddSingleton<SettingsService>()
             .AddSingleton<TypingService>()
             .AddSingleton<HotkeyService>()
+            .AddSingleton<ProgressOverlayViewModel>()
             .AddSingleton<ShellViewModel>()
-            .AddSingleton<EditorViewModel>()
-            .AddSingleton<SettingsViewModel>()
-            .AddSingleton<AboutViewModel>()
-            .AddSingleton<ProgressOverlayViewModel>();
+            .AddPage<EditorViewModel>()
+            .AddPage<SettingsViewModel>()
+            .AddPage<AboutViewModel>();
     }
 }

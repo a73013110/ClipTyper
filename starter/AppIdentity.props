@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    Who this app is. The build writes these into the program, where the about page, the settings folder, the notification
+    area and the release read them (AppInfo); nothing repeats them elsewhere.
+  -->
+  <PropertyGroup>
+    <Product>StarterApp</Product>
+    <Description>一句話說明這個程式做什麼。</Description>
+    <Copyright>Copyright © github-owner</Copyright>
+    <RepositoryUrl>https://github.com/github-owner/StarterApp</RepositoryUrl>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+  </PropertyGroup>
+</Project>

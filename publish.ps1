@@ -1,8 +1,8 @@
 ﻿<#
 .SYNOPSIS
-    發佈 ClipTyper：先跑測試，再在 publish 資料夾產出兩個單一執行檔，也就是 Release 附的檔案：
-    ClipTyper.exe                      內含 .NET 執行環境，不需安裝任何東西。
-    ClipTyper-framework-dependent.exe  不含執行環境，檔案小很多，但需要先安裝 .NET 10 Desktop Runtime。
+    發佈程式：先跑測試，再在 publish 資料夾產出兩個單一執行檔，也就是 Release 附的檔案。檔名取自根目錄的方案檔：
+    <方案名稱>.exe                      內含 .NET 執行環境，不需安裝任何東西。
+    <方案名稱>-framework-dependent.exe  不含執行環境，檔案小很多，但需要先安裝 .NET 10 Desktop Runtime。
 .PARAMETER SkipTests
     跳過測試，例如 CI 已在前面的步驟跑過。
 .PARAMETER Version
@@ -30,15 +30,17 @@ function Invoke-Dotnet {
 
 Push-Location $PSScriptRoot
 try {
+    $solution = Get-Item *.slnx
+    $app = $solution.BaseName
     if (-not $SkipTests) {
-        Invoke-Dotnet test --solution ClipTyper.slnx -c Release
+        Invoke-Dotnet test --solution $solution.Name -c Release
     }
 
-    # Each publish profile (src\ClipTyper.App\Properties\PublishProfiles) and the name its exe gets in publish\.
-    # These are also the file names on a release.
+    # Each publish profile (eng\PublishProfiles) and the name its exe gets in publish\. These are also the file names on a
+    # release.
     $builds = [ordered]@{
-        'win-x64'                     = 'ClipTyper.exe'
-        'win-x64-framework-dependent' = 'ClipTyper-framework-dependent.exe'
+        'win-x64'                     = "$app.exe"
+        'win-x64-framework-dependent' = "$app-framework-dependent.exe"
     }
 
     $publishDir = Join-Path $PSScriptRoot 'publish'
@@ -50,9 +52,10 @@ try {
 
     foreach ($name in $builds.Keys) {
         $output = Join-Path $stagingDir $name
-        # -warnaserror: a missing publish profile is only a warning and would silently produce a bare apphost.
+        # Without the profile, publish would silently produce a bare apphost.
+        $publishProfile = Get-Item "eng\PublishProfiles\$name.pubxml"
         # Strings: PowerShell would split an unquoted -p:Name=Value into two arguments when passing it on.
-        $publishArgs = @('src/ClipTyper.App/ClipTyper.App.csproj', "-p:PublishProfile=$name", '-o', $output, '-warnaserror')
+        $publishArgs = @("src/$app.App/$app.App.csproj", "-p:PublishProfileFullPath=$($publishProfile.FullName)", '-o', $output, '-warnaserror')
         if ($Version) {
             # A global property, so the referenced projects are stamped with the same version.
             $publishArgs += "-p:Version=$Version"

@@ -13,8 +13,9 @@ jobs:
   build:
     uses: ./.github/workflows/build.yml
 
-  # Screenshots of the app in the light and dark themes, to review interface changes without running the app.
-  screenshots:
+  # What only a real desktop can show, with screenshots to review interface changes without running the app.
+  desktop:
+    name: Desktop checks and screenshots
     needs: build
     runs-on: windows-latest
     defaults:
@@ -25,15 +26,20 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: ClipTyper-win-x64
+          name: executables
           path: publish
 
-      - name: Capture
-        run: ./.github/scripts/Capture-Screenshots.ps1 -Exe publish/ClipTyper.exe -SampleText tests/ClipTyper.InputLab/sample.sql -OutDir screenshots
+      - name: Check
+        run: |
+          $exe = Get-ChildItem publish/*.exe -Exclude *-framework-dependent.exe
+          ./tests/Desktop/Test-Desktop.ps1 -Exe $exe.FullName -OutDir screenshots
+
+      - name: Size, startup and memory
+        run: ./eng/Measure-Startup.ps1 -Path (Get-ChildItem publish/*.exe) | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ClipTyper-screenshots
+          name: screenshots
           path: screenshots
           if-no-files-found: warn

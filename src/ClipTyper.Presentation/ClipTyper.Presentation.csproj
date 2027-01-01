@@ -1,19 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Presentation layer: application services and view models (MVVM). No UI framework reference, so everything here
-    is unit-testable and could back another front end. User-facing text lives in Resources/Strings.resx.
+    Presentation layer: ClipTyper's application services and view models (MVVM). No UI framework reference, so everything
+    here is unit-testable and could back another front end. User-facing text lives in Resources/Strings.resx.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <IsAotCompatible>true</IsAotCompatible>
-    <NeutralLanguage>zh-TW</NeutralLanguage>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Direct, as its source generators do not come along with a project reference. -->
     <PackageReference Include="CommunityToolkit.Mvvm" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ClipTyper.Core\ClipTyper.Core.csproj" />
+    <ProjectReference Include="$(KitRoot)DesktopKit.Presentation\DesktopKit.Presentation.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Generates a public Strings class at build time, so views can bind to {x:Static} and no designer file is checked in. -->

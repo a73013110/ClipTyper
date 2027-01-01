@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using ClipTyper.Core.Input;
 using ClipTyper.Core.Text;
 using ClipTyper.Windows.Typing;
+using DesktopKit.Core.Input;
 
 namespace ClipTyper.InputLab;
 

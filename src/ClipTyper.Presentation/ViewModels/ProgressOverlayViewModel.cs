@@ -1,7 +1,9 @@
 using System.ComponentModel;
+using ClipTyper.Core.Settings;
 using ClipTyper.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DesktopKit.Presentation.Services;
 
 namespace ClipTyper.Presentation.ViewModels;
 
@@ -18,11 +20,11 @@ public sealed partial class ProgressOverlayViewModel : ObservableObject
     internal static readonly TimeSpan StoppedDuration = TimeSpan.FromSeconds(8);
 
     private readonly HotkeyService _hotkeys;
-    private readonly SettingsService _settings;
+    private readonly SettingsService<AppSettings> _settings;
     private readonly TimeProvider _time;
     private CancellationTokenSource? _closing;
 
-    public ProgressOverlayViewModel(TypingService typing, HotkeyService hotkeys, SettingsService settings, TimeProvider timeProvider)
+    public ProgressOverlayViewModel(TypingService typing, HotkeyService hotkeys, SettingsService<AppSettings> settings, TimeProvider timeProvider)
     {
         Typing = typing ?? throw new ArgumentNullException(nameof(typing));
         _hotkeys = hotkeys ?? throw new ArgumentNullException(nameof(hotkeys));
