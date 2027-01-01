@@ -12,8 +12,9 @@ public sealed class MotionStateManager : VisualStateManager
         FrameworkElement control,
         FrameworkElement stateGroupsRoot,
         string stateName,
-        VisualStateGroup group,
-        VisualState state,
+        VisualStateGroup? group,
+        VisualState? state,
         bool useTransitions) =>
-        base.GoToStateCore(control, stateGroupsRoot, stateName, group, state, useTransitions && MotionSystem.IsEnabled);
+        // Controls name every state they know; WPF passes those the template leaves out as null, which the base refuses.
+        state is not null && base.GoToStateCore(control, stateGroupsRoot, stateName, group, state, useTransitions && MotionSystem.IsEnabled);
 }
