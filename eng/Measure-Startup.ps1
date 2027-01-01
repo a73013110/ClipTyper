@@ -27,7 +27,8 @@ function Measure-Start([string] $exe) {
   $clock = [Diagnostics.Stopwatch]::StartNew()
   $process = [Diagnostics.Process]::Start($exe)
   while ($process.MainWindowHandle -eq [IntPtr]::Zero) {
-    if ($process.HasExited -or $clock.Elapsed.TotalSeconds -gt 60) { throw "$exe did not open its window." }
+    if ($process.HasExited) { throw "$exe ended with exit code $($process.ExitCode) before it opened a window." }
+    if ($clock.Elapsed.TotalSeconds -gt 60) { throw "$exe did not open its window." }
     Start-Sleep -Milliseconds 5
     $process.Refresh()
   }
