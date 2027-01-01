@@ -10,8 +10,10 @@
              d:DataContext="{d:DesignInstance Type=vm:AboutViewModel}"
              Focusable="False">
   <!-- What this program is, which version, and where its source code and license are. -->
-  <HeaderedContentControl Style="{StaticResource Page.Scrolling}" Header="{x:Static res:Strings.Shell_About}">
-    <StackPanel>
+  <ScrollViewer Style="{StaticResource Page.Scroll}">
+    <StackPanel Style="{StaticResource Page.Column}">
+      <TextBlock Style="{StaticResource Page.Title}" Text="{x:Static res:Strings.Shell_About}" />
+
       <StackPanel Orientation="Horizontal" Margin="{StaticResource Gap.Section}">
         <Image Width="56" Height="56" Source="{StaticResource AppIcon}" />
         <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
@@ -36,7 +38,7 @@
         </ui:SettingRow>
       </HeaderedItemsControl>
 
-      <TextBlock Style="{StaticResource Text.Caption}" Margin="2,-12,0,0" Text="{Binding App.Copyright}" />
+      <TextBlock Style="{StaticResource Page.Footnote}" Text="{Binding App.Copyright}" />
     </StackPanel>
-  </HeaderedContentControl>
+  </ScrollViewer>
 </UserControl>
