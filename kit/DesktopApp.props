@@ -10,4 +10,13 @@
     <ApplicationIcon>$(Product).ico</ApplicationIcon>
     <ApplicationManifest>$(KitRoot)app.manifest</ApplicationManifest>
   </PropertyGroup>
+
+  <!-- The symbols of the native libraries that draw the windows (SkiaSharp, HarfBuzzSharp) come in their packages and are
+       many times larger than the app; a single-file exe cannot take them in, so they would lie next to it. -->
+  <Target Name="LeaveOutNativeSymbols" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
 </Project>
