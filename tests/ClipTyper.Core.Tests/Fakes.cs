@@ -128,15 +128,21 @@ internal sealed class FakePlatform : ITypingPlatform
         return new Release(() => InputMethodSuspended = false);
     }
 
-    public IDisposable MonitorUserInput(Action<TypingOutcome> onInterrupt)
+    public IAsyncDisposable MonitorUserInput(Action<TypingOutcome> onInterrupt)
     {
         Interrupt = onInterrupt;
         MonitorActive = true;
         return new Release(() => MonitorActive = false);
     }
 
-    private sealed class Release(Action release) : IDisposable
+    private sealed class Release(Action release) : IDisposable, IAsyncDisposable
     {
         public void Dispose() => release();
+
+        public ValueTask DisposeAsync()
+        {
+            release();
+            return ValueTask.CompletedTask;
+        }
     }
 }

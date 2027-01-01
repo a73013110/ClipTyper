@@ -5,9 +5,9 @@ using ClipTyper.Core.Text;
 namespace ClipTyper.Core.Typing;
 
 /// <summary>
-/// Runs one typing session at a time, for a new text or the rest of an interrupted one: normalise, wait for the hotkey to be released, lock onto the foreground
-/// window, plan the keystrokes for its keyboard layout, then type on a dedicated thread with the window's input
-/// method turned off, while watching for user input and focus changes.
+/// Runs one typing session at a time, for a new text or the rest of an interrupted one: normalise a new text, wait for
+/// the hotkey to be released, lock onto the foreground window, plan the keystrokes for its keyboard layout, then type on
+/// a dedicated thread with the window's input method turned off, while watching for user input and focus changes.
 /// </summary>
 /// <remarks>
 /// Call from the UI thread: the steps before typing resume on the caller's context on purpose, because Windows
@@ -126,7 +126,7 @@ public sealed class TypingCoordinator(ITypingPlatform platform, TimeProvider tim
 
         int typed;
         using (_platform.SuspendInputMethod(target))
-        using (_platform.MonitorUserInput(stop.Request))
+        await using (_platform.MonitorUserInput(stop.Request))
         using (var pacer = _platform.CreatePacer(stop.Token))
         {
             typed = await Task.Factory.StartNew(
