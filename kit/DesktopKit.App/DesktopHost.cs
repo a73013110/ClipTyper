@@ -58,7 +58,19 @@ public static class DesktopHost
         using var services = Compose<TWindow>(info, folders, logging, configure);
         var app = new TApp { ShutdownMode = ShutdownMode.OnMainWindowClose };
         app.DispatcherUnhandledException += errors.OnDispatcherUnhandledException;
-        app.Startup += (_, _) => Start<TWindow>(app, services, instance, options, starting);
+        app.Startup += (_, _) =>
+        {
+            try
+            {
+                Start<TWindow>(app, services, instance, options, starting);
+            }
+            catch (Exception ex)
+            {
+                // Without its window there is nothing the user could go on with, or close.
+                errors.Report(ex);
+                app.Shutdown(1);
+            }
+        };
         return app.Run();
     }
 

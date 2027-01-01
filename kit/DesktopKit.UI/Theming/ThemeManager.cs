@@ -108,7 +108,7 @@ public sealed class ThemeManager
     /// </summary>
     private void ApplyTo(Window window)
     {
-        var source = (HwndSource)PresentationSource.FromVisual(window);
+        var source = HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);
         var usesPalette = Theme != AppTheme.HighContrast;
         var hasBackdrop = WindowFrame.SetBackdrop(source.Handle, usesPalette);
         Color? caption = usesPalette && !hasBackdrop && _palette?["Brush.Window"] is SolidColorBrush brush ? brush.Color : null;

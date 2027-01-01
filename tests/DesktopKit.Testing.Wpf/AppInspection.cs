@@ -45,8 +45,8 @@ public static class AppInspection
                 var app = new TApp { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 var themes = new ThemeManager(app.Resources);
                 var window = services.GetRequiredService<TWindow>();
+                themes.Track(window); // Before it is shown, as DesktopHost does.
                 ShowOutOfSight(window);
-                themes.Track(window);
 
                 foreach (var theme in Enum.GetValues<AppTheme>())
                 {
