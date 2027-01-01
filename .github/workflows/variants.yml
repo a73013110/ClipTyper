@@ -1,0 +1,33 @@
+name: Variants
+on:
+  push:
+    branches: [claude/project-thread-nkkpla]
+    paths: [.github/workflows/variants.yml]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: |
+          New-Item out -ItemType Directory | Out-Null
+          function Publish([string] $name, [string] $pubxml, [string[]] $options) {
+            dotnet publish src/ClipTyper.App/ClipTyper.App.csproj "-p:PublishProfileFullPath=$PWD/eng/PublishProfiles/$pubxml.pubxml" -o "stage/$name" @options
+            if ($LASTEXITCODE) { throw $name }
+            Move-Item "stage/$name/ClipTyper.exe" "out/$name.exe"
+          }
+          Publish 'compressed' 'win-x64' @()
+          Publish 'compressed-r2r' 'win-x64' @('-p:PublishReadyToRun=true')
+          Publish 'plain' 'win-x64' @('-p:EnableCompressionInSingleFile=false')
+          Publish 'plain-r2r' 'win-x64' @('-p:EnableCompressionInSingleFile=false', '-p:PublishReadyToRun=true')
+          Publish 'framework' 'win-x64-framework-dependent' @()
+          Publish 'framework-r2r' 'win-x64-framework-dependent' @('-p:PublishReadyToRun=true')
+          ./eng/Measure-Startup.ps1 -Path (Get-ChildItem out/*.exe) -Count 20
+          Get-ChildItem out/*.exe | ForEach-Object { Compress-Archive $_ "$($_.FullName).zip"; "$($_.Name) zipped: $([Math]::Round((Get-Item "$($_.FullName).zip").Length / 1MB, 1)) MiB" }
