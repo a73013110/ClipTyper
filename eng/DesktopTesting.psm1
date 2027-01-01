@@ -156,13 +156,23 @@ function Set-Page($root, [string] $page, [bool] $open) {
     catch {
       $inner = $_.Exception.InnerException
       Write-Host ('DIAG Set-Page {0}: {1} 0x{2:X8} {3}' -f $page, $inner.GetType().FullName, $inner.HResult, $inner.Message)
-      $element = Find-Element $root "${page}Toggle"
-      Write-Host "DIAG element: enabled $($element.Current.IsEnabled), offscreen $($element.Current.IsOffscreen), $($element.Current.BoundingRectangle), focus $($element.Current.HasKeyboardFocus), state $($toggle.Current.ToggleState)"
       $focused = $ae::FocusedElement
       Write-Host "DIAG focused: $($focused.Current.ControlType.ProgrammaticName) '$($focused.Current.Name)' $($focused.Current.AutomationId)"
+      $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+      function Show-Tree($element, [int] $depth) {
+        if ($depth -gt 7) { return }
+        $child = $walker.GetFirstChild($element)
+        while ($child) {
+          Write-Host ('DIAG {0}{1} "{2}" [{3}] {4}' -f ('  ' * $depth), $child.Current.ControlType.ProgrammaticName, $child.Current.Name, $child.Current.AutomationId, $child.Current.ClassName)
+          Show-Tree $child ($depth + 1)
+          $child = $walker.GetNextSibling($child)
+        }
+      }
+      Write-Host 'DIAG tree from the root found at the start:'
+      Show-Tree $root 0
       Start-Sleep -Seconds 1
-      try { (Get-PageToggle $root $page).Toggle(); Write-Host 'DIAG a second try worked' }
-      catch { Write-Host "DIAG a second try failed too: $($_.Exception.InnerException.Message)" }
+      Write-Host 'DIAG tree from the window now:'
+      Show-Tree ($ae::FromHandle([IntPtr]$root.Current.NativeWindowHandle)) 0
       $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
       Save-Rect $screen.Left $screen.Top $screen.Right $screen.Bottom "failure-page-$page"
       throw
