@@ -156,6 +156,13 @@ function Set-Page($root, [string] $page, [bool] $open) {
     catch {
       $inner = $_.Exception.InnerException
       Write-Host ('DIAG Set-Page {0}: {1} 0x{2:X8} {3}' -f $page, $inner.GetType().FullName, $inner.HResult, $inner.Message)
+      $element = Find-Element $root "${page}Toggle"
+      Write-Host "DIAG element: enabled $($element.Current.IsEnabled), offscreen $($element.Current.IsOffscreen), $($element.Current.BoundingRectangle), focus $($element.Current.HasKeyboardFocus), state $($toggle.Current.ToggleState)"
+      $focused = $ae::FocusedElement
+      Write-Host "DIAG focused: $($focused.Current.ControlType.ProgrammaticName) '$($focused.Current.Name)' $($focused.Current.AutomationId)"
+      Start-Sleep -Seconds 1
+      try { (Get-PageToggle $root $page).Toggle(); Write-Host 'DIAG a second try worked' }
+      catch { Write-Host "DIAG a second try failed too: $($_.Exception.InnerException.Message)" }
       $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
       Save-Rect $screen.Left $screen.Top $screen.Right $screen.Bottom "failure-page-$page"
       throw

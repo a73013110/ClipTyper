@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using ClipTyper.Core.Text;
 using ClipTyper.Presentation.Resources;
 using ClipTyper.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -49,7 +50,7 @@ public sealed partial class EditorViewModel : PageViewModel
     partial void OnTextChanged(string value) =>
         Summary = value.Length == 0
             ? string.Empty
-            : Strings.Editor_Summary.Format(value.Length, value.AsSpan().Count('\n') + 1);
+            : Strings.Editor_Summary.Format(TextSize.Characters(value), TextSize.Lines(value));
 
     private void OnTypingPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
