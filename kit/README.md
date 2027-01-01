@@ -45,7 +45,7 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 - **新的設定**：在設定模型加屬性（在 `Sanitized()` 修正超出範圍的值），在設定頁的 ViewModel 加屬性，在畫面的 `ui:SettingsGroup` 加一列 `ui:SettingRow`。開關用 `ToggleSwitch.Row` 樣式，數字用 `ui:NumberField`，幾個選項用 `ui:SegmentedControl`。讀螢幕軟體需要的名稱由 `SettingRow` 帶給裡面的控制項。
 - **新的全域快捷鍵**：`HotkeyManager.Bind(動作)` 得到一個繫結，設定它的 `Hotkey` 就生效，設成 `null` 就停用。要讓使用者能改，用 `SettingsPageViewModel.AddHotkey` 加上畫面上的 `kit:ShortcutRecorder`。
 - **浮在其他視窗上的提示**：畫面的根是 `ui:OverlayCard`，繫結它的 `IsOpen`；再寫一個繼承 `ui:OverlayWindow` 的視窗包住畫面，用 `AddOverlay<T>()` 註冊。它永遠不會取得焦點，按鈕要設 `AllowFocusOnInteraction="False"`；圓角與陰影由 Windows 畫，不會擋住底下程式的點擊。
-- **要使用者知道的訊息**：呼叫 `StatusService.Report`；畫面把 `ui:LiveRegion.News` 繫結到 `News`，讀螢幕軟體就會唸出來。有進度的訊息用第二個參數給不變的部分，才不會每一步都唸。
+- **要使用者知道的訊息**：呼叫 `StatusService.Report`；畫面把 `LiveRegion.News`（`DesktopKit.UI.Accessibility`）繫結到 `News`，讀螢幕軟體就會唸出來。有進度的訊息用第二個參數給不變的部分，才不會每一步都唸。
 - **錯誤紀錄**：注入 `ILogger<T>`。紀錄寫在 `%LOCALAPPDATA%\<程式名稱>\logs\app.log`，沒有人處理的例外也在裡面。
 
 ## 設計系統
