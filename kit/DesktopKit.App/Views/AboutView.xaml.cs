@@ -1,8 +1,15 @@
-using System.Windows.Controls;
+using DesktopKit.Presentation.ViewModels;
+using Microsoft.UI.Xaml.Controls;
 
 namespace DesktopKit.App.Views;
 
-public partial class AboutView : UserControl
+public sealed partial class AboutView : UserControl
 {
-    public AboutView() => InitializeComponent();
+    public AboutView(AboutViewModel viewModel)
+    {
+        ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        InitializeComponent();
+    }
+
+    public AboutViewModel ViewModel { get; }
 }

@@ -1,0 +1,43 @@
+using Microsoft.UI.Composition;
+using Microsoft.UI.Composition.SystemBackdrops;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
+
+namespace DesktopKit.UI.Controls;
+
+/// <summary>
+/// Acrylic behind an <see cref="OverlayWindow"/>, the material of Windows 11's flyouts. WinUI's own acrylic turns into a plain
+/// color while its window is inactive, which an overlay always is; this one stays.
+/// </summary>
+internal sealed partial class OverlayBackdrop : SystemBackdrop
+{
+    private readonly SystemBackdropConfiguration _configuration = new() { IsInputActive = true };
+    private DesktopAcrylicController? _controller;
+
+    public static bool IsSupported => DesktopAcrylicController.IsSupported();
+
+    public void SetTheme(SystemBackdropTheme theme, bool isHighContrast)
+    {
+        _configuration.Theme = theme;
+        _configuration.IsHighContrast = isHighContrast;
+    }
+
+    protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
+    {
+        base.OnTargetConnected(connectedTarget, xamlRoot);
+        _controller = new DesktopAcrylicController();
+        _controller.SetSystemBackdropConfiguration(_configuration);
+        _ = _controller.AddSystemBackdropTarget(connectedTarget);
+    }
+
+    protected override void OnTargetDisconnected(ICompositionSupportsSystemBackdrop disconnectedTarget)
+    {
+        base.OnTargetDisconnected(disconnectedTarget);
+        if (_controller is not null)
+        {
+            _ = _controller.RemoveSystemBackdropTarget(disconnectedTarget);
+            _controller.Dispose();
+            _controller = null;
+        }
+    }
+}

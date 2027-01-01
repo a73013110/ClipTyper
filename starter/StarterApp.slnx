@@ -14,11 +14,9 @@
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
     <Project Path="tests/StarterApp.Presentation.Tests/StarterApp.Presentation.Tests.csproj" />
-    <Project Path="tests/StarterApp.App.Tests/StarterApp.App.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/kit/">
     <Project Path="tests/DesktopKit.Testing/DesktopKit.Testing.csproj" />
-    <Project Path="tests/DesktopKit.Testing.Wpf/DesktopKit.Testing.Wpf.csproj" />
     <Project Path="tests/DesktopKit.App.Tests/DesktopKit.App.Tests.csproj" />
     <Project Path="tests/DesktopKit.Architecture.Tests/DesktopKit.Architecture.Tests.csproj" />
     <Project Path="tests/DesktopKit.Core.Tests/DesktopKit.Core.Tests.csproj" />

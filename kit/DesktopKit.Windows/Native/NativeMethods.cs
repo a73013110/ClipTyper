@@ -41,6 +41,20 @@ internal static unsafe partial class NativeMethods
     public const int NIN_SELECT = 0x0400;
     public const int NIN_KEYSELECT = 0x0401;
 
+    // Menus
+    public const uint MF_STRING = 0x0000;
+    public const uint MF_SEPARATOR = 0x0800;
+    public const uint TPM_RIGHTBUTTON = 0x0002;
+    public const uint TPM_BOTTOMALIGN = 0x0020;
+    public const uint TPM_NONOTIFY = 0x0080;
+    public const uint TPM_RETURNCMD = 0x0100;
+    public const uint WM_NULL = 0x0000;
+
+    // Icons of a window
+    public const uint WM_SETICON = 0x0080;
+    public const nint ICON_SMALL = 0;
+    public const nint ICON_BIG = 1;
+
     // Window messages and activation across processes
     public const uint MSGFLT_ALLOW = 1;
     public const uint ASFW_ANY = 0xFFFFFFFF;
@@ -121,4 +135,42 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(User32, EntryPoint = "GetWindowLongPtrW")]
     public static partial nint GetWindowLongPtr(nint hWnd, int nIndex);
+
+    [LibraryImport(User32, SetLastError = true)]
+    public static partial nint CreatePopupMenu();
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool DestroyMenu(nint hMenu);
+
+    [LibraryImport(User32, EntryPoint = "AppendMenuW", StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool AppendMenu(nint hMenu, uint uFlags, nuint uIDNewItem, string? lpNewItem);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetMenuDefaultItem(nint hMenu, uint uItem, uint fByPos);
+
+    [LibraryImport(User32)]
+    public static partial int TrackPopupMenuEx(nint hMenu, uint uFlags, int x, int y, nint hwnd, nint lptpm);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetCursorPos(out POINT lpPoint);
+
+    [LibraryImport(User32, EntryPoint = "PostMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool PostMessage(nint hWnd, uint msg, nint wParam, nint lParam);
+
+    [LibraryImport(User32, EntryPoint = "SendMessageW")]
+    public static partial nint SendMessage(nint hWnd, uint msg, nint wParam, nint lParam);
+
+    [LibraryImport(Kernel32, EntryPoint = "LoadLibraryExW", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial nint LoadLibraryEx(string lpLibFileName, nint hFile, uint dwFlags);
+
+    /// <summary>By number (ordinal): some functions of uxtheme.dll have no name.</summary>
+    [LibraryImport(Kernel32)]
+    public static partial nint GetProcAddress(nint hModule, nint ordinal);
+
+    public const uint LOAD_LIBRARY_SEARCH_SYSTEM32 = 0x00000800;
 }

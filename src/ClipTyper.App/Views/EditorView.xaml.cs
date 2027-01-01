@@ -1,8 +1,14 @@
-using System.Windows.Controls;
+using ClipTyper.Presentation.ViewModels;
 
 namespace ClipTyper.App.Views;
 
-public partial class EditorView : UserControl
+public sealed partial class EditorView
 {
-    public EditorView() => InitializeComponent();
+    public EditorView(EditorViewModel viewModel)
+    {
+        ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        InitializeComponent();
+    }
+
+    public EditorViewModel ViewModel { get; }
 }

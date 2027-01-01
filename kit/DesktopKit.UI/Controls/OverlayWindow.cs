@@ -1,148 +1,122 @@
-using System.Collections;
-using System.Windows;
-using System.Windows.Interop;
-using System.Windows.Media;
 using DesktopKit.UI.Interop;
-using DesktopKit.UI.Motion;
+using DesktopKit.UI.Theming;
+using Microsoft.UI.Composition.SystemBackdrops;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Windows.Foundation;
+using Windows.Graphics;
+using WinRT.Interop;
 
 namespace DesktopKit.UI.Controls;
 
 /// <summary>
 /// A small window that floats above all others in the bottom-right corner of the screen and never takes the focus, not
-/// even when clicked, so it can accompany work in another program. Show and hide it with <see cref="IsOpen"/>; it slides in
-/// and out.
+/// even when clicked, so it can accompany work in another program. Its content's <see cref="OverlayCard"/> shows and hides
+/// it with <see cref="OverlayCard.IsOpen"/>, and its size follows the card.
 /// </summary>
 /// <remarks>
-/// It goes to the screen of the window the user works in, each time it opens or its content changes size. Its height
-/// follows the content; give it a <see cref="FrameworkElement.Width"/>, and the content a margin to keep it off the edges.
-/// Make its buttons <c>Focusable="False"</c>, because a focused button would want the keyboard. The content is a card of the
-/// style <c>Flyout</c>; its shadow comes with the overlay and lets clicks through (<see cref="OverlayShadow"/>).
+/// It goes to the screen of the window the user works in, each time it opens or its content changes size. Windows draws its
+/// rounded corners and shadow, which let clicks through, and animates it in and out, unless the user has turned animation
+/// effects off. Give its buttons <c>AllowFocusOnInteraction="False"</c>, because a focused button would want the keyboard.
 /// </remarks>
-public class OverlayWindow : Window
+public partial class OverlayWindow : Window
 {
-    public static readonly DependencyProperty IsOpenProperty =
-        DependencyProperty.Register(
-            nameof(IsOpen), typeof(bool), typeof(OverlayWindow), new FrameworkPropertyMetadata(false, OnIsOpenChanged));
+    /// <summary>From the edges of the work area, as Windows keeps its notifications.</summary>
+    private const double Margin = 12;
 
-    private FrameworkElement? _shadow;
+    private readonly FrameworkElement _content;
+    private readonly OverlayCard _card;
+    private readonly nint _handle;
+    private readonly OverlayBackdrop? _backdrop;
+    private readonly HashSet<nint> _hooked = [];
 
-    public OverlayWindow()
+    /// <param name="content">What the window shows.</param>
+    /// <param name="card">The card in <paramref name="content"/> that says whether it is open.</param>
+    protected OverlayWindow(FrameworkElement content, OverlayCard card)
     {
-        WindowStyle = WindowStyle.None;
-        AllowsTransparency = true;
-        Background = Brushes.Transparent;
-        ResizeMode = ResizeMode.NoResize;
-        SizeToContent = SizeToContent.Height;
-        ShowInTaskbar = false;
-        ShowActivated = false;
-        Topmost = true;
-    }
+        _content = content ?? throw new ArgumentNullException(nameof(content));
+        _card = card ?? throw new ArgumentNullException(nameof(card));
+        content.HorizontalAlignment = HorizontalAlignment.Left;
+        content.VerticalAlignment = VerticalAlignment.Top;
+        Content = content;
+        _handle = WindowNative.GetWindowHandle(this);
 
-    public bool IsOpen
-    {
-        get => (bool)GetValue(IsOpenProperty);
-        set => SetValue(IsOpenProperty, value);
-    }
+        var presenter = OverlappedPresenter.Create();
+        presenter.IsAlwaysOnTop = true;
+        presenter.IsResizable = false;
+        presenter.IsMaximizable = false;
+        presenter.IsMinimizable = false;
+        presenter.SetBorderAndTitleBar(true, false); // A thin border, with its shadow, and no title bar.
+        AppWindow.SetPresenter(presenter);
+        AppWindow.IsShownInSwitchers = false;
 
-    protected override IEnumerator LogicalChildren => new[] { Content, _shadow }.Where(child => child is not null).GetEnumerator();
-
-    /// <summary>What moves and fades when the overlay comes and goes.</summary>
-    private IEnumerable<UIElement> Layers => new[] { Content, _shadow }.OfType<UIElement>();
-
-    protected override void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-        var handle = new WindowInteropHelper(this).Handle;
-        var style = NativeMethods.GetWindowLongPtr(handle, NativeMethods.GWL_EXSTYLE);
-
-        // Without activation, and out of Alt+Tab.
+        // Never activated, not even by a click, and neither on the taskbar nor in Alt+Tab.
+        var style = NativeMethods.GetWindowLongPtr(_handle, NativeMethods.GWL_EXSTYLE);
         _ = NativeMethods.SetWindowLongPtr(
-            handle, NativeMethods.GWL_EXSTYLE, style | NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW);
-        var source = HwndSource.FromHwnd(handle);
-        source.AddHook(WindowProc);
+            _handle, NativeMethods.GWL_EXSTYLE, style | NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW);
+        WindowFrame.SetRoundCorners(_handle);
+        WindowHook.Of(_handle).Add(OnMessage);
+        _hooked.Add(_handle);
 
-        _shadow = OverlayShadow.Attach(this, source);
-        AddLogicalChild(_shadow);
+        if (OverlayBackdrop.IsSupported)
+        {
+            SystemBackdrop = _backdrop = new OverlayBackdrop();
+        }
+
+        card.HasBackdrop = _backdrop is not null;
+        card.IsOpenChanged += OnIsOpenChanged;
+        card.SizeChanged += (_, _) => Fit();
     }
 
-    private static void OnIsOpenChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        var window = (OverlayWindow)d;
-        if (e.NewValue is true)
+    /// <summary>Called by <see cref="ThemeManager"/>.</summary>
+    internal void ApplyTheme(AppTheme theme) => _backdrop?.SetTheme(
+        theme switch
         {
-            window.Open();
-        }
-        else
-        {
-            window.Leave();
-        }
-    }
+            AppTheme.Light => SystemBackdropTheme.Light,
+            AppTheme.Dark => SystemBackdropTheme.Dark,
+            _ => SystemBackdropTheme.Default,
+        },
+        theme == AppTheme.HighContrast);
 
-    private void Open()
+    private void OnIsOpenChanged(object? sender, EventArgs e)
     {
-        var wasHidden = !IsVisible; // Otherwise it was on its way out, and only has to turn back.
-        foreach (var layer in Layers)
+        if (!_card.IsOpen)
         {
-            MotionSystem.Reset(layer);
-            layer.IsHitTestVisible = true;
-        }
-
-        Show();
-        MoveToCorner(); // Its size may be the same as last time, but the user may be on another screen.
-        if (wasHidden && MotionSystem.IsEnabled)
-        {
-            foreach (var layer in Layers)
-            {
-                MotionSystem.Enter(layer);
-            }
-        }
-    }
-
-    private void Leave()
-    {
-        if (!IsVisible || !MotionSystem.IsEnabled)
-        {
-            Hide();
+            AppWindow.Hide();
             return;
         }
 
-        foreach (var layer in Layers)
+        Fit();
+        if (!AppWindow.IsVisible)
         {
-            layer.IsHitTestVisible = false; // What is on its way out does nothing any more.
-            MotionSystem.Leave(layer, () =>
-            {
-                if (!IsOpen)
-                {
-                    Hide();
-                }
-            });
+            AppWindow.Show(false); // Without activating it.
+            KeepChildrenInactive(_handle);
         }
+
+        MoveToCorner(); // Its size may be the same as last time, but the user may be on another screen.
     }
 
-    private nint WindowProc(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
+    /// <summary>Makes the window as large as its content, in screen pixels, whose size per WinUI unit differs between screens.</summary>
+    private void Fit()
     {
-        switch (message)
+        _content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var scale = NativeMethods.GetDpiForWindow(_handle) / 96.0;
+        var width = (int)Math.Ceiling(_content.DesiredSize.Width * scale);
+        var height = (int)Math.Ceiling(_content.DesiredSize.Height * scale);
+        if (width == 0 || height == 0)
         {
-            case NativeMethods.WM_MOUSEACTIVATE:
-                handled = true;
-                return NativeMethods.MA_NOACTIVATE;
-            case NativeMethods.WM_SIZE:
-                MoveToCorner(); // Other content, or a screen with different scaling.
-                break;
+            return;
         }
 
-        return 0;
+        if (AppWindow.ClientSize.Width != width || AppWindow.ClientSize.Height != height)
+        {
+            AppWindow.ResizeClient(new SizeInt32(width, height));
+            MoveToCorner();
+        }
     }
 
-    /// <summary>In screen pixels rather than WPF units, whose size differs between screens with different scaling.</summary>
     private unsafe void MoveToCorner()
     {
-        var handle = new WindowInteropHelper(this).Handle;
-        if (handle == 0 || !NativeMethods.GetWindowRect(handle, out var window))
-        {
-            return;
-        }
-
         var monitor = NativeMethods.MonitorFromWindow(NativeMethods.GetForegroundWindow(), NativeMethods.MONITOR_DEFAULTTOPRIMARY);
         var info = new NativeMethods.MONITORINFO { Size = (uint)sizeof(NativeMethods.MONITORINFO) };
         if (!NativeMethods.GetMonitorInfo(monitor, &info))
@@ -150,14 +124,62 @@ public class OverlayWindow : Window
             return;
         }
 
+        var margin = (int)Math.Round(Margin * NativeMethods.GetDpiForWindow(_handle) / 96.0);
+        var size = AppWindow.Size;
+
         // Also puts the window back above other topmost windows that came later.
         _ = NativeMethods.SetWindowPos(
-            handle,
+            _handle,
             NativeMethods.HWND_TOPMOST,
-            info.WorkArea.Right - (window.Right - window.Left),
-            info.WorkArea.Bottom - (window.Bottom - window.Top),
+            info.WorkArea.Right - size.Width - margin,
+            info.WorkArea.Bottom - size.Height - margin,
             0,
             0,
             NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+    }
+
+    /// <summary>
+    /// WinUI takes pointer input in windows of its own inside this one, which would activate it on a click before this one
+    /// hears of it. They come with the content, so they are looked for each time the window is shown.
+    /// </summary>
+    private void KeepChildrenInactive(nint parent)
+    {
+        for (var child = NativeMethods.GetWindow(parent, NativeMethods.GW_CHILD); child != 0;
+             child = NativeMethods.GetWindow(child, NativeMethods.GW_HWNDNEXT))
+        {
+            if (_hooked.Add(child))
+            {
+                WindowHook.TryOf(child)?.Add(OnChildMessage);
+            }
+
+            KeepChildrenInactive(child);
+        }
+    }
+
+    private static nint OnChildMessage(uint message, nint wParam, nint lParam, ref bool handled)
+    {
+        if (message != NativeMethods.WM_MOUSEACTIVATE)
+        {
+            return 0;
+        }
+
+        handled = true;
+        return NativeMethods.MA_NOACTIVATE;
+    }
+
+    private nint OnMessage(uint message, nint wParam, nint lParam, ref bool handled)
+    {
+        switch (message)
+        {
+            case NativeMethods.WM_MOUSEACTIVATE:
+                handled = true;
+                return NativeMethods.MA_NOACTIVATE;
+            case NativeMethods.WM_DPICHANGED:
+                // Moved to a screen with other scaling: once WinUI has taken the new scale, fit again.
+                _ = DispatcherQueue.TryEnqueue(Fit);
+                break;
+        }
+
+        return 0;
     }
 }

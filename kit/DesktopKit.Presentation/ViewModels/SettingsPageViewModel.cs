@@ -13,7 +13,7 @@ namespace DesktopKit.Presentation.ViewModels;
 /// <see cref="SettingsService{TSettings}"/>, which sanitizes and saves the change, so the page never holds a copy of the
 /// settings that could drift from the saved ones.
 /// </summary>
-public abstract class SettingsPageViewModel<TSettings> : PageViewModel
+public abstract class SettingsPageViewModel<TSettings> : PageViewModel, ISettingsPageViewModel
     where TSettings : class, IAppSettings<TSettings>, new()
 {
     private readonly SettingsService<TSettings> _settings;

@@ -1,12 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The host of a WPF desktop app: starting and ending it, one running copy, errors and their log, the theme, the
-    notification area, and the views of what every app has (about page, common settings, hotkey fields).
+    The host of a WinUI 3 desktop app: starting and ending it, one running copy, errors and their log, the theme, the
+    notification area, the main window's frame and pages, and the views of what every app has (about page, common settings,
+    hotkey fields).
   -->
-  <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
-  </PropertyGroup>
+  <Import Project="$(KitRoot)WinUI.props" />
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging" />

@@ -21,11 +21,11 @@ function Send-Hotkey([int] $id) {
   [Shot]::PostMessage((Get-TrayWindow), 0x0312, [IntPtr]$id, [IntPtr]::Zero) | Out-Null
 }
 
-# The overlay, or an element in it; nothing while it is not shown.
+# The overlay's window, found by its title, or an element in it; nothing while it is not shown.
 function Find-Overlay([int] $processId, [string] $automationId) {
   $condition = New-Object System.Windows.Automation.AndCondition(
     (New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, $processId)),
-    (New-Object System.Windows.Automation.PropertyCondition($ae::AutomationIdProperty, 'ProgressOverlay')))
+    (New-Object System.Windows.Automation.PropertyCondition($ae::NameProperty, 'ClipTyper 輸入進度')))
   $overlay = $ae::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
   if (-not $overlay -or -not $automationId) { return $overlay }
   return $overlay.FindFirst([System.Windows.Automation.TreeScope]::Descendants,

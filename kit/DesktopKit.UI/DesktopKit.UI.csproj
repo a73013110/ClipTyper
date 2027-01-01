@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Design system: tokens, light/dark/high-contrast palettes, control styles, small reusable controls and the theme
-    manager. Depends on nothing in this solution, so another WPF app can take it as is.
+    Design system of WinUI 3 apps: what WinUI's own Fluent styles leave to an app (type, spacing, cards, setting rows), a few
+    controls of its own, the overlay that floats above other programs, and the theme manager. Depends on nothing in this
+    solution, so another WinUI app can take it as is.
   -->
+  <Import Project="$(KitRoot)WinUI.props" />
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 </Project>

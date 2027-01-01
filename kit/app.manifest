@@ -2,6 +2,14 @@
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
   <!-- What every desktop app built on DesktopKit asks of Windows. -->
   <assemblyIdentity version="1.0.0.0" name="DesktopKit.app" />
+  <!-- Windows' common controls of today, for the error message box and the notification icon's menu, and subclassing the
+       windows WinUI makes (SetWindowSubclass). -->
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*"
+                        publicKeyToken="6595b64144ccf1df" language="*" />
+    </dependentAssembly>
+  </dependency>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">

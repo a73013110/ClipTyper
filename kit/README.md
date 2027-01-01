@@ -1,6 +1,6 @@
 # DesktopKit
 
-Windows 桌面程式（WPF、.NET 10）共用的部分。程式只寫自己的功能，其他都從這裡來：單一執行個體、通知區域、登入時啟動、全域快捷鍵、設定的儲存與備份、錯誤紀錄、主題、設計系統，以及設定頁與關於頁的共同部分。
+Windows 桌面程式（WinUI 3、Windows App SDK、.NET 10）共用的部分。程式只寫自己的功能，其他都從這裡來：單一執行個體、通知區域、登入時啟動、全域快捷鍵、設定的儲存與備份、錯誤紀錄、主題、設計系統，以及設定頁與關於頁的共同部分。
 
 DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不是每個程式都需要；只有一個程式需要的，放在那個程式的 `src/`。
 
@@ -13,7 +13,7 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 | `Core` | 領域邏輯、設定的模型，以及對外界的介面（連接埠） | 無 |
 | `Windows` | 用 Win32 實作 Core 的介面 | Core |
 | `Presentation` | 服務、ViewModel、介面文字。不碰 UI 框架，任何平台都能測試 | Core |
-| `UI` | 設計系統：色盤、樣式、控制項、動畫。不認識程式的內容 | 無 |
+| `UI` | 設計系統：WinUI 之外的樣式、控制項、動畫、主題與浮動視窗。不認識程式的內容 | 無 |
 | `App` | 組合根與畫面 | 全部 |
 
 程式的每一層還可以參考 DesktopKit 的同一層。`tests/DesktopKit.Architecture.Tests` 會檢查，參考錯了測試就失敗。
@@ -22,7 +22,7 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 
 - **依賴反轉**：Core 只定義介面，實作在外層，由 `DesktopHost` 與程式的 `Composition` 組起來，啟動時檢查每個服務都建立得了。外界（檔案、Win32、瀏覽器、時間）一律經過介面或 `TimeProvider`，測試就能換成假的、把時鐘快轉。
 - **狀態只有一份**：跨畫面的狀態放在服務裡，ViewModel 只讀它，不另存一份。別人保管的狀態（例如登入時啟動由 Windows 保存）每次都去問。
-- **畫面只有版面**：沒有邏輯，只有繫結。文字放在 `.resx`，顏色、字級、間距與動畫來自設計系統。
+- **畫面只有版面**：沒有邏輯，只有編譯時檢查的繫結（`x:Bind`）。文字放在 `.resx`，顏色、字級、間距與動畫來自 WinUI 的主題資源與設計系統。
 - **一件事只寫在一個地方**：直接改成對的樣子，不加相容層，也不留用不到的程式。
 
 ## 一個程式要提供什麼
@@ -32,32 +32,33 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 | 名稱、說明、著作權、網址、授權 | `AppIdentity.props`（只寫這一處，「關於」頁、設定資料夾、通知區域與發版都讀它） |
 | 設定的模型，實作 `IAppSettings<T>` | `MyApp.Core/Settings` |
 | 頁面：繼承 `PageViewModel` 的 ViewModel | `MyApp.Presentation/ViewModels` |
-| 每個頁面的畫面，以及 `App.xaml` 裡的 DataTemplate 與 `AppIcon` | `MyApp.App` |
+| 每個頁面的畫面（建構子接收它的 ViewModel），以及 `App.xaml` 裡的 `AppIcon` | `MyApp.App` |
 | 主視窗與它的 `IShellViewModel` | `MyApp.App/Views`、`MyApp.Presentation/ViewModels` |
 | 程式圖示 `MyApp.ico` | `MyApp.App`（專案檔匯入 `kit/DesktopApp.props`，其他設定都在裡面） |
-| 要註冊的服務與啟動時要做的事 | `MyApp.App/Composition.cs` |
+| 要註冊的服務、每個頁面用哪個畫面（`AddPageView`），以及啟動時要做的事 | `MyApp.App/Composition.cs` |
 
 `Program.Main` 只有一行：`DesktopHost.Run<App, ShellWindow>(args, Composition.ConfigureServices, Composition.Start)`。
 
 ## 常見的擴充
 
-- **新的頁面**：寫 ViewModel 與畫面，在 `App.xaml` 加 DataTemplate，用 `AddPage<T>()` 註冊。工具列的按鈕、切換與「返回」都會自己出現；第一個註冊的是首頁。
-- **新的設定**：在設定模型加屬性（在 `Sanitized()` 修正超出範圍的值），在設定頁的 ViewModel 加屬性，在畫面加一列 `ui:SettingRow`。讀螢幕軟體需要的名稱由 `SettingRow` 帶給裡面的控制項。
+- **新的頁面**：寫 ViewModel 與畫面，用 `AddPage<T>()` 註冊 ViewModel、在 `Composition` 用 `AddPageView<T, 畫面>()` 配上畫面。標題列的按鈕、切換與「返回」（`kit:PageHeader`）都會自己出現；第一個註冊的是首頁。每個畫面只建立一次，切到別頁時保留內容與復原紀錄。
+- **新的設定**：在設定模型加屬性（在 `Sanitized()` 修正超出範圍的值），在設定頁的 ViewModel 加屬性，在畫面的 `ui:SettingsGroup` 加一列 `ui:SettingRow`。開關用 `ToggleSwitch.Row` 樣式，數字用 `ui:NumberField`，幾個選項用 `ui:SegmentedControl`。讀螢幕軟體需要的名稱由 `SettingRow` 帶給裡面的控制項。
 - **新的全域快捷鍵**：`HotkeyManager.Bind(動作)` 得到一個繫結，設定它的 `Hotkey` 就生效，設成 `null` 就停用。要讓使用者能改，用 `SettingsPageViewModel.AddHotkey` 加上畫面上的 `kit:ShortcutRecorder`。
-- **浮在其他視窗上的提示**：繼承 `ui:OverlayWindow`，繫結 `IsOpen`，內容用 `Flyout`。它永遠不會取得焦點，外圍的陰影也不會擋住底下程式的點擊。
+- **浮在其他視窗上的提示**：畫面的根是 `ui:OverlayCard`，繫結它的 `IsOpen`；再寫一個繼承 `ui:OverlayWindow` 的視窗包住畫面，用 `AddOverlay<T>()` 註冊。它永遠不會取得焦點，按鈕要設 `AllowFocusOnInteraction="False"`；圓角與陰影由 Windows 畫，不會擋住底下程式的點擊。
 - **要使用者知道的訊息**：呼叫 `StatusService.Report`；畫面把 `ui:LiveRegion.News` 繫結到 `News`，讀螢幕軟體就會唸出來。有進度的訊息用第二個參數給不變的部分，才不會每一步都唸。
 - **錯誤紀錄**：注入 `ILogger<T>`。紀錄寫在 `%LOCALAPPDATA%\<程式名稱>\logs\app.log`，沒有人處理的例外也在裡面。
 
 ## 設計系統
 
-- **顏色**只用色盤的 `Brush.*`（DynamicResource）。淺色、深色、高對比三個色盤的鍵相同，文字對比至少 4.5:1，用來辨識控制項的線條至少 3:1，都有測試檢查。`Light.xaml` 寫明每個鍵的用途。
-- **字級、間距、圓角**用 `Tokens.xaml`（StaticResource）。
+- **顏色**只用 WinUI 的主題資源（`{ThemeResource CardBackgroundFillColorDefaultBrush}` 這類），淺色、深色與高對比都由 WinUI 切換。畫面上不寫死任何顏色；程式圖示 `AppIcon` 是例外。
+- **字級**用 WinUI 的文字樣式（`TitleTextBlockStyle`、`BodyStrongTextBlockStyle`、`CaptionTextBlockStyle`），間距以 4 px 為單位，寫在 `DesignSystem.xaml`。
 - **動畫**只動透明度與位置，時間長度在 `MotionSystem`。使用者在 Windows 關掉動畫效果時，全部直接到位。
-- **Mica**：Windows 11 22H2 以上由系統畫在視窗後面；舊版 Windows 與高對比主題用色盤的 `Brush.Window`。`ThemeManager` 處理，畫面不用管。
-- 視窗用 `Window.Main` 樣式，卡片用 `Card`，浮起來的東西用 `Flyout`，頁面用 `Page.Scroll`、`Page.Column`、`SettingsGroup`。
+- **背景材質**：Windows 11 上主視窗用 Mica、浮動提示用壓克力；舊版 Windows 與高對比主題用純色。`ThemeManager` 處理，也替標題列的按鈕配色，畫面不用管。
+- **標題列**：主視窗的內容延伸到標題列，用 WinUI 的 `TitleBar` 放圖示、名稱與頁面按鈕，由 `ShellChrome.Apply` 接好。
+- 卡片用 `Card`，頁面用 `Page.Scroll`、`Page.Column`，設定用 `ui:SettingsGroup` 與 `ui:SettingRow`，快捷鍵的字鍵用 `KeyCaps`，工具列的按鈕用 `Button.Subtle`、`ToggleButton.Subtle`，主要動作用 WinUI 的 `AccentButtonStyle`。
 
 ## 測試
 
 - `DesktopKit.Testing`：假的剪貼簿、快捷鍵、瀏覽器、設定檔，以及單一執行緒的訊息迴圈。
-- `DesktopKit.Testing.Wpf` 的 `AppInspection.Inspect`：打開程式的每一頁，每種主題各一次，找出建立不了的服務、失敗的繫結、沒有名稱的控制項。新頁面不用另外寫測試。
-- `eng/DesktopTesting.psm1`：在真正的桌面上操作程式並截圖，CI 每次都會跑。
+- 畫面的繫結全用 `x:Bind`，寫錯屬性名稱或型別在建置時就失敗。`DesktopKit.UI.Tests` 與 `DesktopKit.App.Tests` 只測不需要視窗的邏輯（`kit/WinUI.Tests.props`），不需要 Windows App SDK 的執行環境。
+- `eng/DesktopTesting.psm1`：在真正的桌面上操作程式並截圖，CI 每次都會跑：每一頁、兩種主題、關於頁、通知區域與登入時啟動。

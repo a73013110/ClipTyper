@@ -4,6 +4,7 @@ using ClipTyper.Presentation;
 using ClipTyper.Presentation.Services;
 using ClipTyper.Presentation.ViewModels;
 using ClipTyper.Windows.Typing;
+using DesktopKit.App;
 using DesktopKit.Presentation.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,11 +17,9 @@ internal static class Composition
         .AddSingleton<ITypingPlatform, Win32TypingPlatform>()
         .AddPresentation()
         .AddSingleton<IShellViewModel>(provider => provider.GetRequiredService<ShellViewModel>())
-        .AddSingleton<ProgressOverlay>();
+        .AddPageView<EditorViewModel, EditorView>()
+        .AddPageView<SettingsViewModel, SettingsView>()
+        .AddOverlay<ProgressOverlay>(); // Shows itself when there is progress to show.
 
-    public static void Start(IServiceProvider services)
-    {
-        _ = services.GetRequiredService<ProgressOverlay>(); // Shows itself when there is progress to show.
-        services.GetRequiredService<HotkeyService>().Start();
-    }
+    public static void Start(IServiceProvider services) => services.GetRequiredService<HotkeyService>().Start();
 }

@@ -1,39 +1,45 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Threading;
+using DesktopKit.UI.Controls;
 using DesktopKit.UI.Interop;
+using Microsoft.UI;
+using Microsoft.UI.Composition.SystemBackdrops;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.Win32;
+using Windows.UI.ViewManagement;
+using WinRT.Interop;
+using Color = Windows.UI.Color;
 
 namespace DesktopKit.UI.Theming;
 
 /// <summary>
-/// Keeps an app in the theme the user wants, by default the one Windows uses: loads the matching palette (light, dark or
-/// high contrast) into the given resources and gives each tracked window the matching title bar and backdrop. Follows
-/// changes while the app runs, as long as it tracks at least one window.
+/// Keeps an app in the theme the user wants, by default the one Windows uses: gives the content of each tracked window
+/// WinUI's light or dark resources, and the frame, caption buttons and backdrop that go with them. Follows changes in Windows
+/// while the app runs, as long as it tracks at least one window.
 /// </summary>
 public sealed class ThemeManager
 {
     private const string PersonalizeKey = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
-    private static readonly string PaletteBase =
-        $"pack://application:,,,/{typeof(ThemeManager).Assembly.GetName().Name};component/Themes/Palettes/";
+    // What Windows 11 draws behind a window without Mica (SolidBackgroundFillColorBase).
+    private static readonly Color LightWindow = new() { A = 0xFF, R = 0xF3, G = 0xF3, B = 0xF3 };
+    private static readonly Color DarkWindow = new() { A = 0xFF, R = 0x20, G = 0x20, B = 0x20 };
 
-    private readonly ResourceDictionary _resources;
     private readonly List<Window> _windows = [];
-    private ResourceDictionary? _palette;
     private AppTheme? _requested;
     private bool _refreshQueued;
 
-    /// <param name="resources">Usually <c>Application.Current.Resources</c>; the palette goes in front of its merged dictionaries.</param>
     /// <param name="requested">The initial <see cref="RequestedTheme"/>.</param>
-    public ThemeManager(ResourceDictionary resources, AppTheme? requested = null)
+    public ThemeManager(AppTheme? requested = null)
     {
-        _resources = resources ?? throw new ArgumentNullException(nameof(resources));
         _requested = requested;
-        Refresh();
+        Theme = Resolve(requested, DetectSystemTheme());
     }
+
+    /// <summary>Raised after <see cref="Theme"/> changes, or the colors of the contrast theme do.</summary>
+    public event EventHandler? Changed;
 
     /// <summary>The theme to use whatever Windows uses; <see langword="null"/> follows Windows.</summary>
     public AppTheme? RequestedTheme
@@ -54,19 +60,18 @@ public sealed class ThemeManager
 
     /// <summary>The theme Windows asks apps to use now.</summary>
     public static AppTheme DetectSystemTheme() =>
-        SystemParameters.HighContrast ? AppTheme.HighContrast
+        new AccessibilitySettings().HighContrast ? AppTheme.HighContrast
         : Registry.GetValue(PersonalizeKey, "AppsUseLightTheme", null) is 0 ? AppTheme.Dark
         : AppTheme.Light;
 
     /// <summary>
-    /// Applies the theme to a window's frame and background now and whenever it changes, and listens through the window for
-    /// changes in Windows. Creates the window's handle, so this also works for a window that is not shown yet.
+    /// Applies the theme to a window now and whenever it changes, and listens through the window for changes in Windows. Works
+    /// for a window that is not shown yet; call it once the window has its content.
     /// </summary>
     public void Track(Window window)
     {
         ArgumentNullException.ThrowIfNull(window);
-        var handle = new WindowInteropHelper(window).EnsureHandle();
-        HwndSource.FromHwnd(handle).AddHook(WindowProc);
+        WindowHook.Of(window).Add(OnMessage);
         window.Closed += (_, _) => _windows.Remove(window);
         _windows.Add(window);
         ApplyTo(window);
@@ -80,60 +85,111 @@ public sealed class ThemeManager
     {
         var theme = Resolve(_requested, DetectSystemTheme());
 
-        // High contrast colors can change without the theme changing, so that palette is always reloaded.
-        if (_palette is not null && theme == Theme && theme != AppTheme.HighContrast)
+        // High contrast colors can change without the theme changing, so that one is always applied again.
+        if (theme == Theme && theme != AppTheme.HighContrast)
         {
             return;
         }
 
-        var palette = new ResourceDictionary { Source = new Uri($"{PaletteBase}{theme}.xaml", UriKind.Absolute) };
-        var index = _palette is null ? -1 : _resources.MergedDictionaries.IndexOf(_palette);
-        if (index < 0)
+        Theme = theme;
+        _windows.ForEach(ApplyTo);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ApplyTo(Window window)
+    {
+        var root = window.Content as FrameworkElement;
+        root?.RequestedTheme = Theme switch
         {
-            _resources.MergedDictionaries.Insert(0, palette);
+            AppTheme.Light => ElementTheme.Light,
+            AppTheme.Dark => ElementTheme.Dark,
+            _ => ElementTheme.Default, // WinUI draws the contrast theme's colors by itself.
+        };
+        WindowFrame.SetDarkMode(WindowNative.GetWindowHandle(window), Theme == AppTheme.Dark);
+
+        if (window is OverlayWindow overlay)
+        {
+            overlay.ApplyTheme(Theme);
         }
         else
         {
-            _resources.MergedDictionaries[index] = palette;
+            ApplyBackdrop(window, root);
         }
 
-        _palette = palette;
-        Theme = theme;
-        _windows.ForEach(ApplyTo);
+        if (window.ExtendsContentIntoTitleBar)
+        {
+            PaintCaptionButtons(window.AppWindow.TitleBar);
+        }
     }
 
     /// <summary>
-    /// Windows 11 draws Mica behind the whole window, title bar included, wherever the window leaves it visible. Elsewhere the
-    /// palette's window color takes its place. A contrast theme gets its own colors and no material.
+    /// Windows 11 draws Mica behind the window, title bar included, wherever the content leaves it visible; it draws a plain
+    /// color instead while the window is inactive or transparency effects are off. Older Windows, and a contrast theme, get
+    /// the color of the window in the theme.
     /// </summary>
-    private void ApplyTo(Window window)
+    private void ApplyBackdrop(Window window, FrameworkElement? root)
     {
-        var source = HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);
-        var usesPalette = Theme != AppTheme.HighContrast;
-        var hasBackdrop = WindowFrame.SetBackdrop(source.Handle, usesPalette);
-        Color? caption = usesPalette && !hasBackdrop && _palette?["Brush.Window"] is SolidColorBrush brush ? brush.Color : null;
-        WindowFrame.SetTitleBar(source.Handle, darkMode: Theme == AppTheme.Dark, caption);
-
-        source.CompositionTarget!.BackgroundColor = hasBackdrop ? Colors.Transparent : SystemColors.WindowColor;
-        if (hasBackdrop)
+        Brush? background = null;
+        if (Theme != AppTheme.HighContrast && MicaController.IsSupported())
         {
-            window.Background = Brushes.Transparent;
+            if (window.SystemBackdrop is not MicaBackdrop)
+            {
+                window.SystemBackdrop = new MicaBackdrop();
+            }
         }
         else
         {
-            window.ClearValue(Control.BackgroundProperty); // Back to the color its style gives it.
+            window.SystemBackdrop = null;
+            background = new SolidColorBrush(Theme switch
+            {
+                AppTheme.Light => LightWindow,
+                AppTheme.Dark => DarkWindow,
+                _ => new UISettings().UIElementColor(UIElementType.Window),
+            });
+        }
+
+        switch (root)
+        {
+            case Panel panel:
+                panel.Background = background;
+                break;
+            case Control control:
+                control.Background = background;
+                break;
         }
     }
 
-    private nint WindowProc(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
+    /// <summary>The window's own buttons (minimize, maximize, close) over content that reaches into the title bar.</summary>
+    private void PaintCaptionButtons(AppWindowTitleBar titleBar)
     {
-        // Windows broadcasts several of these for one change; WPF also updates SystemParameters from them, so refresh
-        // once, after the burst, rather than in the middle of it.
+        if (Theme == AppTheme.HighContrast)
+        {
+            // Back to the contrast theme's own colors.
+            titleBar.ButtonBackgroundColor = titleBar.ButtonInactiveBackgroundColor = null;
+            titleBar.ButtonForegroundColor = titleBar.ButtonHoverForegroundColor = titleBar.ButtonPressedForegroundColor = null;
+            titleBar.ButtonHoverBackgroundColor = titleBar.ButtonPressedBackgroundColor = titleBar.ButtonInactiveForegroundColor = null;
+            return;
+        }
+
+        var dark = Theme == AppTheme.Dark;
+        var ink = dark ? Colors.White : Colors.Black;
+        titleBar.ButtonBackgroundColor = Colors.Transparent;
+        titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+        titleBar.ButtonForegroundColor = ink;
+        titleBar.ButtonHoverForegroundColor = ink;
+        titleBar.ButtonPressedForegroundColor = ink;
+        titleBar.ButtonHoverBackgroundColor = dark ? ColorHelper.FromArgb(0x0F, 0xFF, 0xFF, 0xFF) : ColorHelper.FromArgb(0x09, 0x00, 0x00, 0x00);
+        titleBar.ButtonPressedBackgroundColor = dark ? ColorHelper.FromArgb(0x0A, 0xFF, 0xFF, 0xFF) : ColorHelper.FromArgb(0x06, 0x00, 0x00, 0x00);
+        titleBar.ButtonInactiveForegroundColor = dark ? ColorHelper.FromArgb(0x5D, 0xFF, 0xFF, 0xFF) : ColorHelper.FromArgb(0x5C, 0x00, 0x00, 0x00);
+    }
+
+    private nint OnMessage(uint message, nint wParam, nint lParam, ref bool handled)
+    {
+        // Windows broadcasts several of these for one change; refresh once, after the burst, rather than in the middle of it.
         if (message is NativeMethods.WM_SETTINGCHANGE or NativeMethods.WM_SYSCOLORCHANGE or NativeMethods.WM_THEMECHANGED
             && !_refreshQueued)
         {
-            _refreshQueued = true;
-            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            _refreshQueued = DispatcherQueue.GetForCurrentThread().TryEnqueue(DispatcherQueuePriority.Low, () =>
             {
                 _refreshQueued = false;
                 Refresh();

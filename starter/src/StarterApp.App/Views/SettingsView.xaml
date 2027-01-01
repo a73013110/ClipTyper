@@ -1,37 +1,33 @@
 <UserControl x:Class="StarterApp.App.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:ui="urn:DesktopKit.UI"
-             xmlns:kit="urn:DesktopKit.App"
-             xmlns:kitres="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
-             xmlns:res="clr-namespace:StarterApp.Presentation.Resources;assembly=StarterApp.Presentation"
-             xmlns:vm="clr-namespace:StarterApp.Presentation.ViewModels;assembly=StarterApp.Presentation"
-             mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
-             Focusable="False">
+             xmlns:ui="using:DesktopKit.UI.Controls"
+             xmlns:kit="using:DesktopKit.App.Controls"
+             xmlns:kitsettings="using:DesktopKit.App.Settings"
+             xmlns:kitres="using:DesktopKit.Presentation.Resources"
+             xmlns:res="using:StarterApp.Presentation.Resources"
+             IsTabStop="False">
   <!-- Grouped settings in one readable column; every change applies and is saved at once. -->
   <ScrollViewer Style="{StaticResource Page.Scroll}" AutomationProperties.AutomationId="SettingsScroll">
     <StackPanel Style="{StaticResource Page.Column}">
-      <kit:PageHeader />
+      <kit:PageHeader ViewModel="{x:Bind ViewModel}" />
 
-      <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="{x:Static kitres:KitStrings.Settings_GeneralGroup}">
-        <ui:SettingRow Header="{x:Static res:Strings.Settings_UserName}" Description="{x:Static res:Strings.Settings_UserNameDescription}">
-          <TextBox Width="168" AutomationProperties.AutomationId="UserName" Text="{Binding UserName}" />
+      <ui:SettingsGroup Header="{x:Bind kitres:KitStrings.Settings_GeneralGroup}">
+        <ui:SettingRow Header="{x:Bind res:Strings.Settings_UserName}" Description="{x:Bind res:Strings.Settings_UserNameDescription}">
+          <TextBox Width="200" AutomationProperties.AutomationId="UserName" Text="{x:Bind ViewModel.UserName, Mode=TwoWay}" />
         </ui:SettingRow>
-        <kit:ThemeSettingRow />
-        <kit:LoginStartupSettingRow />
-      </HeaderedItemsControl>
+        <kitsettings:ThemeSettingRow Settings="{x:Bind ViewModel}" />
+        <kitsettings:LoginStartupSettingRow Settings="{x:Bind ViewModel}" />
+      </ui:SettingsGroup>
 
-      <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="{x:Static kitres:KitStrings.Settings_HotkeyGroup}">
-        <ui:SettingRow Header="{x:Static res:Strings.Settings_ShowHotkey}" Description="{x:Static kitres:KitStrings.Settings_HotkeyDescription}">
-          <kit:ShortcutRecorder Keys="{Binding ShowHotkey.Keys}" Command="{Binding ShowHotkey.RecordCommand}"
-                                IsRecording="{Binding ShowHotkey.IsRecording}" />
+      <ui:SettingsGroup Header="{x:Bind kitres:KitStrings.Settings_HotkeyGroup}">
+        <ui:SettingRow Header="{x:Bind res:Strings.Settings_ShowHotkey}" Description="{x:Bind kitres:KitStrings.Settings_HotkeyDescription}">
+          <kit:ShortcutRecorder Keys="{x:Bind ViewModel.ShowHotkey.Keys, Mode=OneWay}" Command="{x:Bind ViewModel.ShowHotkey.RecordCommand}"
+                                IsRecording="{x:Bind ViewModel.ShowHotkey.IsRecording, Mode=TwoWay}" />
         </ui:SettingRow>
-      </HeaderedItemsControl>
+      </ui:SettingsGroup>
 
-      <TextBlock Style="{StaticResource Page.Footnote}" Text="{x:Static kitres:KitStrings.Settings_SavedNote}" />
+      <TextBlock Style="{StaticResource Page.Footnote}" Text="{x:Bind kitres:KitStrings.Settings_SavedNote}" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

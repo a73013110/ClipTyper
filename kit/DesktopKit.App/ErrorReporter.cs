@@ -1,5 +1,4 @@
-using System.Windows;
-using System.Windows.Threading;
+using DesktopKit.App.Native;
 using DesktopKit.Core;
 using DesktopKit.Presentation.Resources;
 using Microsoft.Extensions.Logging;
@@ -26,7 +25,7 @@ internal sealed class ErrorReporter
         TaskScheduler.UnobservedTaskException += (_, e) => Log(LogLevel.Error, e.Exception);
     }
 
-    public void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    public void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
     {
         e.Handled = true;
         Report(e.Exception);
@@ -46,8 +45,9 @@ internal sealed class ErrorReporter
         _isShowing = true;
         try
         {
-            _ = MessageBox.Show(
-                KitStrings.Error_Unexpected.Format(exception.Message, _logFile), _app.Name, MessageBoxButton.OK, MessageBoxImage.Error);
+            // Drawn by Windows, so it shows even when it is the app's own views that fail.
+            _ = NativeMethods.MessageBox(
+                0, KitStrings.Error_Unexpected.Format(exception.Message, _logFile), _app.Name, NativeMethods.MB_OK | NativeMethods.MB_ICONERROR);
         }
         finally
         {

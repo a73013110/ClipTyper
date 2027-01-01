@@ -1,18 +1,40 @@
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Data;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
 
 namespace DesktopKit.UI.Controls;
 
 /// <summary>
-/// One line of a settings group: a title and optional description on the left, the control on the right. Screen readers get
-/// both with the control, unless it says itself what it is, like a button with a text.
+/// One setting on a card of its own, as in the Settings app of Windows 11: a title and optional description on the left, the
+/// control on the right. Screen readers get both with the control, unless it says itself what it is, like a button with a
+/// text.
 /// </summary>
-public class SettingRow : HeaderedContentControl
+[TemplateVisualState(GroupName = "CommonStates", Name = "Normal")]
+[TemplateVisualState(GroupName = "CommonStates", Name = "Disabled")]
+[TemplateVisualState(GroupName = "DescriptionStates", Name = "DescriptionVisible")]
+[TemplateVisualState(GroupName = "DescriptionStates", Name = "DescriptionCollapsed")]
+public partial class SettingRow : ContentControl
 {
+    public static readonly DependencyProperty HeaderProperty =
+        DependencyProperty.Register(nameof(Header), typeof(string), typeof(SettingRow), new PropertyMetadata(null, OnTextChanged));
+
     public static readonly DependencyProperty DescriptionProperty =
-        DependencyProperty.Register(nameof(Description), typeof(string), typeof(SettingRow), new FrameworkPropertyMetadata(null));
+        DependencyProperty.Register(nameof(Description), typeof(string), typeof(SettingRow), new PropertyMetadata(null, OnTextChanged));
+
+    /// <summary>The control this row named for screen readers; it goes on following the row.</summary>
+    private Control? _described;
+
+    public SettingRow()
+    {
+        DefaultStyleKey = typeof(SettingRow);
+        IsEnabledChanged += (_, _) => UpdateStates();
+    }
+
+    public string? Header
+    {
+        get => (string?)GetValue(HeaderProperty);
+        set => SetValue(HeaderProperty, value);
+    }
 
     public string? Description
     {
@@ -20,37 +42,44 @@ public class SettingRow : HeaderedContentControl
         set => SetValue(DescriptionProperty, value);
     }
 
+    protected override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+        UpdateStates();
+    }
+
     protected override void OnContentChanged(object oldContent, object newContent)
     {
         base.OnContentChanged(oldContent, newContent);
-
-        // While XAML is read, the control comes before its own properties; OnInitialized looks at it once it is complete.
-        if (IsInitialized)
-        {
-            DescribeContent();
-        }
+        DescribeContent();
     }
 
-    protected override void OnInitialized(EventArgs e)
+    private static void OnTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        base.OnInitialized(e);
-        DescribeContent();
+        var row = (SettingRow)d;
+        row.UpdateStates();
+        row.DescribeContent();
+    }
+
+    private void UpdateStates()
+    {
+        _ = VisualStateManager.GoToState(this, IsEnabled ? "Normal" : "Disabled", false);
+        _ = VisualStateManager.GoToState(this, string.IsNullOrEmpty(Description) ? "DescriptionCollapsed" : "DescriptionVisible", false);
     }
 
     private void DescribeContent()
     {
-        if (Content is Control control and not ContentControl { HasContent: true })
+        if (Content is not Control control || control is ContentControl { Content: not null })
         {
-            Describe(control, AutomationProperties.NameProperty, nameof(Header));
-            Describe(control, AutomationProperties.HelpTextProperty, nameof(Description));
+            return;
         }
-    }
 
-    private void Describe(Control control, DependencyProperty property, string source)
-    {
-        if (control.ReadLocalValue(property) == DependencyProperty.UnsetValue)
+        // Only a name the control was not given by its page.
+        if (control == _described || control.ReadLocalValue(AutomationProperties.NameProperty) == DependencyProperty.UnsetValue)
         {
-            _ = control.SetBinding(property, new Binding(source) { Source = this, TargetNullValue = string.Empty });
+            AutomationProperties.SetName(control, Header ?? string.Empty);
+            AutomationProperties.SetHelpText(control, Description ?? string.Empty);
+            _described = control;
         }
     }
 }

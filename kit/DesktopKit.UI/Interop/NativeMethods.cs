@@ -5,41 +5,32 @@ namespace DesktopKit.UI.Interop;
 internal static unsafe partial class NativeMethods
 {
     public const uint DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
-    public const uint DWMWA_CAPTION_COLOR = 35;
-    public const uint DWMWA_SYSTEMBACKDROP_TYPE = 38;
-    public const uint DWMWA_COLOR_DEFAULT = 0xFFFFFFFF;
-    public const int DWMSBT_NONE = 1;
-    public const int DWMSBT_MAINWINDOW = 2; // Mica
+    public const uint DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    public const int DWMWCP_ROUND = 2;
 
-    public const int WM_SYSCOLORCHANGE = 0x0015;
-    public const int WM_SETTINGCHANGE = 0x001A;
-    public const int WM_THEMECHANGED = 0x031A;
-
-    public const int WM_SIZE = 0x0005;
-    public const int WM_MOUSEACTIVATE = 0x0021;
-    public const int WM_WINDOWPOSCHANGED = 0x0047;
+    public const uint WM_SYSCOLORCHANGE = 0x0015;
+    public const uint WM_SETTINGCHANGE = 0x001A;
+    public const uint WM_MOUSEACTIVATE = 0x0021;
+    public const uint WM_NCDESTROY = 0x0082;
+    public const uint WM_DPICHANGED = 0x02E0;
+    public const uint WM_THEMECHANGED = 0x031A;
     public const nint MA_NOACTIVATE = 3;
 
-    public const int WS_POPUP = unchecked((int)0x80000000);
     public const int GWL_EXSTYLE = -20;
-    public const nint WS_EX_TOPMOST = 0x00000008;
-    public const nint WS_EX_TRANSPARENT = 0x00000020;
     public const nint WS_EX_TOOLWINDOW = 0x00000080;
     public const nint WS_EX_NOACTIVATE = 0x08000000;
 
     public const nint HWND_TOPMOST = -1;
     public const uint SWP_NOSIZE = 0x0001;
     public const uint SWP_NOACTIVATE = 0x0010;
-    public const uint SWP_SHOWWINDOW = 0x0040;
-    public const uint SWP_HIDEWINDOW = 0x0080;
 
     public const uint MONITOR_DEFAULTTOPRIMARY = 1;
 
-    [LibraryImport("dwmapi.dll")]
-    public static partial int DwmSetWindowAttribute(nint hwnd, uint dwAttribute, void* pvAttribute, uint cbAttribute);
+    public const uint GW_HWNDNEXT = 2;
+    public const uint GW_CHILD = 5;
 
     [LibraryImport("dwmapi.dll")]
-    public static partial int DwmExtendFrameIntoClientArea(nint hwnd, MARGINS* margins);
+    public static partial int DwmSetWindowAttribute(nint hwnd, uint dwAttribute, void* pvAttribute, uint cbAttribute);
 
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     public static partial nint GetWindowLongPtr(nint hwnd, int index);
@@ -51,6 +42,9 @@ internal static unsafe partial class NativeMethods
     public static partial nint GetForegroundWindow();
 
     [LibraryImport("user32.dll")]
+    public static partial nint GetWindow(nint hwnd, uint command);
+
+    [LibraryImport("user32.dll")]
     public static partial nint MonitorFromWindow(nint hwnd, uint flags);
 
     [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
@@ -58,16 +52,24 @@ internal static unsafe partial class NativeMethods
     public static partial bool GetMonitorInfo(nint monitor, MONITORINFO* info);
 
     [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool GetWindowRect(nint hwnd, out RECT rect);
-
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool IsWindowVisible(nint hwnd);
+    public static partial uint GetDpiForWindow(nint hwnd);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetWindowPos(nint hwnd, nint insertAfter, int x, int y, int width, int height, uint flags);
+
+    [LibraryImport("comctl32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetWindowSubclass(
+        nint hwnd, delegate* unmanaged[Stdcall]<nint, uint, nint, nint, nuint, nuint, nint> subclassProc, nuint id, nuint refData);
+
+    [LibraryImport("comctl32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool RemoveWindowSubclass(
+        nint hwnd, delegate* unmanaged[Stdcall]<nint, uint, nint, nint, nuint, nuint, nint> subclassProc, nuint id);
+
+    [LibraryImport("comctl32.dll")]
+    public static partial nint DefSubclassProc(nint hwnd, uint message, nint wParam, nint lParam);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT
@@ -75,15 +77,6 @@ internal static unsafe partial class NativeMethods
         public int Left;
         public int Top;
         public int Right;
-        public int Bottom;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct MARGINS
-    {
-        public int Left;
-        public int Right;
-        public int Top;
         public int Bottom;
     }
 

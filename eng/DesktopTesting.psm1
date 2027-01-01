@@ -196,8 +196,14 @@ function Save-TrayMenu([int] $processId, [IntPtr] $hwnd, [string] $name) {
   return $menu
 }
 
-function Invoke-MenuItem($menu, [string] $automationId) {
-  (Find-Element $menu $automationId).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+# An item of the icon's menu, which is Windows' own, by its text.
+function Invoke-MenuItem($menu, [string] $name) {
+  $condition = New-Object System.Windows.Automation.AndCondition(
+    (New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)),
+    (New-Object System.Windows.Automation.PropertyCondition($ae::NameProperty, $name)))
+  $item = $menu.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+  if (-not $item) { throw "The notification icon's menu has no item '$name'." }
+  $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
 function Get-TrayIconRect([IntPtr] $hwnd) {
@@ -257,11 +263,11 @@ function Test-Tray($process) {
   $window.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Minimized)
   Wait-Until { -not [Shot]::IsWindowVisible($hwnd) } 'Minimizing a third time did not hide the window.'
   $menu = Save-TrayMenu $process.Id $tray 'dark-5-tray-menu'
-  Invoke-MenuItem $menu 'TrayOpen'
+  Invoke-MenuItem $menu "開啟 $Name"
   Wait-Until $isShown 'The menu item 開啟 did not show the window.'
   Set-AppTheme $true
   $menu = Save-TrayMenu $process.Id $tray 'light-5-tray-menu'
-  Invoke-MenuItem $menu 'TrayExit'
+  Invoke-MenuItem $menu '結束'
   Wait-Until { $process.HasExited } 'The menu item 結束 did not exit the app.'
   Write-Host 'Notification area checks passed.'
 }

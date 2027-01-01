@@ -12,7 +12,8 @@
 - **隨時中斷**：輸入中按 `Esc`、任何按鍵、點滑鼠、切換視窗，或再按一次快捷鍵，都會立即停止。中斷時按下的按鍵會被攔下，直到全部放開，不會混進目標視窗。
 - **從中斷處續打**：誤碰滑鼠或按鍵而中斷時，不必整段重來。按 `Ctrl+Alt+V` 或浮動提示上的「續打」，就從停下的那個字接著打。
 - **浮動進度提示**：輸入時在螢幕右下角顯示進度、剩餘時間與停止的原因，不會搶走目標視窗的焦點。
-- **淺色／深色**：可以跟隨 Windows，也可以固定其中一種。Windows 11 上，視窗背景會帶一點桌布的色調（Mica）；在 Windows 關掉動畫效果時，介面也不會有動畫。
+- **Windows 11 的外觀**：介面用 WinUI 3（Windows App SDK）照 Fluent Design 繪製，標題列與內容連成一片。
+- **淺色／深色**：可以跟隨 Windows，也可以固定其中一種。Windows 11 上，視窗背景會帶一點桌布的色調（Mica），浮動提示則是半透明的壓克力材質；在 Windows 關掉動畫效果時，介面也不會有動畫。
 - **登入 Windows 時自動啟動**（預設關閉）：不開視窗，直接在通知區域待命。
 - **關於頁**：看得到目前的版號，也能直接前往 GitHub 專案與授權條款。
 - **不漏字、不亂碼、不誤觸組合鍵**：
@@ -26,10 +27,10 @@
 
 ## 安裝與執行
 
-需要 Windows 10 1607 以上或 Windows 11（x64）。
+需要 Windows 10 1809 以上或 Windows 11（x64）。
 
-- 下載：到 [Releases](https://github.com/a73013110/ClipTyper/releases/latest) 下載 `ClipTyper.exe`（[直接下載最新版](https://github.com/a73013110/ClipTyper/releases/latest/download/ClipTyper.exe)）。這是單一執行檔，內含 .NET 執行環境，不需另外安裝任何東西，放在任何資料夾直接執行即可；更新時用新版覆蓋舊檔，設定保留在 `%APPDATA%\ClipTyper`。
-  - 已安裝 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)（x64）的電腦，也可以改下載檔案小很多的 `ClipTyper-framework-dependent.exe`。兩者功能相同、共用設定；沒裝執行環境時它無法啟動，會提示前往下載。
+- 下載：到 [Releases](https://github.com/a73013110/ClipTyper/releases/latest) 下載 `ClipTyper.exe`（[直接下載最新版](https://github.com/a73013110/ClipTyper/releases/latest/download/ClipTyper.exe)）。這是單一執行檔，內含 .NET 與 Windows App SDK 的執行環境，不需另外安裝任何東西，放在任何資料夾直接執行即可；更新時用新版覆蓋舊檔，設定保留在 `%APPDATA%\ClipTyper`。
+  - 每個版本第一次執行時，會先把內含的元件解開到暫存資料夾（`%TEMP%\.net\ClipTyper`），所以比之後的啟動慢一些。
   - 執行檔沒有程式碼簽章，第一次執行時 Windows SmartScreen 可能顯示「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」即可。
   - 想確認下載的檔案沒被竄改：用 `Get-FileHash` 算出的 SHA256 對照 Release 附的 `SHA256SUMS.txt`；或用 [GitHub CLI](https://cli.github.com/) 執行 `gh attestation verify <檔名> --repo a73013110/ClipTyper`，確認它是由本專案的發版流程從原始碼建置的。
   - 還沒發版的最新程式碼：到 GitHub Actions 的 CI 執行結果下載 `executables` 成品。
@@ -39,7 +40,7 @@
   .\publish.cmd
   ```
 
-  會先跑完所有測試，再在 `publish` 資料夾產出和 Release 相同的兩個單一執行檔 `ClipTyper.exe` 與 `ClipTyper-framework-dependent.exe`（`publish` 資料夾不會進 git）。`publish.cmd` 只是用不更動執行原則的方式呼叫 `publish.ps1`；已允許執行腳本的話也可直接執行 `.\publish.ps1`，加上 `-SkipTests` 可跳過測試。
+  會先跑完所有測試，再在 `publish` 資料夾產出和 Release 相同的單一執行檔 `ClipTyper.exe`（`publish` 資料夾不會進 git）。`publish.cmd` 只是用不更動執行原則的方式呼叫 `publish.ps1`；已允許執行腳本的話也可直接執行 `.\publish.ps1`，加上 `-SkipTests` 可跳過測試。
 
 - 開發時直接執行：`dotnet run --project src/ClipTyper.App`
 
@@ -152,8 +153,8 @@
 | `ClipTyper.Core` | 文字整理（`Text/`）、按鍵規劃（`Input/`）、輸入引擎與續打（`Typing/`）、設定模型（`Settings/`）。任何平台都能測試。 |
 | `ClipTyper.Windows` | 用 Win32 實作打字：`SendInput`、鍵盤配置、輸入法、低階 hook、計時器。 |
 | `ClipTyper.Presentation` | `TypingService`（剪貼簿、倒數、輸入、停止、續打）、`HotkeyService`、各頁面的 ViewModel、介面文字（`Strings.resx`）。 |
-| `ClipTyper.App` | 畫面（`Views/`）與組合根（`Composition`）。 |
-| `DesktopKit.*` | 單一執行個體、通知區域、登入時啟動、全域快捷鍵、設定的儲存與備份、錯誤紀錄、主題與設計系統、設定頁與關於頁的共同部分。分層規則、擴充方式與設計系統寫在 [kit/README.md](kit/README.md)。 |
+| `ClipTyper.App` | WinUI 3 的畫面（`Views/`）與組合根（`Composition`）。 |
+| `DesktopKit.*` | 單一執行個體、通知區域、登入時啟動、全域快捷鍵、設定的儲存與備份、錯誤紀錄、主題與設計系統（WinUI 3）、設定頁與關於頁的共同部分。分層規則、擴充方式與設計系統寫在 [kit/README.md](kit/README.md)。 |
 
 其他資料夾：`tests/`（單元測試、`Desktop/` 的桌面檢查、`ClipTyper.InputLab` 的實機輸入測試）、`eng/`（發佈設定、桌面檢查的共用部分、啟動量測、範本測試）、`starter/`（範本的起始程式）、`assets/icon/`（圖示原稿）。
 
@@ -186,13 +187,13 @@ dotnet test --solution ClipTyper.slnx
 
 推送到 `main` 或開 pull request 時，CI 會在 Windows 上建置與測試，再到真正的桌面上檢查：打進記事本，中途點別的視窗再續打，每次停下時最多只少最後一個字（浮動提示會請使用者確認），補上再續打後內容一字不差，過程中焦點都留在記事本；以及登入時啟動、主題、「關於」頁與通知區域。淺色與深色的畫面在成品 `screenshots`，執行檔大小、啟動時間與記憶體寫在該次執行的摘要。
 
-修改圖示時，編輯 `assets/icon` 裡的 SVG，再執行 `python assets/icon/build_ico.py`（需要 `pip install cairosvg pillow`）重新產生 `ClipTyper.ico`。視窗與工作列直接使用 exe 內的圖示，不需要另外設定；「關於」頁的圖示是 `App.xaml` 裡的向量圖 `AppIcon`，請照 `ClipTyper-256.svg` 一併修改。
+修改圖示時，編輯 `assets/icon` 裡的 SVG，再執行 `python assets/icon/build_ico.py`（需要 `pip install cairosvg pillow`）重新產生 `ClipTyper.ico`。視窗與工作列直接使用 exe 內的圖示，不需要另外設定；標題列與「關於」頁的圖示是 `App.xaml` 裡的向量圖 `AppIcon`，請照 `ClipTyper-256.svg` 一併修改。
 
-測試使用 Microsoft Testing Platform（設定在 `global.json`）。專案設定了 `EnableWindowsTargeting`，因此在 Linux 也能建置與執行單元測試，但實際輸入只能在 Windows 上驗證。
+測試使用 Microsoft Testing Platform（設定在 `global.json`）。WinUI 的 XAML 編譯器只能在 Windows 執行，所以整個方案要在 Windows 上建置；`Core`、`Presentation` 與它們的測試不碰 UI，在 Linux 也能建置與執行（例如 `dotnet test --project tests/ClipTyper.Core.Tests`），但實際輸入只能在 Windows 上驗證。
 
 ### 發布新版本
 
-每次發版由 GitHub Actions 的「Release」流程完成：在 Windows 上建置並跑完所有測試，產出帶有該版本號的兩個執行檔，再建立 GitHub Release，附上 `ClipTyper.exe`、`ClipTyper-framework-dependent.exe`、`SHA256SUMS.txt`、`THIRD-PARTY-NOTICES.txt` 與建置來源證明（artifact attestation）。版本說明開頭是 `.github/release-notes.md` 的下載指引，後面接著自動產生的、上一版之後合併的 PR 清單。
+每次發版由 GitHub Actions 的「Release」流程完成：在 Windows 上建置並跑完所有測試，產出帶有該版本號的執行檔，再建立 GitHub Release，附上 `ClipTyper.exe`、`SHA256SUMS.txt`、`THIRD-PARTY-NOTICES.txt` 與建置來源證明（artifact attestation）。版本說明開頭是 `.github/release-notes.md` 的下載指引，後面接著自動產生的、上一版之後合併的 PR 清單。
 
 **從網頁或手機發版**（不需要 git）：
 

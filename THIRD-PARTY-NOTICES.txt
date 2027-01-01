@@ -1,15 +1,20 @@
 本程式內含下列第三方元件。這份清單隨每個版本一起發佈。
 This program contains the third-party components listed below.
 
-1. .NET Runtime and Windows Presentation Foundation (only in the executable that needs no installation)
+1. .NET Runtime
    https://github.com/dotnet/runtime
-   https://github.com/dotnet/wpf
 2. Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.Logging
    https://github.com/dotnet/runtime
 3. CommunityToolkit.Mvvm
    https://github.com/CommunityToolkit/dotnet
+4. Windows App SDK (WinUI 3) and the Microsoft Edge WebView2 loader that comes with it
+   https://github.com/microsoft/WindowsAppSDK
+   https://github.com/microsoft/microsoft-ui-xaml
+   These are licensed under the Microsoft Software License Terms for the Windows App SDK, which come with its packages
+   (license.txt in each Microsoft.WindowsAppSDK.* package):
+   https://www.nuget.org/packages/Microsoft.WindowsAppSDK.WinUI
 
-All of them are licensed under the MIT license:
+Items 1 to 3 are licensed under the MIT license:
 
 The MIT License (MIT)
 

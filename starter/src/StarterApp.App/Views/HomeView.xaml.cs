@@ -1,8 +1,14 @@
-using System.Windows.Controls;
+using StarterApp.Presentation.ViewModels;
 
 namespace StarterApp.App.Views;
 
-public partial class HomeView : UserControl
+public sealed partial class HomeView
 {
-    public HomeView() => InitializeComponent();
+    public HomeView(HomeViewModel viewModel)
+    {
+        ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        InitializeComponent();
+    }
+
+    public HomeViewModel ViewModel { get; }
 }

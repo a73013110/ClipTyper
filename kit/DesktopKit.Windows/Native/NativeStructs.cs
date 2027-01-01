@@ -40,3 +40,10 @@ internal unsafe struct WNDCLASSEXW
     public char* lpszClassName;
     public nint hIconSm;
 }
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct POINT
+{
+    public int X;
+    public int Y;
+}

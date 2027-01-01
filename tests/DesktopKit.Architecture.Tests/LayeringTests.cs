@@ -55,6 +55,9 @@ public sealed class LayeringTests
         Assert.DoesNotContain("-windows", project.Value("TargetFramework"), StringComparison.Ordinal);
         Assert.Null(project.Value("UseWPF"));
         Assert.Null(project.Value("UseWindowsForms"));
+        Assert.Null(project.Value("UseWinUI"));
+        Assert.DoesNotContain(project.Xml.Descendants("Import"), import =>
+            import.Attribute("Project")!.Value.EndsWith("WinUI.props", StringComparison.Ordinal));
         Assert.Empty(project.Xml.Descendants("FrameworkReference"));
     }
 
