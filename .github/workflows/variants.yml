@@ -29,6 +29,7 @@ jobs:
           Publish 'plain-r2r' 'win-x64' @('-p:EnableCompressionInSingleFile=false', '-p:PublishReadyToRun=true')
           Publish 'framework' 'win-x64-framework-dependent' @()
           Publish 'framework-r2r' 'win-x64-framework-dependent' @('-p:PublishReadyToRun=true')
-          ./eng/Measure-Startup.ps1 -Path (Get-ChildItem out/*.exe) -Count 20
+          ./eng/Measure-Startup.ps1 -Path (Get-ChildItem out/*.exe -Exclude framework-r2r.exe) -Count 20
+          dotnet --list-runtimes; Get-Content stage/framework-r2r/*.json -ErrorAction SilentlyContinue
+          try { ./eng/Measure-Startup.ps1 -Path out/framework.exe, out/framework-r2r.exe -Count 10 } catch { "$_"; Get-WinEvent -LogName Application -MaxEvents 5 | Format-List Message }
           Get-ChildItem out/*.exe | ForEach-Object { Compress-Archive $_ "$($_.FullName).zip"; "$($_.Name) zipped: $([Math]::Round((Get-Item "$($_.FullName).zip").Length / 1MB, 1)) MiB" }
-# rerun
