@@ -1,7 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- High contrast: every brush comes from the user's contrast theme, read when the dictionary is (re)loaded.
-       Light.xaml says what each key is for. -->
+       Light.xaml says what each key is for. Layers over a control stay clear: an opaque one would hide the color its text
+       is made for. -->
   <x:Static x:Key="Brush.Window" Member="SystemColors.WindowBrush" />
   <x:Static x:Key="Brush.Surface" Member="SystemColors.WindowBrush" />
   <x:Static x:Key="Brush.Flyout" Member="SystemColors.WindowBrush" />
@@ -10,8 +11,8 @@
   <x:Static x:Key="Brush.StrokeStrong" Member="SystemColors.WindowTextBrush" />
   <x:Static x:Key="Brush.ControlStroke" Member="SystemColors.WindowTextBrush" />
   <x:Static x:Key="Brush.Control" Member="SystemColors.ControlBrush" />
-  <x:Static x:Key="Brush.ControlHover" Member="SystemColors.ControlBrush" />
-  <x:Static x:Key="Brush.ControlPressed" Member="SystemColors.ControlBrush" />
+  <x:Static x:Key="Brush.ControlHover" Member="Brushes.Transparent" />
+  <x:Static x:Key="Brush.ControlPressed" Member="Brushes.Transparent" />
   <x:Static x:Key="Brush.Text" Member="SystemColors.WindowTextBrush" />
   <x:Static x:Key="Brush.TextSecondary" Member="SystemColors.WindowTextBrush" />
   <x:Static x:Key="Brush.TextPlaceholder" Member="SystemColors.GrayTextBrush" />
