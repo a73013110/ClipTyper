@@ -53,7 +53,7 @@ public static unsafe class PopupMenu
                 }
             }
 
-            UseDarkMenus(darkMode);
+            UseDarkMenus(owner.Handle, darkMode);
             _ = NativeMethods.GetCursorPos(out var point);
 
             // The menu closes when focus leaves it only if its program owns the foreground window.
@@ -80,11 +80,12 @@ public static unsafe class PopupMenu
     }
 
     /// <summary>
-    /// Windows has no documented way for a program to have its menus drawn dark. Two functions of uxtheme.dll, exported by
-    /// number only, have done it since Windows 10 1903: SetPreferredAppMode (135) and FlushMenuThemes (136). Where they are
-    /// missing, the menu stays light.
+    /// Windows has no documented way for a program to have its menus drawn dark. Functions of uxtheme.dll that it exports by
+    /// number only have done it since Windows 10 1903: SetPreferredAppMode (135) with RefreshImmersiveColorPolicyState (104),
+    /// AllowDarkModeForWindow (133) for the menu's owner, and FlushMenuThemes (136). Where they are missing, the menu stays
+    /// light.
     /// </summary>
-    private static void UseDarkMenus(bool darkMode)
+    private static void UseDarkMenus(nint owner, bool darkMode)
     {
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, FirstBuildWithDarkMenus))
         {
@@ -97,9 +98,11 @@ public static unsafe class PopupMenu
             return;
         }
 
+        var refreshPolicy = (delegate* unmanaged[Stdcall]<void>)NativeMethods.GetProcAddress(uxTheme, 104);
+        var allowForWindow = (delegate* unmanaged[Stdcall]<nint, int, int>)NativeMethods.GetProcAddress(uxTheme, 133);
         var setPreferredAppMode = (delegate* unmanaged[Stdcall]<int, int>)NativeMethods.GetProcAddress(uxTheme, 135);
         var flushMenuThemes = (delegate* unmanaged[Stdcall]<void>)NativeMethods.GetProcAddress(uxTheme, 136);
-        if (setPreferredAppMode == null || flushMenuThemes == null)
+        if (refreshPolicy == null || allowForWindow == null || setPreferredAppMode == null || flushMenuThemes == null)
         {
             return;
         }
@@ -107,6 +110,8 @@ public static unsafe class PopupMenu
         const int ForceDark = 2;
         const int ForceLight = 3;
         _ = setPreferredAppMode(darkMode ? ForceDark : ForceLight);
+        refreshPolicy();
+        _ = allowForWindow(owner, darkMode ? 1 : 0);
         flushMenuThemes();
     }
 }

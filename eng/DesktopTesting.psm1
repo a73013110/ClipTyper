@@ -199,13 +199,14 @@ function Send-TrayMessage([IntPtr] $hwnd, [IntPtr] $trayEvent) {
   [Shot]::PostMessage($hwnd, $trayMessage, [IntPtr]::Zero, $trayEvent) | Out-Null
 }
 
+# The icon's menu is Windows' own popup menu, a window of the class #32768.
 function Find-TrayMenu([int] $processId) {
-  $condition = New-Object System.Windows.Automation.AndCondition(
-    (New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, $processId)),
-    (New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::Menu)))
   for ($i = 0; $i -lt 20; $i++) {
-    $menu = $ae::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
-    if ($menu) { return $menu }
+    $handle = [Shot]::FindWindow('#32768', [NullString]::Value)
+    if ($handle -ne [IntPtr]::Zero) {
+      $menu = $ae::FromHandle($handle)
+      if ($menu.Current.ProcessId -eq $processId) { return $menu }
+    }
     Start-Sleep -Milliseconds 250
   }
   $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

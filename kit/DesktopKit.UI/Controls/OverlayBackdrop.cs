@@ -30,6 +30,14 @@ internal sealed partial class OverlayBackdrop : SystemBackdrop, IDisposable
         _ = _controller.AddSystemBackdropTarget(connectedTarget);
     }
 
+    /// <summary>
+    /// The window's own configuration does not apply: this backdrop keeps its own (<see cref="SetTheme"/>), which stays active.
+    /// WinUI's default would throw here, for a backdrop that has its own controller.
+    /// </summary>
+    protected override void OnDefaultSystemBackdropConfigurationChanged(ICompositionSupportsSystemBackdrop target, XamlRoot xamlRoot)
+    {
+    }
+
     public void Dispose()
     {
         _controller?.Dispose();
