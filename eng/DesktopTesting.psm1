@@ -66,13 +66,19 @@ function Get-Root($process) {
   return $ae::FromHandle($process.MainWindowHandle)
 }
 
-# Ends the app if it still runs, as after a failed check, and puts the theme back.
+# The app's log, which exists once something was worth writing down.
+function Get-AppLog {
+  return Get-Content (Join-Path $env:LOCALAPPDATA "$Name/logs/app.log") -ErrorAction SilentlyContinue
+}
+
+# Ends the app if it still runs, as after a failed check, and puts the theme back. Shows the log, which may say what failed.
 function Stop-DesktopTest($process) {
   if ($process -and -not $process.HasExited) {
     $process.CloseMainWindow() | Out-Null
     if (-not $process.WaitForExit(10000)) { $process.Kill() }
   }
   Set-AppTheme $true
+  Get-AppLog | ForEach-Object { Write-Host "  log: $_" }
 }
 
 function Set-AppTheme([bool] $light) {
@@ -359,6 +365,7 @@ function Test-LinksAndClosing {
   $root.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
   Wait-Until { $process.HasExited } 'Closing the window did not exit the app.'
   Write-Host 'Closing the window exits.'
+  if (Get-AppLog | Select-String '\[(Error|Critical)\]') { throw 'The app logged errors.' }
 }
 
 Export-ModuleMember -Function *

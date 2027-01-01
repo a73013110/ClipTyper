@@ -28,8 +28,14 @@ internal sealed class ErrorReporter
 
     public void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        Log(LogLevel.Error, e.Exception);
         e.Handled = true;
+        Report(e.Exception);
+    }
+
+    /// <summary>Logs an error and tells the user about it.</summary>
+    public void Report(Exception exception)
+    {
+        Log(LogLevel.Error, exception);
 
         // The message runs a message loop, in which the same error may come again.
         if (_isShowing)
@@ -41,7 +47,7 @@ internal sealed class ErrorReporter
         try
         {
             _ = MessageBox.Show(
-                KitStrings.Error_Unexpected.Format(e.Exception.Message, _logFile), _app.Name, MessageBoxButton.OK, MessageBoxImage.Error);
+                KitStrings.Error_Unexpected.Format(exception.Message, _logFile), _app.Name, MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
