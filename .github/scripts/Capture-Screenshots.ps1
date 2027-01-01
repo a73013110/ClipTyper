@@ -258,8 +258,9 @@ function Get-EditorText([IntPtr] $notepad) {
   return ($text.ToString() -replace "`r`n?", "`n").TrimEnd("`n")
 }
 
-# Types a text into Notepad, takes the focus away in the middle, and resumes it with a real click on the overlay or with
-# the hotkey. What arrives must be the whole text, and Notepad must keep the focus while the overlay is on show.
+# Types a text into Notepad, takes the focus away in the middle several times, and resumes it with a real click on the
+# overlay or with the hotkey. What arrives must be the whole text, and Notepad must keep the focus while the overlay is
+# on show.
 function Test-Resume($process, [string] $theme, [switch] $Click) {
   $text = (1..30 | ForEach-Object { "Line $_, 第 $_ 行：SELECT a.Id FROM T;" }) -join "`n"
   Set-Clipboard -Value $text
@@ -275,38 +276,45 @@ function Test-Resume($process, [string] $theme, [switch] $Click) {
     [Shot]::SetForegroundWindow($target) | Out-Null
     Wait-Until $hasFocus 'Notepad did not come to the foreground.'
     Send-Hotkey 1
-    Start-Sleep -Seconds 5
+    Start-Sleep -Seconds 4
     Save-Overlay $process.Id "$theme-6-overlay-typing"
     if (-not (& $hasFocus)) { throw 'The overlay took the focus while typing.' }
 
-    # Notepad goes away: typing stops, and the overlay says why and offers to resume.
-    Set-WindowState $editor 'Minimized'
-    Wait-Until { Find-Overlay $process.Id 'OverlayResume' } 'The overlay does not offer to resume.'
-    Set-WindowState $editor 'Normal'
-    [Shot]::SetForegroundWindow($target) | Out-Null
-    Wait-Until $hasFocus 'Notepad did not come back to the foreground.'
-    $typed = Get-EditorText $target
-    if ($typed.Length -eq 0 -or $typed -eq $text) { throw "Typing was not stopped in the middle ($($typed.Length) characters)." }
-    Save-Overlay $process.Id "$theme-7-overlay-stopped"
+    $typed = 0
+    for ($stop = 1; $stop -le 5; $stop++) {
+      # Notepad goes away: typing stops, and the overlay says why and offers to resume.
+      Set-WindowState $editor 'Minimized'
+      Wait-Until { Find-Overlay $process.Id 'OverlayResume' } "The overlay does not offer to resume (stop $stop)."
+      Set-WindowState $editor 'Normal'
+      [Shot]::SetForegroundWindow($target) | Out-Null
+      Wait-Until $hasFocus 'Notepad did not come back to the foreground.'
+      $received = Get-EditorText $target
+      if ($received.Length -le $typed -or $received -eq $text) { throw "Typing did not go on and stop in the middle ($($received.Length) characters at stop $stop)." }
+      $typed = $received.Length
+      if ($stop -eq 1) { Save-Overlay $process.Id "$theme-7-overlay-stopped" }
 
-    if ($Click) {
-      $button = (Find-Overlay $process.Id 'OverlayResume').Current.BoundingRectangle
-      [Shot]::SetCursorPos([int]($button.Left + $button.Width / 2), [int]($button.Top + $button.Height / 2)) | Out-Null
-      [Shot]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero) # MOUSEEVENTF_LEFTDOWN
-      [Shot]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero) # MOUSEEVENTF_LEFTUP
+      if ($Click) {
+        $button = (Find-Overlay $process.Id 'OverlayResume').Current.BoundingRectangle
+        [Shot]::SetCursorPos([int]($button.Left + $button.Width / 2), [int]($button.Top + $button.Height / 2)) | Out-Null
+        [Shot]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero) # MOUSEEVENTF_LEFTDOWN
+        [Shot]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero) # MOUSEEVENTF_LEFTUP
+      }
+      else {
+        Send-Hotkey 2
+      }
+      Start-Sleep -Milliseconds (1400 + 7 * $stop) # Long enough to type on, and at another point of the pace each time.
+      if (-not (& $hasFocus)) { throw 'Resuming took the focus away from Notepad.' }
     }
-    else {
-      Send-Hotkey 2
-    }
-    Start-Sleep -Milliseconds 500
-    if (-not (& $hasFocus)) { throw 'Resuming took the focus away from Notepad.' }
 
     for ($i = 0; $i -lt 80 -and (Get-EditorText $target) -ne $text; $i++) { Start-Sleep -Milliseconds 500 }
     $received = Get-EditorText $target
-    if ($received -ne $text) { throw "Notepad received something else after resuming:`n$received" }
+    if ($received -ne $text) {
+      $at = 0; while ($at -lt $text.Length -and $at -lt $received.Length -and $text[$at] -eq $received[$at]) { $at++ }
+      throw "Notepad received $($received.Length) of $($text.Length) characters; they differ from character $at on: '$($received.Substring([Math]::Max(0, $at - 20), [Math]::Min(40, $received.Length - [Math]::Max(0, $at - 20))))'."
+    }
     Save-Overlay $process.Id "$theme-8-overlay-done"
     Wait-Until { -not (Find-Overlay $process.Id) } 'The overlay did not close after typing was done.'
-    Write-Host "Resuming ($theme) passed: $($text.Length) characters, stopped after $($typed.Length)."
+    Write-Host "Resuming ($theme) passed: $($text.Length) characters, stopped 5 times."
   }
   catch {
     $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

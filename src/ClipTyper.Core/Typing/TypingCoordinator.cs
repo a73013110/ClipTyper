@@ -134,7 +134,7 @@ public sealed class TypingCoordinator(ITypingPlatform platform, TimeProvider tim
                 {
                     Thread.CurrentThread.Priority = ThreadPriority.AboveNormal;
                     return TypingEngine.Run(
-                        plan.Keystrokes, options.Pacing, _platform.KeySender, pacer, () => _platform.IsForeground(target), stop, engineProgress);
+                        plan.Keystrokes, options.Pacing, _platform.KeySender, pacer, () => _platform.HasFocus(target), stop, engineProgress);
                 },
                 CancellationToken.None,
                 TaskCreationOptions.LongRunning,
