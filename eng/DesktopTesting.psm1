@@ -156,23 +156,23 @@ function Set-Page($root, [string] $page, [bool] $open) {
     catch {
       $inner = $_.Exception.InnerException
       Write-Host ('DIAG Set-Page {0}: {1} 0x{2:X8} {3}' -f $page, $inner.GetType().FullName, $inner.HResult, $inner.Message)
-      $focused = $ae::FocusedElement
-      Write-Host "DIAG focused: $($focused.Current.ControlType.ProgrammaticName) '$($focused.Current.Name)' $($focused.Current.AutomationId)"
-      $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
-      function Show-Tree($element, [int] $depth) {
-        if ($depth -gt 7) { return }
-        $child = $walker.GetFirstChild($element)
-        while ($child) {
-          Write-Host ('DIAG {0}{1} "{2}" [{3}] {4}' -f ('  ' * $depth), $child.Current.ControlType.ProgrammaticName, $child.Current.Name, $child.Current.AutomationId, $child.Current.ClassName)
-          Show-Tree $child ($depth + 1)
-          $child = $walker.GetNextSibling($child)
+      try {
+        $hwnd = [IntPtr]$root.Current.NativeWindowHandle
+        Write-Host "DIAG the root still answers, window $hwnd"
+      }
+      catch { Write-Host "DIAG the root is gone: $($_.Exception.Message)" }
+      $process = Get-Process -Name $Name -ErrorAction SilentlyContinue
+      foreach ($p in $process) {
+        Write-Host "DIAG process $($p.Id), main window $($p.MainWindowHandle), title '$($p.MainWindowTitle)'"
+        $windows = $ae::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,
+          (New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, $p.Id)))
+        foreach ($w in $windows) {
+          Write-Host "DIAG   top-level '$($w.Current.Name)' $($w.Current.ClassName) handle $($w.Current.NativeWindowHandle) $($w.Current.BoundingRectangle)"
+          $found = $w.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+            (New-Object System.Windows.Automation.PropertyCondition($ae::AutomationIdProperty, "${page}Toggle")))
+          Write-Host "DIAG     has ${page}Toggle: $([bool]$found)"
         }
       }
-      Write-Host 'DIAG tree from the root found at the start:'
-      Show-Tree $root 0
-      Start-Sleep -Seconds 1
-      Write-Host 'DIAG tree from the window now:'
-      Show-Tree ($ae::FromHandle([IntPtr]$root.Current.NativeWindowHandle)) 0
       $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
       Save-Rect $screen.Left $screen.Top $screen.Right $screen.Bottom "failure-page-$page"
       throw
