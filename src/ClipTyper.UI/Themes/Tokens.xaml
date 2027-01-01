@@ -25,6 +25,8 @@
   <sys:Double x:Key="Space.L">16</sys:Double>
   <sys:Double x:Key="Space.XL">24</sys:Double>
   <sys:Double x:Key="Space.XXL">32</sys:Double>
+  <!-- Distance between the screen's edge and an OverlayWindow's content. -->
+  <Thickness x:Key="Inset.Overlay">16</Thickness>
   <!-- Distance between a window's edge and its content, and between stacked sections of a page. -->
   <Thickness x:Key="Inset.Window">24,0</Thickness>
   <Thickness x:Key="Gap.Section">0,0,0,28</Thickness>

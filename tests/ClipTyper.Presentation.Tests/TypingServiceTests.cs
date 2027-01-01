@@ -1,5 +1,3 @@
-using ClipTyper.Core.Settings;
-using ClipTyper.Core.Typing;
 using ClipTyper.Presentation.Resources;
 using ClipTyper.Presentation.Services;
 
@@ -7,12 +5,6 @@ namespace ClipTyper.Presentation.Tests;
 
 public sealed class TypingServiceTests
 {
-    private static readonly AppSettings NoStartDelay = new()
-    {
-        CountdownSeconds = 2,
-        Typing = new TypingOptions { Pacing = new PacingOptions { StartDelayMs = 0 } },
-    };
-
     [Fact]
     public async Task Reading_an_empty_clipboard_says_so()
     {
@@ -38,14 +30,15 @@ public sealed class TypingServiceTests
     [Fact]
     public Task Typing_waits_for_the_countdown_and_shows_each_second() => TestApp.RunOnClock(async () =>
     {
-        var app = new TestApp(NoStartDelay);
+        var app = new TestApp(TestApp.NoStartDelay);
         var typing = app.Typing.TypeAfterCountdownAsync("ab");
 
         Assert.True(app.Typing.IsBusy);
-        Assert.Equal(Strings.Status_Countdown.Format(2, app.Settings.Current.Hotkey), app.Status.Message);
+        Assert.Equal(TypingStage.Countdown, app.Typing.Activity.Stage);
+        Assert.Equal(Strings.Status_Countdown.Format(2), app.Typing.Activity.Message.Headline);
 
         app.Time.Advance(TimeSpan.FromSeconds(1));
-        Assert.Equal(Strings.Status_Countdown.Format(1, app.Settings.Current.Hotkey), app.Status.Message);
+        Assert.Equal(Strings.Status_Countdown.Format(1), app.Typing.Activity.Message.Headline);
         Assert.Empty(app.Platform.Sender.Sent);
 
         app.Time.Advance(TimeSpan.FromSeconds(1));
@@ -58,7 +51,7 @@ public sealed class TypingServiceTests
     [Fact]
     public Task The_toggle_stops_a_countdown_in_progress() => TestApp.RunOnClock(async () =>
     {
-        var app = new TestApp(NoStartDelay);
+        var app = new TestApp(TestApp.NoStartDelay);
         var typing = app.Typing.TypeAfterCountdownAsync("ab");
 
         await app.Typing.ToggleClipboardTypingAsync();
@@ -66,13 +59,13 @@ public sealed class TypingServiceTests
 
         Assert.False(app.Typing.IsBusy);
         Assert.Empty(app.Platform.Sender.Sent);
-        Assert.Equal(Strings.Status_Cancelled, app.Status.Message);
+        Assert.Equal(Strings.Outcome_Cancelled, app.Status.Message);
     });
 
     [Fact]
     public Task A_second_operation_is_ignored_while_one_runs() => TestApp.RunOnClock(async () =>
     {
-        var app = new TestApp(NoStartDelay) { Clipboard = { Text = "xyz" } };
+        var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "xyz" } };
         var typing = app.Typing.TypeAfterCountdownAsync("ab");
 
         var text = await app.Typing.ReadClipboardAsync();
@@ -82,5 +75,112 @@ public sealed class TypingServiceTests
 
         Assert.Null(text);
         Assert.Equal(2, app.Platform.Sender.Sent.Count);
+    });
+
+    [Fact]
+    public void Typing_reports_its_progress_and_result() => UiContext.Run(async () =>
+    {
+        var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "abcd" } };
+        var activities = new List<TypingActivity>();
+        app.Typing.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TypingService.Activity))
+            {
+                activities.Add(app.Typing.Activity);
+            }
+        };
+
+        await app.Typing.ToggleClipboardTypingAsync();
+
+        Assert.Equal(
+            [TypingStage.WaitingForKeyRelease, TypingStage.Typing, TypingStage.Completed],
+            activities.Select(activity => activity.Stage).Distinct());
+        Assert.Equal(1, app.Typing.Activity.Progress);
+        Assert.Equal(Strings.Outcome_Completed.Format(4), app.Status.Message);
+        Assert.False(app.Typing.CanResume);
+    });
+
+    [Fact]
+    public void An_interrupted_text_is_resumed_even_when_the_clipboard_has_changed() => UiContext.Run(async () =>
+    {
+        var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "abcdef" } };
+        app.InterruptAfter(2);
+        await app.Typing.ToggleClipboardTypingAsync();
+        Assert.True(app.Typing.CanResume);
+        Assert.Equal(Strings.Resume_Action.Format(4), app.Typing.ResumeLabel);
+        Assert.Equal(2 / 6d, app.Typing.Activity.Progress);
+
+        app.Clipboard.Text = "something else";
+        await app.Typing.ResumeAsync();
+
+        Assert.Equal("abcdef", app.TypedText);
+        Assert.Equal(TypingStage.Completed, app.Typing.Activity.Stage);
+        Assert.False(app.Typing.CanResume);
+    });
+
+    [Fact]
+    public void Another_text_takes_the_place_of_the_interrupted_one() => UiContext.Run(async () =>
+    {
+        var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "abcdef" } };
+        app.InterruptAfter(2);
+        await app.Typing.ToggleClipboardTypingAsync();
+
+        app.Clipboard.Text = "xy";
+        await app.Typing.ToggleClipboardTypingAsync();
+
+        Assert.Equal("abxy", app.TypedText);
+        Assert.False(app.Typing.CanResume);
+    });
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void A_text_that_never_begins_leaves_the_interrupted_one_resumable(string? clipboard) => UiContext.Run(async () =>
+    {
+        var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "abcdef" } };
+        app.InterruptAfter(2);
+        await app.Typing.ToggleClipboardTypingAsync();
+
+        app.Clipboard.Text = clipboard;
+        await app.Typing.ToggleClipboardTypingAsync();
+        Assert.Equal(TypingStage.Stopped, app.Typing.Activity.Stage);
+        await app.Typing.ResumeAsync();
+
+        Assert.Equal("abcdef", app.TypedText);
+    });
+
+    [Fact]
+    public void A_discarded_text_cannot_be_resumed() => UiContext.Run(async () =>
+    {
+        var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "abcdef" } };
+        app.InterruptAfter(2);
+        await app.Typing.ToggleClipboardTypingAsync();
+
+        app.Typing.DiscardUnfinished();
+        await app.Typing.ResumeAsync();
+
+        Assert.Equal("ab", app.TypedText);
+        Assert.Empty(app.Typing.ResumeLabel);
+    });
+
+    [Fact]
+    public Task Resuming_from_the_window_counts_down_first() => TestApp.RunOnClock(async () =>
+    {
+        var app = new TestApp(TestApp.NoStartDelay);
+        app.InterruptAfter(1);
+        var typing = app.Typing.TypeAfterCountdownAsync("abc");
+        app.Time.Advance(TimeSpan.FromSeconds(1));
+        app.Time.Advance(TimeSpan.FromSeconds(1));
+        await typing;
+
+        var resuming = app.Typing.ResumeAfterCountdownAsync();
+        Assert.Equal(TypingStage.Countdown, app.Typing.Activity.Stage);
+        Assert.False(app.Typing.CanResume);
+        app.Time.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal("a", app.TypedText);
+        app.Time.Advance(TimeSpan.FromSeconds(1));
+        await resuming;
+
+        Assert.Equal("abc", app.TypedText);
     });
 }

@@ -33,10 +33,26 @@
     <value>{0:N0} 個字元 · {1:N0} 行</value>
     <comment>{0} characters, {1} lines.</comment>
   </data>
+  <data name="Resume_Action" xml:space="preserve">
+    <value>續打剩下的 {0:N0} 字</value>
+    <comment>Button that types the rest of an interrupted text; {0} characters are left.</comment>
+  </data>
+  <data name="Overlay_Dismiss" xml:space="preserve">
+    <value>關閉，不再續打</value>
+    <comment>Tool tip and accessible name of the overlay's close button while a text can be resumed.</comment>
+  </data>
+  <data name="Overlay_Title" xml:space="preserve">
+    <value>ClipTyper 輸入進度</value>
+    <comment>Accessible name of the floating progress window.</comment>
+  </data>
   <data name="Tray_ToolTip" xml:space="preserve">
     <value>ClipTyper
 按 {0} 輸入剪貼簿文字</value>
     <comment>{0} is the hotkey, e.g. Ctrl+Shift+V.</comment>
+  </data>
+  <data name="Tray_ToolTipResume" xml:space="preserve">
+    <value>按 {0} 從中斷處續打</value>
+    <comment>A line added to Tray_ToolTip while there is something to resume; {0} is the hotkey.</comment>
   </data>
   <data name="Tray_Open" xml:space="preserve">
     <value>開啟 ClipTyper</value>
@@ -48,14 +64,50 @@
     <value>發生未預期的錯誤：
 {0}</value>
   </data>
+  <data name="Settings_GeneralGroup" xml:space="preserve">
+    <value>一般</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>主題</value>
+  </data>
+  <data name="Settings_ThemeDescription" xml:space="preserve">
+    <value>Windows 使用高對比主題時，一律以高對比顯示。</value>
+  </data>
+  <data name="Settings_ShowProgressOverlay" xml:space="preserve">
+    <value>浮動進度提示</value>
+  </data>
+  <data name="Settings_ShowProgressOverlayDescription" xml:space="preserve">
+    <value>輸入時在螢幕右下角顯示進度、剩餘時間與停止的原因，不會搶走焦點。</value>
+  </data>
+  <data name="Settings_StartsAtLogin" xml:space="preserve">
+    <value>登入 Windows 時自動啟動</value>
+  </data>
+  <data name="Settings_StartsAtLoginDescription" xml:space="preserve">
+    <value>不開視窗，直接在右下角的通知區域待命。</value>
+  </data>
+  <data name="Theme_System" xml:space="preserve">
+    <value>跟隨系統</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>淺色</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>深色</value>
+  </data>
   <data name="Settings_HotkeyGroup" xml:space="preserve">
-    <value>快捷鍵</value>
+    <value>全域快捷鍵</value>
   </data>
   <data name="Settings_Hotkey" xml:space="preserve">
-    <value>全域快捷鍵</value>
+    <value>輸入剪貼簿</value>
   </data>
   <data name="Settings_HotkeyDescription" xml:space="preserve">
     <value>點一下後按下新的組合鍵。需搭配 Ctrl、Alt 或 Win，F1–F24 可單獨使用。</value>
+  </data>
+  <data name="Settings_ResumeHotkey" xml:space="preserve">
+    <value>從中斷處續打</value>
+  </data>
+  <data name="Settings_ResumeHotkeyDescription" xml:space="preserve">
+    <value>只在有文字沒打完時才會啟用，平常不占用這組按鍵。</value>
   </data>
   <data name="Settings_HotkeyPrompt" xml:space="preserve">
     <value>請按下新的組合鍵</value>
@@ -185,17 +237,21 @@
     <value>已從剪貼簿載入 {0} 個字元。</value>
   </data>
   <data name="Status_Countdown" xml:space="preserve">
-    <value>{0} 秒後開始輸入，請切換到目標視窗…（按 {1} 或「停止」取消）</value>
-    <comment>{0} seconds left, {1} the hotkey.</comment>
+    <value>{0} 秒後開始輸入，請切換到目標視窗</value>
+    <comment>{0} seconds left.</comment>
   </data>
-  <data name="Status_Cancelled" xml:space="preserve">
-    <value>已取消。</value>
+  <data name="Status_CountdownHint" xml:space="preserve">
+    <value>按 {0} 取消。</value>
+    <comment>{0} is the hotkey.</comment>
   </data>
   <data name="Status_Error" xml:space="preserve">
     <value>發生錯誤：{0}</value>
   </data>
   <data name="Status_HotkeySet" xml:space="preserve">
     <value>快捷鍵已設為 {0}。</value>
+  </data>
+  <data name="Status_HotkeyInUse" xml:space="preserve">
+    <value>{0} 已經是另一個快捷鍵，請換一組。</value>
   </data>
   <data name="Status_HotkeyUnsupported" xml:space="preserve">
     <value>不支援這組按鍵。請用 Ctrl、Alt 或 Win 搭配 A–Z、0–9、F1–F24、Space、Insert 或 Pause。</value>
@@ -206,35 +262,56 @@
   <data name="Status_SettingsNotSaved" xml:space="preserve">
     <value>無法儲存設定：{0}</value>
   </data>
+  <data name="Status_LoginStartupNotChanged" xml:space="preserve">
+    <value>無法變更自動啟動：{0}</value>
+  </data>
   <data name="Status_WaitingForKeyRelease" xml:space="preserve">
     <value>請放開所有按鍵…</value>
   </data>
   <data name="Status_Typing" xml:space="preserve">
-    <value>正在輸入到「{0}」：{1}/{2}（按 Esc、任意鍵或點滑鼠即可中斷）</value>
-    <comment>{0} window title, {1} typed, {2} total.</comment>
+    <value>正在輸入到「{0}」</value>
+    <comment>{0} window title.</comment>
+  </data>
+  <data name="Status_TypingDetail" xml:space="preserve">
+    <value>{0:N0}/{1:N0} 字 · 約剩 {2} · 按任意鍵中斷</value>
+    <comment>{0} typed, {1} total, {2} a duration.</comment>
+  </data>
+  <data name="Duration_Seconds" xml:space="preserve">
+    <value>{0} 秒</value>
+  </data>
+  <data name="Duration_Minutes" xml:space="preserve">
+    <value>{0} 分 {1} 秒</value>
+  </data>
+  <data name="Duration_Hours" xml:space="preserve">
+    <value>{0} 小時 {1} 分</value>
   </data>
   <data name="Outcome_TypedCount" xml:space="preserve">
-    <value>（已輸入 {0}/{1} 個字元）</value>
-    <comment>Appended to interrupted outcomes.</comment>
+    <value>已輸入 {0:N0}/{1:N0} 字。</value>
+    <comment>After the reason for a stop.</comment>
   </data>
   <data name="Outcome_Completed" xml:space="preserve">
-    <value>完成：已輸入 {0} 個字元。</value>
+    <value>完成：已輸入 {0:N0} 字。</value>
   </data>
   <data name="Outcome_Cancelled" xml:space="preserve">
-    <value>已取消{0}。</value>
-    <comment>{0} is Outcome_TypedCount or empty.</comment>
+    <value>已取消。</value>
   </data>
   <data name="Outcome_InterruptedByInput" xml:space="preserve">
-    <value>偵測到鍵盤或滑鼠操作，已中斷{0}。</value>
+    <value>偵測到鍵盤或滑鼠操作，已中斷。</value>
   </data>
   <data name="Outcome_FocusChanged" xml:space="preserve">
-    <value>焦點視窗已改變，已中斷{0}。</value>
+    <value>焦點視窗已改變，已中斷。</value>
   </data>
   <data name="Outcome_InputBlocked" xml:space="preserve">
-    <value>Windows 拒絕了模擬輸入{0}。目標視窗可能以系統管理員身分執行，請以相同權限執行 ClipTyper。</value>
+    <value>Windows 拒絕了模擬輸入。</value>
+  </data>
+  <data name="Outcome_InputBlockedHint" xml:space="preserve">
+    <value>目標視窗可能以系統管理員身分執行，請以相同權限執行 ClipTyper。</value>
   </data>
   <data name="Outcome_KeysStillHeld" xml:space="preserve">
-    <value>仍有按鍵被按住，已放棄輸入。請放開所有按鍵後再試。</value>
+    <value>仍有按鍵被按住，已放棄輸入。</value>
+  </data>
+  <data name="Outcome_KeysStillHeldHint" xml:space="preserve">
+    <value>請放開所有按鍵後再試。</value>
   </data>
   <data name="Outcome_Busy" xml:space="preserve">
     <value>正在輸入中。</value>
@@ -243,15 +320,26 @@
     <value>沒有可輸入的文字。</value>
   </data>
   <data name="Outcome_TooLong" xml:space="preserve">
-    <value>文字太長（{0} 字元），已拒絕輸入。可在設定中調高「最大字數」。</value>
+    <value>文字太長，已拒絕輸入。</value>
+  </data>
+  <data name="Outcome_TooLongHint" xml:space="preserve">
+    <value>共 {0} 字元，可在設定中調高「最大字數」。</value>
+    <comment>{0} is the length and the limit, e.g. 60000/50000.</comment>
   </data>
   <data name="Outcome_NoTargetWindow" xml:space="preserve">
     <value>找不到目前的焦點視窗。</value>
   </data>
   <data name="Outcome_TargetIsSelf" xml:space="preserve">
-    <value>焦點仍在 ClipTyper 上。倒數送出時請在倒數期間點選目標視窗；使用快捷鍵時請先點選目標視窗。</value>
+    <value>焦點仍在 ClipTyper 上。</value>
+  </data>
+  <data name="Outcome_TargetIsSelfHint" xml:space="preserve">
+    <value>倒數送出時請在倒數期間點選目標視窗；使用快捷鍵時請先點選目標視窗。</value>
   </data>
   <data name="Outcome_UnsupportedCharacters" xml:space="preserve">
-    <value>目前的鍵盤配置無法用按鍵輸入這些字元：{0}。請在設定中把輸入方式改成「Unicode」。</value>
+    <value>目前的鍵盤配置打不出某些字元。</value>
+  </data>
+  <data name="Outcome_UnsupportedCharactersHint" xml:space="preserve">
+    <value>{0}。請在設定中把輸入方式改成「Unicode」。</value>
+    <comment>{0} lists the characters.</comment>
   </data>
 </root>

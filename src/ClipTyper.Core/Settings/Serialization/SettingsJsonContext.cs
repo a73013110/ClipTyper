@@ -13,6 +13,6 @@ namespace ClipTyper.Core.Settings.Serialization;
     UseStringEnumConverter = true,
     ReadCommentHandling = JsonCommentHandling.Skip,
     AllowTrailingCommas = true,
-    Converters = [typeof(HotkeyJsonConverter), typeof(InputModeJsonConverter)])]
+    Converters = [typeof(HotkeyJsonConverter), typeof(InputModeJsonConverter), typeof(ThemePreferenceJsonConverter)])]
 [JsonSerializable(typeof(AppSettings))]
 internal sealed partial class SettingsJsonContext : JsonSerializerContext;

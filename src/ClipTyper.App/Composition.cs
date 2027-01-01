@@ -17,9 +17,10 @@ internal static class Composition
         new ServiceCollection()
             .AddSingleton(TimeProvider.System)
             .AddSingleton<ISettingsStore>(new JsonSettingsStore(SettingsPath))
-            .AddWindowsPlatform(messageWindowClass: $"{AppName}.MessageWindow")
+            .AddWindowsPlatform(AppName, loginArguments: LaunchOptions.BackgroundArgument)
             .AddPresentation()
             .AddSingleton<ShellWindow>()
+            .AddSingleton<ProgressOverlay>()
             .AddSingleton<TrayController>()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 

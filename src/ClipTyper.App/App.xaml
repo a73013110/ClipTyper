@@ -18,6 +18,11 @@
       <sys:String x:Key="Icon.Paste">&#xE77F;</sys:String>
       <sys:String x:Key="Icon.Send">&#xE724;</sys:String>
       <sys:String x:Key="Icon.Stop">&#xE71A;</sys:String>
+      <sys:String x:Key="Icon.Resume">&#xE768;</sys:String>
+      <sys:String x:Key="Icon.Close">&#xE711;</sys:String>
+      <sys:String x:Key="Icon.Typing">&#xE765;</sys:String>
+      <sys:String x:Key="Icon.Completed">&#xE73E;</sys:String>
+      <sys:String x:Key="Icon.Stopped">&#xE946;</sys:String>
       <sys:String x:Key="Icon.Settings">&#xE713;</sys:String>
 
       <!-- Each view model is shown by its view (view-model-first navigation). -->
@@ -28,7 +33,7 @@
         <views:SettingsView />
       </DataTemplate>
 
-      <!-- The hotkey box on the settings page (Controls/ShortcutRecorder). -->
+      <!-- The hotkey boxes on the settings page (Controls/ShortcutRecorder). -->
       <Style TargetType="controls:ShortcutRecorder">
         <Setter Property="MinWidth" Value="168" />
         <Setter Property="Height" Value="{StaticResource Size.Control}" />

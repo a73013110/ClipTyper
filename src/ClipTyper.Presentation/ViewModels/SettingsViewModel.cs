@@ -1,4 +1,6 @@
 using System.Runtime.CompilerServices;
+using System.Security;
+using ClipTyper.Core.Desktop;
 using ClipTyper.Core.Input;
 using ClipTyper.Core.Settings;
 using ClipTyper.Core.Text;
@@ -6,7 +8,6 @@ using ClipTyper.Core.Typing;
 using ClipTyper.Presentation.Resources;
 using ClipTyper.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 
 namespace ClipTyper.Presentation.ViewModels;
 
@@ -17,51 +18,65 @@ namespace ClipTyper.Presentation.ViewModels;
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly SettingsService _settings;
-    private readonly HotkeyService _hotkeys;
+    private readonly ILoginStartup _loginStartup;
     private readonly StatusService _status;
-    private IDisposable? _hotkeySuspension;
 
-    public SettingsViewModel(SettingsService settings, HotkeyService hotkeys, StatusService status)
+    public SettingsViewModel(SettingsService settings, HotkeyService hotkeys, ILoginStartup loginStartup, StatusService status)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
-        _hotkeys = hotkeys ?? throw new ArgumentNullException(nameof(hotkeys));
+        _loginStartup = loginStartup ?? throw new ArgumentNullException(nameof(loginStartup));
         _status = status ?? throw new ArgumentNullException(nameof(status));
+        TypeHotkey = new(settings, hotkeys, status, s => s.Hotkey, (s, hotkey) => s with { Hotkey = hotkey });
+        ResumeHotkey = new(settings, hotkeys, status, s => s.ResumeHotkey, (s, hotkey) => s with { ResumeHotkey = hotkey });
 
         // A change from anywhere, including a value the sanitizer corrected, refreshes every field.
-        _settings.Changed += (_, _) => OnPropertyChanged(string.Empty);
+        _settings.Changed += (_, _) => Refresh();
     }
 
-    public static IReadOnlyList<InputModeOption> InputModes { get; } =
+    public static IReadOnlyList<ChoiceOption<ThemePreference>> Themes { get; } =
+    [
+        new(ThemePreference.System, Strings.Theme_System),
+        new(ThemePreference.Light, Strings.Theme_Light),
+        new(ThemePreference.Dark, Strings.Theme_Dark),
+    ];
+
+    public static IReadOnlyList<ChoiceOption<InputMode>> InputModes { get; } =
     [
         new(InputMode.Unicode, Strings.InputMode_Unicode, Strings.InputMode_UnicodeDescription),
         new(InputMode.Keyboard, Strings.InputMode_Keyboard, Strings.InputMode_KeyboardDescription),
     ];
 
-    /// <summary>Keys of the global hotkey, e.g. Ctrl, Shift, V.</summary>
-    public IReadOnlyList<string> HotkeyKeys => Current.Hotkey.GetKeyLabels();
+    /// <summary>Types the clipboard.</summary>
+    public HotkeySettingViewModel TypeHotkey { get; }
 
-    /// <summary>
-    /// <see langword="true"/> while the user records a new hotkey. The current one is released meanwhile, so pressing it
-    /// records it instead of typing; setting this back to <see langword="false"/> registers the hotkey again.
-    /// </summary>
-    public bool IsRecordingHotkey
+    /// <summary>Resumes an interrupted text.</summary>
+    public HotkeySettingViewModel ResumeHotkey { get; }
+
+    public ThemePreference Theme
     {
-        get => _hotkeySuspension is not null;
+        get => Current.Theme;
+        set => Update(s => s with { Theme = value });
+    }
+
+    public bool ShowProgressOverlay
+    {
+        get => Current.ShowProgressOverlay;
+        set => Update(s => s with { ShowProgressOverlay = value });
+    }
+
+    /// <summary>Kept by the system rather than in the settings file, so it is always asked for afresh.</summary>
+    public bool StartsAtLogin
+    {
+        get => _loginStartup.IsEnabled;
         set
         {
-            if (value == IsRecordingHotkey)
+            try
             {
-                return;
+                _loginStartup.SetEnabled(value);
             }
-
-            if (value)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
             {
-                _hotkeySuspension = _hotkeys.Suspend();
-            }
-            else
-            {
-                _hotkeySuspension!.Dispose();
-                _hotkeySuspension = null;
+                _status.Report(Strings.Status_LoginStartupNotChanged.Format(ex.Message));
             }
 
             OnPropertyChanged();
@@ -81,7 +96,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>The selected mode's explanation, shown under the setting.</summary>
-    public string InputModeDescription => InputModes.First(option => option.Mode == InputMode).Description;
+    public string? InputModeDescription => InputModes.First(option => option.Value == InputMode).Description;
 
     public int MaxLength
     {
@@ -161,24 +176,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => UpdateText(t => t with { ConvertFullWidthToHalfWidth = value });
     }
 
+    /// <summary>Reads every field again. Call when the page is shown: the user can change starting at login in Windows too.</summary>
+    public void Refresh() => OnPropertyChanged(string.Empty);
+
     private AppSettings Current => _settings.Current;
 
     private TypingOptions Typing => Current.Typing;
-
-    /// <summary>Sets the hotkey from a combination the user pressed, and ends recording when it is valid.</summary>
-    [RelayCommand]
-    private void RecordHotkey(KeyCombination keys)
-    {
-        if (!Hotkey.TryCreate(keys.Modifiers, keys.VirtualKey, out var hotkey))
-        {
-            _status.Report(Strings.Status_HotkeyUnsupported);
-            return;
-        }
-
-        Update(s => s with { Hotkey = hotkey }, nameof(HotkeyKeys));
-        _status.Report(Strings.Status_HotkeySet.Format(hotkey));
-        IsRecordingHotkey = false;
-    }
 
     /// <summary>
     /// Applies a change. When the sanitized result equals the current settings (e.g. an out-of-range value clamped back to

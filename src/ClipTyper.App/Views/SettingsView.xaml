@@ -15,10 +15,30 @@
     <StackPanel MaxWidth="680" Margin="24,4,24,24">
       <TextBlock Style="{StaticResource Text.Title}" Margin="2,0,0,20" Text="{x:Static res:Strings.Shell_Settings}" />
 
+      <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="{x:Static res:Strings.Settings_GeneralGroup}">
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_Theme}" Description="{x:Static res:Strings.Settings_ThemeDescription}">
+          <ListBox Style="{StaticResource Segmented}" AutomationProperties.AutomationId="ThemeChoice"
+                   AutomationProperties.Name="{x:Static res:Strings.Settings_Theme}"
+                   ItemsSource="{Binding Themes}" DisplayMemberPath="Title" SelectedValuePath="Value"
+                   SelectedValue="{Binding Theme}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_ShowProgressOverlay}" Description="{x:Static res:Strings.Settings_ShowProgressOverlayDescription}">
+          <CheckBox AutomationProperties.Name="{x:Static res:Strings.Settings_ShowProgressOverlay}" IsChecked="{Binding ShowProgressOverlay}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_StartsAtLogin}" Description="{x:Static res:Strings.Settings_StartsAtLoginDescription}">
+          <CheckBox AutomationProperties.AutomationId="StartsAtLogin" AutomationProperties.Name="{x:Static res:Strings.Settings_StartsAtLogin}"
+                    IsChecked="{Binding StartsAtLogin}" />
+        </ui:SettingRow>
+      </HeaderedItemsControl>
+
       <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="{x:Static res:Strings.Settings_HotkeyGroup}">
         <ui:SettingRow Header="{x:Static res:Strings.Settings_Hotkey}" Description="{x:Static res:Strings.Settings_HotkeyDescription}">
-          <controls:ShortcutRecorder AutomationProperties.Name="{x:Static res:Strings.Settings_Hotkey}" Keys="{Binding HotkeyKeys}"
-                                     Command="{Binding RecordHotkeyCommand}" IsRecording="{Binding IsRecordingHotkey}" />
+          <controls:ShortcutRecorder AutomationProperties.Name="{x:Static res:Strings.Settings_Hotkey}" Keys="{Binding TypeHotkey.Keys}"
+                                     Command="{Binding TypeHotkey.RecordCommand}" IsRecording="{Binding TypeHotkey.IsRecording}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_ResumeHotkey}" Description="{x:Static res:Strings.Settings_ResumeHotkeyDescription}">
+          <controls:ShortcutRecorder AutomationProperties.Name="{x:Static res:Strings.Settings_ResumeHotkey}" Keys="{Binding ResumeHotkey.Keys}"
+                                     Command="{Binding ResumeHotkey.RecordCommand}" IsRecording="{Binding ResumeHotkey.IsRecording}" />
         </ui:SettingRow>
         <ui:SettingRow Header="{x:Static res:Strings.Settings_Countdown}" Description="{x:Static res:Strings.Settings_CountdownDescription}">
           <TextBox Style="{StaticResource TextBox.Number}" ui:TextFieldAssist.Suffix="{x:Static res:Strings.Unit_Seconds}"
@@ -29,7 +49,7 @@
       <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="{x:Static res:Strings.Settings_InputGroup}">
         <ui:SettingRow Header="{x:Static res:Strings.Settings_InputMode}" Description="{Binding InputModeDescription}">
           <ListBox Style="{StaticResource Segmented}" AutomationProperties.Name="{x:Static res:Strings.Settings_InputMode}"
-                   ItemsSource="{Binding InputModes}" DisplayMemberPath="Title" SelectedValuePath="Mode"
+                   ItemsSource="{Binding InputModes}" DisplayMemberPath="Title" SelectedValuePath="Value"
                    SelectedValue="{Binding InputMode}" />
         </ui:SettingRow>
         <ui:SettingRow Header="{x:Static res:Strings.Settings_MaxLength}" Description="{x:Static res:Strings.Settings_MaxLengthDescription}">
