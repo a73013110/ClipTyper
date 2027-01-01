@@ -190,6 +190,29 @@ internal static class Driver
             : Keystroke.ForUnicode(r)),
     ];
 
+    /// <summary>Types the keystrokes, and checks before each that the app would have gone on: that it sees the focus in the target.</summary>
+    /// <returns>1 when the app would have stopped although nothing took the focus away, else 0.</returns>
+    private static int Type(
+        IReadOnlyList<Keystroke> keystrokes, Strategy strategy, ClipTyper.Core.Typing.TargetWindow target, Action<Keystroke>? typed = null)
+    {
+        var focusLost = 0;
+        foreach (var keystroke in keystrokes)
+        {
+            focusLost += Platform.HasFocus(target) ? 0 : 1;
+            if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
+            {
+                Console.WriteLine("   SendInput refused the input");
+                break;
+            }
+
+            Thread.Sleep(strategy.DelayMs);
+            typed?.Invoke(keystroke);
+        }
+
+        Console.WriteLine($"   the target seemed to lose the focus {focusLost} times");
+        return focusLost > 0 ? 1 : 0;
+    }
+
     public static int Run(Options options)
     {
         var dir = options.Require("dir");
@@ -223,22 +246,14 @@ internal static class Driver
             }
 
             var foreground = Program.Native.GetForegroundWindow();
-            var layout = new Win32TypingPlatform().GetKeyboardLayout(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false));
+            var target = Platform.GetForegroundWindow() ?? throw new InvalidOperationException("No window is in the foreground.");
+            var layout = Platform.GetKeyboardLayout(target);
             var keystrokes = strategy.Plan(text, layout);
             Console.WriteLine($"== {id}: ack={ack}, foreground={foreground:x} (wanted {focusWindow:x}), layout={Program.LayoutOf(foreground)}, {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
 
-            using (Platform.SuspendInputMethod(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false)))
+            using (Platform.SuspendInputMethod(target))
             {
-                foreach (var keystroke in keystrokes)
-                {
-                    if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
-                    {
-                        Console.WriteLine("   SendInput refused the input");
-                        break;
-                    }
-
-                    Thread.Sleep(strategy.DelayMs);
-                }
+                failures += Type(keystrokes, strategy, target);
 
                 if (focusIme is not null)
                 {
@@ -308,32 +323,26 @@ internal static class Driver
             }
 
             var foreground = Program.Native.GetForegroundWindow();
-            var layout = new Win32TypingPlatform().GetKeyboardLayout(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false));
+            var target = Platform.GetForegroundWindow() ?? throw new InvalidOperationException("No window is in the foreground.");
+            var layout = Platform.GetKeyboardLayout(target);
             var keystrokes = strategy.Plan(text, layout);
             Console.WriteLine($"== {name}/{strategy.Name}: foreground={foreground:x} (wanted {window:x}), layout={Program.LayoutOf(foreground)}, {keystrokes.Count} keystrokes, {strategy.DelayMs} ms");
             var shotAt = options.Get("shot-after")?.EnumerateRunes().ToHashSet() ?? [];
-            using (Platform.SuspendInputMethod(new ClipTyper.Core.Typing.TargetWindow(foreground, string.Empty, false)))
+            using (Platform.SuspendInputMethod(target))
             {
                 if (options.Get("ime") is not null)
                 {
                     Console.WriteLine($"   while typing: {ExternalIme.Describe(foreground)}");
                 }
 
-                foreach (var keystroke in keystrokes)
+                failures += Type(keystrokes, strategy, target, keystroke =>
                 {
-                    if (!(strategy.Sender?.Invoke(keystroke) ?? Win32KeySender.Instance.Send(keystroke)))
-                    {
-                        Console.WriteLine("   SendInput refused the input");
-                        break;
-                    }
-
-                    Thread.Sleep(strategy.DelayMs);
                     if (shotAt.Remove(keystroke.Character))
                     {
                         Thread.Sleep(1000);
                         Screenshot.Print(foreground, $"{strategy.Name} after {keystroke.Character}");
                     }
-                }
+                });
 
                 Thread.Sleep(2000);
             }
