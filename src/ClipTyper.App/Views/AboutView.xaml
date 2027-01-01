@@ -1,0 +1,42 @@
+<UserControl x:Class="ClipTyper.App.Views.AboutView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="urn:ClipTyper.UI"
+             xmlns:res="clr-namespace:ClipTyper.Presentation.Resources;assembly=ClipTyper.Presentation"
+             xmlns:vm="clr-namespace:ClipTyper.Presentation.ViewModels;assembly=ClipTyper.Presentation"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:AboutViewModel}"
+             Focusable="False">
+  <!-- What this program is, which version, and where its source code and license are. -->
+  <HeaderedContentControl Style="{StaticResource Page.Scrolling}" Header="{x:Static res:Strings.Shell_About}">
+    <StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="{StaticResource Gap.Section}">
+        <Image Width="56" Height="56" Source="{StaticResource AppIcon}" />
+        <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+          <TextBlock Style="{StaticResource Text.Subtitle}" Text="{Binding App.Name}" />
+          <TextBlock Style="{StaticResource Text.Caption}" Margin="0,2,0,0" Text="{x:Static res:Strings.About_Tagline}" />
+        </StackPanel>
+      </StackPanel>
+
+      <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="{x:Static res:Strings.About_ProjectGroup}">
+        <ui:SettingRow Header="{x:Static res:Strings.About_Version}" Description="{Binding Build}">
+          <TextBlock AutomationProperties.AutomationId="Version" Text="{Binding App.Version}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.About_Repository}" Description="{Binding RepositoryName}">
+          <Button AutomationProperties.AutomationId="OpenRepository" Content="{x:Static res:Strings.About_OpenRepository}"
+                  ui:ButtonAssist.Icon="{StaticResource Icon.OpenLink}"
+                  Command="{Binding OpenLinkCommand}" CommandParameter="{Binding App.Repository}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:Strings.About_License}" Description="{Binding App.License}">
+          <Button AutomationProperties.AutomationId="OpenLicense" Content="{x:Static res:Strings.About_OpenLicense}"
+                  ui:ButtonAssist.Icon="{StaticResource Icon.OpenLink}"
+                  Command="{Binding OpenLinkCommand}" CommandParameter="{Binding App.LicensePage}" />
+        </ui:SettingRow>
+      </HeaderedItemsControl>
+
+      <TextBlock Style="{StaticResource Text.Caption}" Margin="2,-12,0,0" Text="{Binding App.Copyright}" />
+    </StackPanel>
+  </HeaderedContentControl>
+</UserControl>

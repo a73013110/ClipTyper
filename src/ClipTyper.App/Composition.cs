@@ -3,6 +3,7 @@ using ClipTyper.App.Tray;
 using ClipTyper.App.Views;
 using ClipTyper.Core.Settings;
 using ClipTyper.Presentation;
+using ClipTyper.Presentation.Services;
 using ClipTyper.Windows;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,7 +19,7 @@ internal static class Composition
             .AddSingleton(TimeProvider.System)
             .AddSingleton<ISettingsStore>(new JsonSettingsStore(SettingsPath))
             .AddWindowsPlatform(AppName, loginArguments: LaunchOptions.BackgroundArgument)
-            .AddPresentation()
+            .AddPresentation(AppInfo.FromAssembly(typeof(Composition).Assembly))
             .AddSingleton<ShellWindow>()
             .AddSingleton<ProgressOverlay>()
             .AddSingleton<TrayController>()

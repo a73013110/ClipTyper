@@ -27,6 +27,11 @@ internal sealed class TestApp
 
     public FakeLoginStartup LoginStartup { get; } = new();
 
+    public FakeWebBrowser Browser { get; } = new();
+
+    public AppInfo Info { get; } = new(
+        "MyApp", "1.2.3", "0123456789abcdef", "Copyright © me", "MIT", new Uri("https://example.com/me/my-app"));
+
     public InMemorySettingsStore Store { get; }
 
     public StatusService Status { get; } = new();
