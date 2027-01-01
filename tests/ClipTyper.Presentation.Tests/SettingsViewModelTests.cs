@@ -2,6 +2,8 @@ using ClipTyper.Core.Input;
 using ClipTyper.Core.Settings;
 using ClipTyper.Presentation.Resources;
 using ClipTyper.Presentation.ViewModels;
+using DesktopKit.Core.Input;
+using DesktopKit.Presentation.Resources;
 
 namespace ClipTyper.Presentation.Tests;
 
@@ -11,7 +13,7 @@ public sealed class SettingsViewModelTests
     {
         var app = new TestApp();
         app.Hotkeys.Start();
-        return (app, new SettingsViewModel(app.Settings, app.Hotkeys, app.LoginStartup, app.Status));
+        return (app, new SettingsViewModel(app.Settings, app.HotkeyManager, app.LoginStartup, app.Status));
     }
 
     [Fact]
@@ -63,45 +65,6 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
-    public void The_theme_offers_every_preference()
-    {
-        var (app, viewModel) = Create();
-        Assert.Equal(Enum.GetValues<ThemePreference>(), SettingsViewModel.Themes.Select(option => option.Value));
-
-        viewModel.Theme = ThemePreference.Dark;
-
-        Assert.Equal(ThemePreference.Dark, app.Store.Saved?.Theme);
-    }
-
-    [Fact]
-    public void Starting_at_login_is_off_until_turned_on_and_asked_of_the_system()
-    {
-        var (app, viewModel) = Create();
-        Assert.False(viewModel.StartsAtLogin);
-
-        viewModel.StartsAtLogin = true;
-        Assert.True(app.LoginStartup.IsEnabled);
-
-        app.LoginStartup.IsEnabled = false; // Turned off in Windows.
-        Assert.False(viewModel.StartsAtLogin);
-    }
-
-    [Fact]
-    public void A_refused_change_of_starting_at_login_shows_what_still_applies_and_why()
-    {
-        var (app, viewModel) = Create();
-        app.LoginStartup.Failure = new UnauthorizedAccessException("no access");
-        var changed = new List<string?>();
-        viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-
-        viewModel.StartsAtLogin = true;
-
-        Assert.False(viewModel.StartsAtLogin);
-        Assert.Equal([nameof(SettingsViewModel.StartsAtLogin)], changed);
-        Assert.Equal(Strings.Status_LoginStartupNotChanged.Format("no access"), app.Status.Message);
-    }
-
-    [Fact]
     public void Recording_releases_the_hotkeys_and_a_valid_combination_ends_it()
     {
         var (app, viewModel) = Create();
@@ -116,20 +79,7 @@ public sealed class SettingsViewModelTests
         Assert.Equal("Ctrl+Alt+F8", app.Settings.Current.Hotkey.ToString());
         Assert.Equal([app.Settings.Current.Hotkey], app.GlobalHotkeys.Active);
         Assert.Equal(["Ctrl", "Alt", "F8"], setting.Keys);
-        Assert.Equal(Hotkey.DefaultResume, app.Settings.Current.ResumeHotkey);
-    }
-
-    [Fact]
-    public void An_unsupported_combination_keeps_recording()
-    {
-        var (app, viewModel) = Create();
-        viewModel.TypeHotkey.IsRecording = true;
-
-        viewModel.TypeHotkey.RecordCommand.Execute(new KeyCombination(KeyModifiers.None, 0x41)); // A, with no modifier
-
-        Assert.True(viewModel.TypeHotkey.IsRecording);
-        Assert.Equal(Hotkey.Default, app.Settings.Current.Hotkey);
-        Assert.Equal(Strings.Status_HotkeyUnsupported, app.Status.Message);
+        Assert.Equal(AppSettings.DefaultResumeHotkey, app.Settings.Current.ResumeHotkey);
     }
 
     [Fact]
@@ -138,10 +88,10 @@ public sealed class SettingsViewModelTests
         var (app, viewModel) = Create();
         viewModel.ResumeHotkey.IsRecording = true;
 
-        viewModel.ResumeHotkey.RecordCommand.Execute(new KeyCombination(Hotkey.Default.Modifiers, Hotkey.Default.VirtualKey));
+        viewModel.ResumeHotkey.RecordCommand.Execute(new KeyCombination(AppSettings.DefaultHotkey.Modifiers, AppSettings.DefaultHotkey.VirtualKey));
 
         Assert.True(viewModel.ResumeHotkey.IsRecording);
-        Assert.Equal(Hotkey.DefaultResume, app.Settings.Current.ResumeHotkey);
-        Assert.Equal(Strings.Status_HotkeyInUse.Format(Hotkey.Default), app.Status.Message);
+        Assert.Equal(AppSettings.DefaultResumeHotkey, app.Settings.Current.ResumeHotkey);
+        Assert.Equal(KitStrings.Status_HotkeyInUse.Format(AppSettings.DefaultHotkey), app.Status.Message);
     }
 }

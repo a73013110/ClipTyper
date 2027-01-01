@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Host and views: the composition root (Program, Composition), WPF views bound to the Presentation view models,
-    and app-specific controls. Everything else lives in the layers below.
+    The program: what it is made of (Composition) and ClipTyper's views, bound to the Presentation view models.
+    DesktopKit.App runs it.
   -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -19,12 +19,9 @@
     <Page Include="App.xaml" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\ClipTyper.Core\ClipTyper.Core.csproj" />
     <ProjectReference Include="..\ClipTyper.Windows\ClipTyper.Windows.csproj" />
     <ProjectReference Include="..\ClipTyper.Presentation\ClipTyper.Presentation.csproj" />
-    <ProjectReference Include="..\ClipTyper.UI\ClipTyper.UI.csproj" />
+    <ProjectReference Include="$(KitRoot)DesktopKit.App\DesktopKit.App.csproj" />
   </ItemGroup>
 </Project>

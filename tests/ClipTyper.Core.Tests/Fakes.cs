@@ -1,5 +1,6 @@
 using ClipTyper.Core.Input;
 using ClipTyper.Core.Typing;
+using DesktopKit.Core.Input;
 
 namespace ClipTyper.Core.Tests;
 

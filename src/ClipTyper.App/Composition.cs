@@ -1,31 +1,27 @@
-using System.IO;
-using ClipTyper.App.Tray;
 using ClipTyper.App.Views;
-using ClipTyper.Core.Settings;
+using ClipTyper.Core.Typing;
 using ClipTyper.Presentation;
 using ClipTyper.Presentation.Services;
-using ClipTyper.Windows;
+using ClipTyper.Presentation.ViewModels;
+using ClipTyper.Windows.Typing;
+using DesktopKit.Presentation.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ClipTyper.App;
 
-/// <summary>The composition root: the one place that knows every concrete type and how they fit together.</summary>
+/// <summary>What ClipTyper adds to the services of DesktopKit, and what it starts.</summary>
 internal static class Composition
 {
-    private const string AppName = "ClipTyper";
+    public static void ConfigureServices(IServiceCollection services) => services
+        .AddSingleton<ITypingPlatform, Win32TypingPlatform>()
+        .AddPresentation()
+        .AddSingleton<IShellViewModel>(provider => provider.GetRequiredService<ShellViewModel>())
+        .AddSingleton<ShellWindow>()
+        .AddSingleton<ProgressOverlay>();
 
-    public static ServiceProvider CreateServiceProvider() =>
-        new ServiceCollection()
-            .AddSingleton(TimeProvider.System)
-            .AddSingleton<ISettingsStore>(new JsonSettingsStore(SettingsPath))
-            .AddWindowsPlatform(AppName, loginArguments: LaunchOptions.BackgroundArgument)
-            .AddPresentation(AppInfo.FromAssembly(typeof(Composition).Assembly))
-            .AddSingleton<ShellWindow>()
-            .AddSingleton<ProgressOverlay>()
-            .AddSingleton<TrayController>()
-            .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
-
-    /// <summary>%APPDATA%\ClipTyper\settings.json: roams with the user's profile, as settings should.</summary>
-    private static string SettingsPath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName, "settings.json");
+    public static void Start(IServiceProvider services)
+    {
+        _ = services.GetRequiredService<ProgressOverlay>(); // Shows itself when there is progress to show.
+        services.GetRequiredService<HotkeyService>().Start();
+    }
 }

@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DesktopKit.Core.Settings;
+using DesktopKit.Core.Settings.Serialization;
 
 namespace ClipTyper.Core.Settings.Serialization;
 
@@ -8,11 +10,9 @@ namespace ClipTyper.Core.Settings.Serialization;
 /// so the domain types themselves carry no serialization attributes.
 /// </summary>
 [JsonSourceGenerationOptions(
-    WriteIndented = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-    UseStringEnumConverter = true,
     ReadCommentHandling = JsonCommentHandling.Skip,
     AllowTrailingCommas = true,
-    Converters = [typeof(HotkeyJsonConverter), typeof(InputModeJsonConverter), typeof(ThemePreferenceJsonConverter)])]
+    Converters = [typeof(HotkeyJsonConverter), typeof(InputModeJsonConverter), typeof(TolerantEnumJsonConverter<ThemePreference>)])]
 [JsonSerializable(typeof(AppSettings))]
-internal sealed partial class SettingsJsonContext : JsonSerializerContext;
+public sealed partial class SettingsJsonContext : JsonSerializerContext;

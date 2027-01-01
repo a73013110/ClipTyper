@@ -1,5 +1,6 @@
 using ClipTyper.Core.Typing;
 using ClipTyper.Presentation.Resources;
+using DesktopKit.Presentation.Resources;
 
 namespace ClipTyper.Presentation.Services;
 

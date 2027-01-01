@@ -1,5 +1,7 @@
 using ClipTyper.Presentation.Resources;
 using ClipTyper.Presentation.Services;
+using DesktopKit.Presentation.Resources;
+using DesktopKit.Testing;
 
 namespace ClipTyper.Presentation.Tests;
 

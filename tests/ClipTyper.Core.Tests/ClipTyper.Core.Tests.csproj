@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The domain: text normalization, keystroke planning, the typing engine and settings. Runs on any OS. -->
+  <!-- The domain: text normalization, keystroke planning, the typing engine and the settings file. Runs on any OS. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>

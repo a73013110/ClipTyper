@@ -1,12 +1,14 @@
 using ClipTyper.Core.Input;
+using ClipTyper.Core.Settings;
 using ClipTyper.Presentation.Resources;
+using DesktopKit.Core.Input;
+using DesktopKit.Presentation.Resources;
+using DesktopKit.Testing;
 
 namespace ClipTyper.Presentation.Tests;
 
 public sealed class HotkeyServiceTests
 {
-    private static Hotkey Parse(string text) => Hotkey.TryParse(text, out var hotkey) ? hotkey : throw new ArgumentException(text);
-
     [Fact]
     public void Start_registers_the_saved_hotkey()
     {
@@ -21,12 +23,12 @@ public sealed class HotkeyServiceTests
     public void A_hotkey_held_by_another_program_is_reported()
     {
         var app = new TestApp();
-        app.GlobalHotkeys.Taken.Add(Hotkey.Default);
+        app.GlobalHotkeys.Taken.Add(AppSettings.DefaultHotkey);
 
         app.Hotkeys.Start();
 
         Assert.Empty(app.GlobalHotkeys.Active);
-        Assert.Equal(Strings.Status_HotkeyUnavailable.Format(Hotkey.Default), app.Status.Message);
+        Assert.Equal(KitStrings.Status_HotkeyUnavailable.Format(AppSettings.DefaultHotkey), app.Status.Message);
     }
 
     [Fact]
@@ -34,7 +36,7 @@ public sealed class HotkeyServiceTests
     {
         var app = new TestApp();
         app.Hotkeys.Start();
-        var hotkey = Parse("Ctrl+Alt+F8");
+        var hotkey = Hotkey.Parse("Ctrl+Alt+F8");
 
         _ = app.Settings.Update(s => s with { Hotkey = hotkey });
 
@@ -53,31 +55,12 @@ public sealed class HotkeyServiceTests
     }
 
     [Fact]
-    public void The_hotkey_is_released_while_suspended_and_registered_again_after()
-    {
-        var app = new TestApp();
-        app.Hotkeys.Start();
-
-        var outer = app.Hotkeys.Suspend();
-        var inner = app.Hotkeys.Suspend();
-        Assert.Empty(app.GlobalHotkeys.Active);
-
-        inner.Dispose();
-        Assert.Empty(app.GlobalHotkeys.Active);
-
-        outer.Dispose();
-        outer.Dispose(); // A second dispose is harmless.
-        Assert.Equal([app.Settings.Current.Hotkey], app.GlobalHotkeys.Active);
-        Assert.Equal(2, app.GlobalHotkeys.Registrations.Count);
-    }
-
-    [Fact]
     public void Pressing_the_hotkey_types_the_clipboard() => UiContext.Run(async () =>
     {
         var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "abc" } };
         app.Hotkeys.Start();
 
-        app.GlobalHotkeys.Press(Hotkey.Default);
+        app.GlobalHotkeys.Press(AppSettings.DefaultHotkey);
         while (app.Typing.IsBusy)
         {
             await Task.Yield();
@@ -91,22 +74,22 @@ public sealed class HotkeyServiceTests
     {
         var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "abcd" } };
         app.Hotkeys.Start();
-        Assert.Equal([Hotkey.Default], app.GlobalHotkeys.Active);
+        Assert.Equal([AppSettings.DefaultHotkey], app.GlobalHotkeys.Active);
 
         app.InterruptAfter(1);
         await app.Typing.ToggleClipboardTypingAsync();
-        Assert.Equal([Hotkey.Default, Hotkey.DefaultResume], app.GlobalHotkeys.Active);
-        Assert.Equal(Hotkey.DefaultResume, app.Hotkeys.ActiveResumeHotkey);
+        Assert.Equal([AppSettings.DefaultHotkey, AppSettings.DefaultResumeHotkey], app.GlobalHotkeys.Active);
+        Assert.Equal(AppSettings.DefaultResumeHotkey, app.Hotkeys.ActiveResumeHotkey);
 
-        app.GlobalHotkeys.Press(Hotkey.DefaultResume);
-        Assert.Equal([Hotkey.Default], app.GlobalHotkeys.Active); // Released while it types.
+        app.GlobalHotkeys.Press(AppSettings.DefaultResumeHotkey);
+        Assert.Equal([AppSettings.DefaultHotkey], app.GlobalHotkeys.Active); // Released while it types.
         while (app.Typing.IsBusy)
         {
             await Task.Yield();
         }
 
         Assert.Equal("abcd", app.TypedText);
-        Assert.Equal([Hotkey.Default], app.GlobalHotkeys.Active);
+        Assert.Equal([AppSettings.DefaultHotkey], app.GlobalHotkeys.Active);
         Assert.Null(app.Hotkeys.ActiveResumeHotkey);
     });
 
@@ -114,13 +97,13 @@ public sealed class HotkeyServiceTests
     public void A_resume_hotkey_held_by_another_program_is_reported_and_not_offered() => UiContext.Run(async () =>
     {
         var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "abcd" } };
-        app.GlobalHotkeys.Taken.Add(Hotkey.DefaultResume);
+        app.GlobalHotkeys.Taken.Add(AppSettings.DefaultResumeHotkey);
         app.Hotkeys.Start();
         app.InterruptAfter(1);
 
         await app.Typing.ToggleClipboardTypingAsync();
 
         Assert.Null(app.Hotkeys.ActiveResumeHotkey);
-        Assert.Equal(Strings.Status_HotkeyUnavailable.Format(Hotkey.DefaultResume), app.Status.Message);
+        Assert.Equal(KitStrings.Status_HotkeyUnavailable.Format(AppSettings.DefaultResumeHotkey), app.Status.Message);
     });
 }

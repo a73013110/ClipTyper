@@ -1,5 +1,6 @@
 using ClipTyper.Presentation.Resources;
 using ClipTyper.Presentation.ViewModels;
+using DesktopKit.Presentation.Resources;
 
 namespace ClipTyper.Presentation.Tests;
 
