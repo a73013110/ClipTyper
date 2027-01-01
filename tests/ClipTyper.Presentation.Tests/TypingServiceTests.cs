@@ -28,7 +28,7 @@ public sealed class TypingServiceTests
     }
 
     [Fact]
-    public Task Typing_waits_for_the_countdown_and_shows_each_second() => TestApp.RunOnClock(async () =>
+    public void Typing_waits_for_the_countdown_and_shows_each_second() => UiContext.Run(async () =>
     {
         var app = new TestApp(TestApp.NoStartDelay);
         var typing = app.Typing.TypeAfterCountdownAsync("ab");
@@ -37,11 +37,11 @@ public sealed class TypingServiceTests
         Assert.Equal(TypingStage.Countdown, app.Typing.Activity.Stage);
         Assert.Equal(Strings.Status_Countdown.Format(2), app.Typing.Activity.Message.Headline);
 
-        app.Time.Advance(TimeSpan.FromSeconds(1));
+        await app.AdvanceAsync(TimeSpan.FromSeconds(1));
         Assert.Equal(Strings.Status_Countdown.Format(1), app.Typing.Activity.Message.Headline);
         Assert.Empty(app.Platform.Sender.Sent);
 
-        app.Time.Advance(TimeSpan.FromSeconds(1));
+        await app.AdvanceAsync(TimeSpan.FromSeconds(1));
         await typing;
 
         Assert.False(app.Typing.IsBusy);
@@ -49,7 +49,7 @@ public sealed class TypingServiceTests
     });
 
     [Fact]
-    public Task The_toggle_stops_a_countdown_in_progress() => TestApp.RunOnClock(async () =>
+    public void The_toggle_stops_a_countdown_in_progress() => UiContext.Run(async () =>
     {
         var app = new TestApp(TestApp.NoStartDelay);
         var typing = app.Typing.TypeAfterCountdownAsync("ab");
@@ -63,14 +63,14 @@ public sealed class TypingServiceTests
     });
 
     [Fact]
-    public Task A_second_operation_is_ignored_while_one_runs() => TestApp.RunOnClock(async () =>
+    public void A_second_operation_is_ignored_while_one_runs() => UiContext.Run(async () =>
     {
         var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "xyz" } };
         var typing = app.Typing.TypeAfterCountdownAsync("ab");
 
         var text = await app.Typing.ReadClipboardAsync();
-        app.Time.Advance(TimeSpan.FromSeconds(1));
-        app.Time.Advance(TimeSpan.FromSeconds(1));
+        await app.AdvanceAsync(TimeSpan.FromSeconds(1));
+        await app.AdvanceAsync(TimeSpan.FromSeconds(1));
         await typing;
 
         Assert.Null(text);
@@ -210,21 +210,21 @@ public sealed class TypingServiceTests
     });
 
     [Fact]
-    public Task Resuming_from_the_window_counts_down_first() => TestApp.RunOnClock(async () =>
+    public void Resuming_from_the_window_counts_down_first() => UiContext.Run(async () =>
     {
         var app = new TestApp(TestApp.NoStartDelay);
         app.InterruptAfter(1);
         var typing = app.Typing.TypeAfterCountdownAsync("abc");
-        app.Time.Advance(TimeSpan.FromSeconds(1));
-        app.Time.Advance(TimeSpan.FromSeconds(1));
+        await app.AdvanceAsync(TimeSpan.FromSeconds(1));
+        await app.AdvanceAsync(TimeSpan.FromSeconds(1));
         await typing;
 
         var resuming = app.Typing.ResumeAfterCountdownAsync();
         Assert.Equal(TypingStage.Countdown, app.Typing.Activity.Stage);
         Assert.False(app.Typing.CanResume);
-        app.Time.Advance(TimeSpan.FromSeconds(1));
+        await app.AdvanceAsync(TimeSpan.FromSeconds(1));
         Assert.Equal("a", app.TypedText);
-        app.Time.Advance(TimeSpan.FromSeconds(1));
+        await app.AdvanceAsync(TimeSpan.FromSeconds(1));
         await resuming;
 
         Assert.Equal("abc", app.TypedText);
