@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using DesktopKit.Presentation.Resources;
 using DesktopKit.Presentation.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -8,8 +9,9 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 namespace DesktopKit.App.Shell;
 
 /// <summary>
-/// A button for each page but home, showing the page's icon. Pressed, it opens its page; pressed again, it goes back to the
-/// home page. Tools find a page's button by its automation id, the page's id and <c>Toggle</c>, such as <c>SettingsToggle</c>.
+/// A button for each page but home, showing the page's icon, filled while the page is open. Pressed, it opens its page; pressed
+/// again, it goes back to the home page. Tools find a page's button by its automation id, the page's id and <c>Toggle</c>, such
+/// as <c>SettingsToggle</c>.
 /// </summary>
 public sealed partial class PageToolbar : StackPanel
 {
@@ -54,8 +56,10 @@ public sealed partial class PageToolbar : StackPanel
         {
             var button = new ToggleButton
             {
-                Content = new FontIcon { Glyph = page.Icon, FontSize = 16 },
+                Content = new FontIcon { Glyph = IconOf(page), FontSize = 16 },
                 IsChecked = page.IsOpen,
+                MinWidth = 40,
+                MinHeight = 36,
                 Style = ButtonStyle,
             };
             AutomationProperties.SetAutomationId(button, $"{page.Id}Toggle");
@@ -69,11 +73,14 @@ public sealed partial class PageToolbar : StackPanel
         }
     }
 
+    private static string IconOf(PageViewModel page) => page.IsOpen ? Glyphs.Filled(page.Icon) : page.Icon;
+
     private void OnPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PageViewModel.IsOpen) && sender is PageViewModel page && _buttons.TryGetValue(page, out var button))
         {
             button.IsChecked = page.IsOpen;
+            ((FontIcon)button.Content).Glyph = IconOf(page);
         }
     }
 }

@@ -5,14 +5,15 @@ using Microsoft.UI.Xaml.Controls;
 namespace DesktopKit.UI.Controls;
 
 /// <summary>
-/// One setting on a card of its own, as in the Settings app of Windows 11: a title and optional description on the left, the
-/// control on the right. Screen readers get both with the control, unless it says itself what it is, like a button with a
-/// text.
+/// One line of a <see cref="SettingsGroup"/>: a title and optional description on the left, the control on the right. Screen
+/// readers get both with the control, unless it says itself what it is, like a button with a text.
 /// </summary>
 [TemplateVisualState(GroupName = "CommonStates", Name = "Normal")]
 [TemplateVisualState(GroupName = "CommonStates", Name = "Disabled")]
 [TemplateVisualState(GroupName = "DescriptionStates", Name = "DescriptionVisible")]
 [TemplateVisualState(GroupName = "DescriptionStates", Name = "DescriptionCollapsed")]
+[TemplateVisualState(GroupName = "DividerStates", Name = "DividerVisible")]
+[TemplateVisualState(GroupName = "DividerStates", Name = "DividerCollapsed")]
 public partial class SettingRow : ContentControl
 {
     public static readonly DependencyProperty HeaderProperty =
@@ -42,6 +43,17 @@ public partial class SettingRow : ContentControl
         set => SetValue(DescriptionProperty, value);
     }
 
+    /// <summary>A line above the row, which sets it off from the one before.</summary>
+    internal bool HasDivider
+    {
+        get;
+        set
+        {
+            field = value;
+            UpdateStates();
+        }
+    }
+
     protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
@@ -65,6 +77,7 @@ public partial class SettingRow : ContentControl
     {
         _ = VisualStateManager.GoToState(this, IsEnabled ? "Normal" : "Disabled", false);
         _ = VisualStateManager.GoToState(this, string.IsNullOrEmpty(Description) ? "DescriptionCollapsed" : "DescriptionVisible", false);
+        _ = VisualStateManager.GoToState(this, HasDivider ? "DividerVisible" : "DividerCollapsed", false);
     }
 
     private void DescribeContent()

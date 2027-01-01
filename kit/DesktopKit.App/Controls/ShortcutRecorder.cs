@@ -20,6 +20,9 @@ namespace DesktopKit.App.Controls;
 /// <see cref="Command"/> as a <see cref="KeyCombination"/>.
 /// </summary>
 [TemplatePart(Name = PromptPart, Type = typeof(TextBlock))]
+[TemplateVisualState(GroupName = "CommonStates", Name = "Normal")]
+[TemplateVisualState(GroupName = "CommonStates", Name = "PointerOver")]
+[TemplateVisualState(GroupName = "CommonStates", Name = "Disabled")]
 [TemplateVisualState(GroupName = "RecordingStates", Name = "Idle")]
 [TemplateVisualState(GroupName = "RecordingStates", Name = "Recording")]
 public sealed partial class ShortcutRecorder : Control
@@ -38,10 +41,13 @@ public sealed partial class ShortcutRecorder : Control
     /// <summary>UIA_E_ELEMENTNOTENABLED, what screen readers expect of a control that is turned off.</summary>
     private const int ElementNotEnabled = unchecked((int)0x80040200);
 
+    private bool _isPointerOver;
+
     public ShortcutRecorder()
     {
         DefaultStyleKey = typeof(ShortcutRecorder);
         IsTabStop = true;
+        IsEnabledChanged += (_, _) => ShowState();
     }
 
     /// <summary>Labels of the current shortcut's keys, e.g. Ctrl, Shift, V: a list of <see cref="string"/>.</summary>
@@ -78,6 +84,20 @@ public sealed partial class ShortcutRecorder : Control
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+
+    protected override void OnPointerEntered(PointerRoutedEventArgs e)
+    {
+        base.OnPointerEntered(e);
+        _isPointerOver = true;
+        ShowState();
+    }
+
+    protected override void OnPointerExited(PointerRoutedEventArgs e)
+    {
+        base.OnPointerExited(e);
+        _isPointerOver = false;
+        ShowState();
+    }
 
     protected override void OnPointerPressed(PointerRoutedEventArgs e)
     {
@@ -183,7 +203,11 @@ public sealed partial class ShortcutRecorder : Control
         }
     }
 
-    private void ShowState() => _ = VisualStateManager.GoToState(this, IsRecording ? "Recording" : "Idle", false);
+    private void ShowState()
+    {
+        _ = VisualStateManager.GoToState(this, !IsEnabled ? "Disabled" : _isPointerOver ? "PointerOver" : "Normal", false);
+        _ = VisualStateManager.GoToState(this, IsRecording ? "Recording" : "Idle", false);
+    }
 
     /// <summary>Tells screen readers what the field is and which shortcut it holds, and lets them start recording.</summary>
     private sealed partial class Peer(ShortcutRecorder owner) : FrameworkElementAutomationPeer(owner), IValueProvider, IInvokeProvider

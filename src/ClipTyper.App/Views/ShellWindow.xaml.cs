@@ -13,7 +13,7 @@ public sealed partial class ShellWindow
         ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         Views = views ?? throw new ArgumentNullException(nameof(views));
         InitializeComponent();
-        ShellChrome.Apply(this, AppTitleBar, new Size(920, 640), new Size(640, 460));
+        ShellChrome.Apply(this, AppTitleBar, new Size(960, 680), new Size(680, 500));
     }
 
     public ShellViewModel ViewModel { get; }

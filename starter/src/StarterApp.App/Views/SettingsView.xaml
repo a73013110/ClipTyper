@@ -9,25 +9,27 @@
              IsTabStop="False">
   <!-- Grouped settings in one readable column; every change applies and is saved at once. -->
   <ScrollViewer Style="{StaticResource Page.Scroll}" AutomationProperties.AutomationId="SettingsScroll">
-    <StackPanel Style="{StaticResource Page.Column}">
-      <kit:PageHeader ViewModel="{x:Bind ViewModel}" />
+    <Grid>
+      <StackPanel Style="{StaticResource Page.Column}">
+        <kit:PageHeader ViewModel="{x:Bind ViewModel}" />
 
-      <ui:SettingsGroup Header="{x:Bind kitres:KitStrings.Settings_GeneralGroup}">
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_UserName}" Description="{x:Bind res:Strings.Settings_UserNameDescription}">
-          <TextBox Width="200" AutomationProperties.AutomationId="UserName" Text="{x:Bind ViewModel.UserName, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <kitsettings:ThemeSettingRow Settings="{x:Bind ViewModel}" />
-        <kitsettings:LoginStartupSettingRow Settings="{x:Bind ViewModel}" />
-      </ui:SettingsGroup>
+        <ui:SettingsGroup Header="{x:Bind kitres:KitStrings.Settings_GeneralGroup}" Glyph="{x:Bind kitres:Glyphs.Desktop}">
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_UserName}" Description="{x:Bind res:Strings.Settings_UserNameDescription}">
+            <TextBox Width="200" AutomationProperties.AutomationId="UserName" Text="{x:Bind ViewModel.UserName, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <kitsettings:ThemeSettingRow Settings="{x:Bind ViewModel}" />
+          <kitsettings:LoginStartupSettingRow Settings="{x:Bind ViewModel}" />
+        </ui:SettingsGroup>
 
-      <ui:SettingsGroup Header="{x:Bind kitres:KitStrings.Settings_HotkeyGroup}">
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_ShowHotkey}" Description="{x:Bind kitres:KitStrings.Settings_HotkeyDescription}">
-          <kit:ShortcutRecorder Keys="{x:Bind ViewModel.ShowHotkey.Keys, Mode=OneWay}" Command="{x:Bind ViewModel.ShowHotkey.RecordCommand}"
-                                IsRecording="{x:Bind ViewModel.ShowHotkey.IsRecording, Mode=TwoWay}" />
-        </ui:SettingRow>
-      </ui:SettingsGroup>
+        <ui:SettingsGroup Header="{x:Bind kitres:KitStrings.Settings_HotkeyGroup}" Glyph="{x:Bind kitres:Glyphs.Keyboard}">
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_ShowHotkey}" Description="{x:Bind kitres:KitStrings.Settings_HotkeyDescription}">
+            <kit:ShortcutRecorder Keys="{x:Bind ViewModel.ShowHotkey.Keys, Mode=OneWay}" Command="{x:Bind ViewModel.ShowHotkey.RecordCommand}"
+                                  IsRecording="{x:Bind ViewModel.ShowHotkey.IsRecording, Mode=TwoWay}" />
+          </ui:SettingRow>
+        </ui:SettingsGroup>
 
-      <TextBlock Style="{StaticResource Page.Footnote}" Text="{x:Bind kitres:KitStrings.Settings_SavedNote}" />
-    </StackPanel>
+        <TextBlock Style="{StaticResource Page.Footnote}" Text="{x:Bind kitres:KitStrings.Settings_SavedNote}" />
+      </StackPanel>
+    </Grid>
   </ScrollViewer>
 </UserControl>

@@ -10,84 +10,86 @@
              IsTabStop="False">
   <!-- Grouped settings in one readable column; every change applies and is saved at once. -->
   <ScrollViewer Style="{StaticResource Page.Scroll}" AutomationProperties.AutomationId="SettingsScroll">
-    <StackPanel Style="{StaticResource Page.Column}">
-      <kit:PageHeader ViewModel="{x:Bind ViewModel}" />
+    <Grid>
+      <StackPanel Style="{StaticResource Page.Column}">
+        <kit:PageHeader ViewModel="{x:Bind ViewModel}" />
 
-      <ui:SettingsGroup Header="{x:Bind kitres:KitStrings.Settings_GeneralGroup}">
-        <kitsettings:ThemeSettingRow Settings="{x:Bind ViewModel}" />
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_ShowProgressOverlay}" Description="{x:Bind res:Strings.Settings_ShowProgressOverlayDescription}">
-          <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.ShowProgressOverlay, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <kitsettings:LoginStartupSettingRow Settings="{x:Bind ViewModel}" />
-      </ui:SettingsGroup>
+        <ui:SettingsGroup Header="{x:Bind kitres:KitStrings.Settings_GeneralGroup}" Glyph="{x:Bind kitres:Glyphs.Desktop}">
+          <kitsettings:ThemeSettingRow Settings="{x:Bind ViewModel}" />
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_ShowProgressOverlay}" Description="{x:Bind res:Strings.Settings_ShowProgressOverlayDescription}">
+            <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.ShowProgressOverlay, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <kitsettings:LoginStartupSettingRow Settings="{x:Bind ViewModel}" />
+        </ui:SettingsGroup>
 
-      <ui:SettingsGroup Header="{x:Bind kitres:KitStrings.Settings_HotkeyGroup}">
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_Hotkey}" Description="{x:Bind kitres:KitStrings.Settings_HotkeyDescription}">
-          <kit:ShortcutRecorder Keys="{x:Bind ViewModel.TypeHotkey.Keys, Mode=OneWay}" Command="{x:Bind ViewModel.TypeHotkey.RecordCommand}"
-                                IsRecording="{x:Bind ViewModel.TypeHotkey.IsRecording, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_ResumeHotkey}" Description="{x:Bind res:Strings.Settings_ResumeHotkeyDescription}">
-          <kit:ShortcutRecorder Keys="{x:Bind ViewModel.ResumeHotkey.Keys, Mode=OneWay}" Command="{x:Bind ViewModel.ResumeHotkey.RecordCommand}"
-                                IsRecording="{x:Bind ViewModel.ResumeHotkey.IsRecording, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_Countdown}" Description="{x:Bind res:Strings.Settings_CountdownDescription}">
-          <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Seconds}" Value="{x:Bind ViewModel.CountdownSeconds, Mode=TwoWay}" />
-        </ui:SettingRow>
-      </ui:SettingsGroup>
+        <ui:SettingsGroup Header="{x:Bind kitres:KitStrings.Settings_HotkeyGroup}" Glyph="{x:Bind kitres:Glyphs.Keyboard}">
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_Hotkey}" Description="{x:Bind kitres:KitStrings.Settings_HotkeyDescription}">
+            <kit:ShortcutRecorder Keys="{x:Bind ViewModel.TypeHotkey.Keys, Mode=OneWay}" Command="{x:Bind ViewModel.TypeHotkey.RecordCommand}"
+                                  IsRecording="{x:Bind ViewModel.TypeHotkey.IsRecording, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_ResumeHotkey}" Description="{x:Bind res:Strings.Settings_ResumeHotkeyDescription}">
+            <kit:ShortcutRecorder Keys="{x:Bind ViewModel.ResumeHotkey.Keys, Mode=OneWay}" Command="{x:Bind ViewModel.ResumeHotkey.RecordCommand}"
+                                  IsRecording="{x:Bind ViewModel.ResumeHotkey.IsRecording, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_Countdown}" Description="{x:Bind res:Strings.Settings_CountdownDescription}">
+            <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Seconds}" Value="{x:Bind ViewModel.CountdownSeconds, Mode=TwoWay}" />
+          </ui:SettingRow>
+        </ui:SettingsGroup>
 
-      <ui:SettingsGroup Header="{x:Bind res:Strings.Settings_InputGroup}">
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_InputMode}" Description="{x:Bind ViewModel.InputModeDescription, Mode=OneWay}">
-          <ui:SegmentedControl ItemsSource="{x:Bind vm:SettingsViewModel.InputModes}" DisplayMemberPath="Title" SelectedValuePath="Value"
-                               SelectedValue="{x:Bind ViewModel.InputMode, Mode=TwoWay, Converter={StaticResource AsIs}}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_MaxLength}" Description="{x:Bind res:Strings.Settings_MaxLengthDescription}">
-          <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Characters}" Value="{x:Bind ViewModel.MaxLength, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_CloseCompletionLists}" Description="{x:Bind res:Strings.Settings_CloseCompletionListsDescription}">
-          <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.CloseCompletionLists, Mode=TwoWay}" />
-        </ui:SettingRow>
-      </ui:SettingsGroup>
+        <ui:SettingsGroup Header="{x:Bind res:Strings.Settings_InputGroup}" Glyph="{x:Bind kitres:Glyphs.TextInput}">
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_InputMode}" Description="{x:Bind ViewModel.InputModeDescription, Mode=OneWay}">
+            <ui:SegmentedControl ItemsSource="{x:Bind vm:SettingsViewModel.InputModes}" DisplayMemberPath="Title" SelectedValuePath="Value"
+                                 SelectedValue="{x:Bind ViewModel.InputMode, Mode=TwoWay, Converter={StaticResource AsIs}}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_MaxLength}" Description="{x:Bind res:Strings.Settings_MaxLengthDescription}">
+            <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Characters}" Value="{x:Bind ViewModel.MaxLength, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_CloseCompletionLists}" Description="{x:Bind res:Strings.Settings_CloseCompletionListsDescription}">
+            <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.CloseCompletionLists, Mode=TwoWay}" />
+          </ui:SettingRow>
+        </ui:SettingsGroup>
 
-      <ui:SettingsGroup Header="{x:Bind res:Strings.Settings_PacingGroup}">
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_CharDelay}" Description="{x:Bind res:Strings.Settings_CharDelayDescription}">
-          <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Milliseconds}" Value="{x:Bind ViewModel.CharDelayMs, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_NewlineDelay}" Description="{x:Bind res:Strings.Settings_NewlineDelayDescription}">
-          <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Milliseconds}" Value="{x:Bind ViewModel.NewlineDelayMs, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_ChunkSize}" Description="{x:Bind res:Strings.Settings_ChunkSizeDescription}">
-          <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Characters}" Value="{x:Bind ViewModel.ChunkSize, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_ChunkPause}">
-          <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Milliseconds}" Value="{x:Bind ViewModel.ChunkPauseMs, Mode=TwoWay}" />
-        </ui:SettingRow>
-      </ui:SettingsGroup>
+        <ui:SettingsGroup Header="{x:Bind res:Strings.Settings_PacingGroup}" Glyph="{x:Bind kitres:Glyphs.Timer}">
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_CharDelay}" Description="{x:Bind res:Strings.Settings_CharDelayDescription}">
+            <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Milliseconds}" Value="{x:Bind ViewModel.CharDelayMs, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_NewlineDelay}" Description="{x:Bind res:Strings.Settings_NewlineDelayDescription}">
+            <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Milliseconds}" Value="{x:Bind ViewModel.NewlineDelayMs, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_ChunkSize}" Description="{x:Bind res:Strings.Settings_ChunkSizeDescription}">
+            <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Characters}" Value="{x:Bind ViewModel.ChunkSize, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_ChunkPause}">
+            <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Milliseconds}" Value="{x:Bind ViewModel.ChunkPauseMs, Mode=TwoWay}" />
+          </ui:SettingRow>
+        </ui:SettingsGroup>
 
-      <ui:SettingsGroup Header="{x:Bind res:Strings.Settings_TextGroup}">
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_ConvertTabs}" Description="{x:Bind res:Strings.Settings_ConvertTabsDescription}">
-          <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.ConvertTabsToSpaces, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_TabWidth}" IsEnabled="{x:Bind ViewModel.ConvertTabsToSpaces, Mode=OneWay}">
-          <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Columns}" Value="{x:Bind ViewModel.TabWidth, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_StripIndentation}" Description="{x:Bind res:Strings.Settings_StripIndentationDescription}">
-          <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.StripLeadingIndentation, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_TrimTrailingWhitespace}">
-          <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.TrimTrailingWhitespace, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_TrimTrailingNewlines}" Description="{x:Bind res:Strings.Settings_TrimTrailingNewlinesDescription}">
-          <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.TrimTrailingNewlines, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_ReplaceNonBreakingSpaces}" Description="{x:Bind res:Strings.Settings_ReplaceNonBreakingSpacesDescription}">
-          <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.ReplaceNonBreakingSpaces, Mode=TwoWay}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:Strings.Settings_FullWidthToHalfWidth}" Description="{x:Bind res:Strings.Settings_FullWidthToHalfWidthDescription}">
-          <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.ConvertFullWidthToHalfWidth, Mode=TwoWay}" />
-        </ui:SettingRow>
-      </ui:SettingsGroup>
+        <ui:SettingsGroup Header="{x:Bind res:Strings.Settings_TextGroup}" Glyph="{x:Bind kitres:Glyphs.TextClean}">
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_ConvertTabs}" Description="{x:Bind res:Strings.Settings_ConvertTabsDescription}">
+            <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.ConvertTabsToSpaces, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_TabWidth}" IsEnabled="{x:Bind ViewModel.ConvertTabsToSpaces, Mode=OneWay}">
+            <ui:NumberField Suffix="{x:Bind res:Strings.Unit_Columns}" Value="{x:Bind ViewModel.TabWidth, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_StripIndentation}" Description="{x:Bind res:Strings.Settings_StripIndentationDescription}">
+            <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.StripLeadingIndentation, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_TrimTrailingWhitespace}">
+            <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.TrimTrailingWhitespace, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_TrimTrailingNewlines}" Description="{x:Bind res:Strings.Settings_TrimTrailingNewlinesDescription}">
+            <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.TrimTrailingNewlines, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_ReplaceNonBreakingSpaces}" Description="{x:Bind res:Strings.Settings_ReplaceNonBreakingSpacesDescription}">
+            <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.ReplaceNonBreakingSpaces, Mode=TwoWay}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:Strings.Settings_FullWidthToHalfWidth}" Description="{x:Bind res:Strings.Settings_FullWidthToHalfWidthDescription}">
+            <ToggleSwitch Style="{StaticResource ToggleSwitch.Row}" IsOn="{x:Bind ViewModel.ConvertFullWidthToHalfWidth, Mode=TwoWay}" />
+          </ui:SettingRow>
+        </ui:SettingsGroup>
 
-      <TextBlock Style="{StaticResource Page.Footnote}" Text="{x:Bind kitres:KitStrings.Settings_SavedNote}" />
-    </StackPanel>
+        <TextBlock Style="{StaticResource Page.Footnote}" Text="{x:Bind kitres:KitStrings.Settings_SavedNote}" />
+      </StackPanel>
+    </Grid>
   </ScrollViewer>
 </UserControl>

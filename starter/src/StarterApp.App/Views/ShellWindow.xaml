@@ -5,8 +5,9 @@
         xmlns:a11y="using:DesktopKit.UI.Accessibility"
         xmlns:shell="using:DesktopKit.App.Shell"
         xmlns:res="using:StarterApp.Presentation.Resources"
+        xmlns:kitres="using:DesktopKit.Presentation.Resources"
         Title="StarterApp">
-  <!-- The title bar with the pages' buttons, how to use the hotkey, the page, then status. -->
+  <!-- The title bar with the pages' buttons, how to use the hotkey, the page, then a bar with the status. -->
   <Grid Language="zh-TW">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -25,15 +26,18 @@
       </TitleBar.RightHeader>
     </TitleBar>
 
-    <StackPanel Grid.Row="1" Margin="24,4,24,12" MinHeight="32" Orientation="Horizontal" Spacing="10">
+    <StackPanel Grid.Row="1" Margin="24,4,24,12" Orientation="Horizontal" Spacing="10">
+      <ui:IconBadge Glyph="{x:Bind kitres:Glyphs.Keyboard}" />
       <ItemsControl Style="{StaticResource KeyCaps}" ItemsSource="{x:Bind ViewModel.HotkeyKeys, Mode=OneWay}" />
       <TextBlock Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" Text="{x:Bind res:Strings.Shell_HotkeyHint}" />
     </StackPanel>
 
     <shell:PageHost Grid.Row="2" Navigator="{x:Bind ViewModel.Navigator}" Views="{x:Bind Views}" />
 
-    <TextBlock Grid.Row="3" Margin="24,12,24,20" AutomationProperties.AutomationId="Status" Style="{StaticResource Text.Secondary}"
-               TextTrimming="CharacterEllipsis" a11y:LiveRegion.News="{x:Bind ViewModel.Status.News, Mode=OneWay}"
-               Text="{x:Bind ViewModel.Status.Message, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind ViewModel.Status.Message, Mode=OneWay}" />
+    <Border Grid.Row="3" Style="{StaticResource BottomBar}">
+      <TextBlock AutomationProperties.AutomationId="Status" Style="{StaticResource Text.Secondary}" TextTrimming="CharacterEllipsis"
+                 a11y:LiveRegion.News="{x:Bind ViewModel.Status.News, Mode=OneWay}" Text="{x:Bind ViewModel.Status.Message, Mode=OneWay}"
+                 ToolTipService.ToolTip="{x:Bind ViewModel.Status.Message, Mode=OneWay}" />
+    </Border>
   </Grid>
 </Window>

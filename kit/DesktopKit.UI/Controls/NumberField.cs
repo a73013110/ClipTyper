@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 namespace DesktopKit.UI.Controls;
 
 /// <summary>
-/// A whole number with its unit after it, such as "15 ms". Arrow keys and the spin buttons step it; what is not a number goes
+/// A whole number with its unit in the field, such as "15 ms". Arrow keys and the spin buttons step it; what is not a number goes
 /// back to the value before. <see cref="Value"/> changes once the user is done, with Enter or by leaving the field, so a
 /// binding can go both ways to an <see cref="int"/>.
 /// </summary>
@@ -23,7 +23,7 @@ public partial class NumberField : Control
 
     /// <summary>The unit, such as "ms".</summary>
     public static readonly DependencyProperty SuffixProperty =
-        DependencyProperty.Register(nameof(Suffix), typeof(string), typeof(NumberField), new PropertyMetadata(null));
+        DependencyProperty.Register(nameof(Suffix), typeof(string), typeof(NumberField), new PropertyMetadata(null, OnSuffixChanged));
 
     private const string BoxPart = "PART_Box";
 
@@ -69,6 +69,7 @@ public partial class NumberField : Control
         _box = GetTemplateChild(BoxPart) as NumberBox;
         if (_box is not null)
         {
+            _box.NumberFormatter = new UnitNumberFormatter(Suffix);
             _box.Minimum = Minimum;
             _box.Maximum = Maximum;
             _box.Value = Value;
@@ -95,6 +96,9 @@ public partial class NumberField : Control
             box.Maximum = field.Maximum;
         }
     }
+
+    private static void OnSuffixChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((NumberField)d)._box?.NumberFormatter = new UnitNumberFormatter((string?)e.NewValue);
 
     private void OnBoxValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
     {

@@ -42,7 +42,7 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 ## 常見的擴充
 
 - **新的頁面**：寫 ViewModel 與畫面，用 `AddPage<T>()` 註冊 ViewModel、在 `Composition` 用 `AddPageView<T, 畫面>()` 配上畫面。標題列的按鈕、切換與「返回」（`kit:PageHeader`）都會自己出現；第一個註冊的是首頁。每個畫面只建立一次，切到別頁時保留內容與復原紀錄。
-- **新的設定**：在設定模型加屬性（在 `Sanitized()` 修正超出範圍的值），在設定頁的 ViewModel 加屬性，在畫面的 `ui:SettingsGroup` 加一列 `ui:SettingRow`。開關用 `ToggleSwitch.Row` 樣式，數字用 `ui:NumberField`，幾個選項用 `ui:SegmentedControl`。讀螢幕軟體需要的名稱由 `SettingRow` 帶給裡面的控制項。
+- **新的設定**：在設定模型加屬性（在 `Sanitized()` 修正超出範圍的值），在設定頁的 ViewModel 加屬性，在畫面的 `ui:SettingsGroup` 加一列 `ui:SettingRow`；新的一組要給 `Glyph`（名稱在 `Glyphs`）。開關用 `ToggleSwitch.Row` 樣式，數字用 `ui:NumberField`，幾個選項用 `ui:SegmentedControl`。讀螢幕軟體需要的名稱由 `SettingRow` 帶給裡面的控制項。
 - **新的全域快捷鍵**：`HotkeyManager.Bind(動作)` 得到一個繫結，設定它的 `Hotkey` 就生效，設成 `null` 就停用。要讓使用者能改，用 `SettingsPageViewModel.AddHotkey` 加上畫面上的 `kit:ShortcutRecorder`。
 - **浮在其他視窗上的提示**：畫面的根是 `ui:OverlayCard`，繫結它的 `IsOpen`；再寫一個繼承 `ui:OverlayWindow` 的視窗包住畫面，用 `AddOverlay<T>()` 註冊。它永遠不會取得焦點，按鈕要設 `AllowFocusOnInteraction="False"`；圓角與陰影由 Windows 畫，不會擋住底下程式的點擊。
 - **要使用者知道的訊息**：呼叫 `StatusService.Report`；畫面把 `LiveRegion.News`（`DesktopKit.UI.Accessibility`）繫結到 `News`，讀螢幕軟體就會唸出來。有進度的訊息用第二個參數給不變的部分，才不會每一步都唸。
@@ -50,12 +50,15 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 
 ## 設計系統
 
-- **顏色**只用 WinUI 的主題資源（`{ThemeResource CardBackgroundFillColorDefaultBrush}` 這類），淺色、深色與高對比都由 WinUI 切換。畫面上不寫死任何顏色；程式圖示 `AppIcon` 是例外。
+- **顏色**只用 WinUI 的主題資源（`{ThemeResource CardBackgroundFillColorDefaultBrush}` 這類），淺色、深色與高對比都由 WinUI 切換。WinUI 沒有的只有強調色的淡底（`Brush.AccentSubtle`、`Brush.OnAccentSubtle`），定義在 `DesignSystem.xaml` 的 `ThemeDictionaries`，跟著使用者在 Windows 選的強調色走。畫面上不寫死任何顏色；程式圖示 `AppIcon` 是例外。
 - **字級**用 WinUI 的文字樣式（`TitleTextBlockStyle`、`BodyStrongTextBlockStyle`、`CaptionTextBlockStyle`），間距以 4 px 為單位，寫在 `DesignSystem.xaml`。
 - **動畫**只動透明度與位置，時間長度在 `MotionSystem`。使用者在 Windows 關掉動畫效果時，全部直接到位。
 - **背景材質**：Windows 11 上主視窗用 Mica、浮動提示用壓克力；舊版 Windows 與高對比主題用純色。`ThemeManager` 處理，也替標題列的按鈕配色，畫面不用管。
 - **標題列**：主視窗的內容延伸到標題列，用 WinUI 的 `TitleBar` 放圖示、名稱與頁面按鈕，由 `ShellChrome.Apply` 接好。
-- 卡片用 `Card`，頁面用 `Page.Scroll`、`Page.Column`，設定用 `ui:SettingsGroup` 與 `ui:SettingRow`，快捷鍵的字鍵用 `KeyCaps`，工具列的按鈕用 `Button.Subtle`、`ToggleButton.Subtle`，主要動作用 WinUI 的 `AccentButtonStyle`。
+- **版面**：頁面用 `Page.Scroll`，裡面一個 `Grid`，再放 `Page.Column`（欄寬 720；直接放進 `ScrollViewer` 不會置中）。同一類的設定收在一張卡片裡：`ui:SettingsGroup` 畫圖示、標題與卡片，`ui:SettingRow` 是其中一列，列與列之間的線會自己出現。
+- **卡片**用 `Card`，介紹頁面主角的第一張用 `Card.Hero`，最後一行的數字用 `Card.Footer`；還沒有內容時，在上面疊一個 `ui:EmptyState`（圖示、標題、該做什麼）。
+- **狀態**用顏色加文字：`ui:IconBadge`（淡底上的圖示）與 `ui:StatusDot`（狀態列前的圓點）的 `Tone` 有中性、強調、成功、停止四種；版號這類短標籤用 `Pill`、`Pill.Accent`。
+- **按鈕**的圖示與文字用 `ui:IconLabel`。視窗底部的狀態與主要動作用 `BottomBar`，快捷鍵的字鍵用 `KeyCaps`，工具列的按鈕用 `Button.Subtle`、`ToggleButton.Subtle`，主要動作用 WinUI 的 `AccentButtonStyle`。
 
 ## 測試
 

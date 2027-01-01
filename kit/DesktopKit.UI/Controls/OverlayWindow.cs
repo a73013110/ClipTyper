@@ -1,4 +1,5 @@
 using DesktopKit.UI.Interop;
+using DesktopKit.UI.Motion;
 using DesktopKit.UI.Theming;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
@@ -16,7 +17,7 @@ namespace DesktopKit.UI.Controls;
 /// </summary>
 /// <remarks>
 /// It goes to the screen of the window the user works in, each time it opens or its content changes size. Windows draws its
-/// rounded corners and shadow, which let clicks through, and animates it in and out, unless the user has turned animation
+/// rounded corners and shadow, which let clicks through; what is on the card slides in, unless the user has turned animation
 /// effects off. Give its buttons <c>AllowFocusOnInteraction="False"</c>, because a focused button would want the keyboard.
 /// </remarks>
 public partial class OverlayWindow : Window
@@ -90,6 +91,10 @@ public partial class OverlayWindow : Window
         {
             AppWindow.Show(false); // Without activating it.
             KeepChildrenInactive(_handle);
+            if (_card.Content is UIElement inside)
+            {
+                MotionSystem.Enter(inside); // The card itself stays, as it is the window's background where there is no acrylic.
+            }
         }
 
         MoveToCorner(); // Its size may be the same as last time, but the user may be on another screen.

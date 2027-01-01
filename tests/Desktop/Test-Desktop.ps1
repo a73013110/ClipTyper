@@ -91,6 +91,14 @@ function Wait-Stopped([int] $processId) {
   return $typed
 }
 
+# The empty editor says what to do, and stops once it has text.
+function Test-EmptyEditor($root, [bool] $isEmpty) {
+  $guide = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+    (New-Object System.Windows.Automation.PropertyCondition($ae::NameProperty, '在這裡貼上或輸入文字')))
+  $isShown = $guide -and -not $guide.Current.IsOffscreen
+  if ($isShown -ne $isEmpty) { throw "The editor's guidance is $(if ($isShown) { 'shown over text' } else { 'missing while it is empty' })." }
+}
+
 function Assert-Received([string] $received, [string] $expected, [string] $when) {
   if ($received -ceq $expected) { return }
   $at = 0; while ($at -lt $expected.Length -and $at -lt $received.Length -and $expected[$at] -ceq $received[$at]) { $at++ }
@@ -196,9 +204,11 @@ $root = Get-Root $process
 
 try {
   Save-Window $hwnd 'light-1-empty'
+  Test-EmptyEditor $root $true
   (Find-Element $root 'LoadClipboardButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
   Start-Sleep -Seconds 1
   Save-Window $hwnd 'light-2-editor'
+  Test-EmptyEditor $root $false
   Set-Page $root 'Settings' $true
   Save-Window $hwnd 'light-3-settings'
   Set-SettingsScroll $root 100

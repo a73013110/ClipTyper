@@ -3,8 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:DesktopKit.UI.Controls"
              xmlns:res="using:ClipTyper.Presentation.Resources"
+             xmlns:kitres="using:DesktopKit.Presentation.Resources"
              IsTabStop="False">
-  <!-- The text to type on one card, with its size underneath once there is text. -->
+  <!-- The text to type on one card. Empty, it says what to do; with text, its size shows underneath. -->
   <Border Style="{StaticResource Card}" Margin="24,0,24,0">
     <Grid>
       <Grid.RowDefinitions>
@@ -12,7 +13,7 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
       <TextBox AutomationProperties.AutomationId="Editor" AutomationProperties.Name="{x:Bind res:Strings.Editor_Name}"
-               PlaceholderText="{x:Bind res:Strings.Editor_Placeholder}"
+               AutomationProperties.HelpText="{x:Bind res:Strings.Editor_EmptyHint}"
                Text="{x:Bind ViewModel.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                AcceptsReturn="True" ui:TextInput.AcceptsTab="True" TextWrapping="NoWrap"
                IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
@@ -34,7 +35,10 @@
           <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
         </TextBox.Resources>
       </TextBox>
-      <Border Grid.Row="1" Padding="20,8" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+      <ui:EmptyState Glyph="{x:Bind kitres:Glyphs.TextInput}" Header="{x:Bind res:Strings.Editor_EmptyHeadline}"
+                     Description="{x:Bind res:Strings.Editor_EmptyHint}"
+                     Visibility="{x:Bind ui:Show.WhenNoText(ViewModel.Text), Mode=OneWay}" />
+      <Border Grid.Row="1" Style="{StaticResource Card.Footer}"
               Visibility="{x:Bind ui:Show.WhenText(ViewModel.Summary), Mode=OneWay}">
         <TextBlock Style="{StaticResource Text.Caption}" Text="{x:Bind ViewModel.Summary, Mode=OneWay}" />
       </Border>

@@ -6,8 +6,9 @@
         xmlns:shell="using:DesktopKit.App.Shell"
         xmlns:res="using:ClipTyper.Presentation.Resources"
         xmlns:kitres="using:DesktopKit.Presentation.Resources"
+        xmlns:views="using:ClipTyper.App.Views"
         Title="ClipTyper">
-  <!-- The title bar with the pages' buttons, how to use the hotkey, the page, progress, then status and the main action. -->
+  <!-- The title bar with the pages' buttons, how to use the hotkey, the page, then a bar with the status and the main action. -->
   <Grid x:Name="Root" Language="zh-TW" KeyboardAcceleratorPlacementMode="Hidden">
     <Grid.KeyboardAccelerators>
       <KeyboardAccelerator Key="Escape" Invoked="OnEscape" />
@@ -16,7 +17,6 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
-      <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
@@ -30,73 +30,63 @@
       </TitleBar.RightHeader>
     </TitleBar>
 
-    <!-- How to use the hotkey on the left; on the editor, filling it from the clipboard on the right. -->
-    <Grid Grid.Row="1" Margin="24,4,24,12" MinHeight="32" ColumnSpacing="16">
+    <!-- Over the editor: how to use the hotkey, and filling the editor from the clipboard. -->
+    <Grid Grid.Row="1" Margin="24,4,24,12" ColumnSpacing="16" Visibility="{x:Bind ViewModel.Editor.IsOpen, Mode=OneWay}">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
       <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <ui:IconBadge Glyph="{x:Bind kitres:Glyphs.Keyboard}" />
         <ItemsControl Style="{StaticResource KeyCaps}" ItemsSource="{x:Bind ViewModel.HotkeyKeys, Mode=OneWay}" />
         <TextBlock Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                    Text="{x:Bind res:Strings.Shell_HotkeyHint}" />
       </StackPanel>
       <Button Grid.Column="1" AutomationProperties.AutomationId="LoadClipboardButton"
               AutomationProperties.Name="{x:Bind res:Strings.Shell_LoadClipboard}"
-              Command="{x:Bind ViewModel.Editor.LoadClipboardCommand}" Visibility="{x:Bind ViewModel.Editor.IsOpen, Mode=OneWay}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <FontIcon FontSize="14" Glyph="{x:Bind kitres:Glyphs.Paste}" />
-          <TextBlock Text="{x:Bind res:Strings.Shell_LoadClipboard}" />
-        </StackPanel>
+              Command="{x:Bind ViewModel.Editor.LoadClipboardCommand}">
+        <ui:IconLabel Glyph="{x:Bind kitres:Glyphs.Paste}" Text="{x:Bind res:Strings.Shell_LoadClipboard}" />
       </Button>
     </Grid>
 
     <shell:PageHost x:Name="Pages" Grid.Row="2" Navigator="{x:Bind ViewModel.Navigator}" Views="{x:Bind Views}" />
 
-    <!-- Progress of the current countdown or typing. -->
-    <ProgressBar Grid.Row="3" Margin="24,12,24,0" Maximum="1" Value="{x:Bind ViewModel.Typing.Activity.Progress, Mode=OneWay}"
-                 Visibility="{x:Bind ViewModel.Typing.Activity.IsRunning, Mode=OneWay}" />
+    <Grid Grid.Row="3">
+      <Border Style="{StaticResource BottomBar}">
+        <Grid MinHeight="32" ColumnSpacing="8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <ui:StatusDot Margin="2,1,2,0" Tone="{x:Bind views:StageLook.StatusTone(ViewModel.Typing.IsBusy, ViewModel.Typing.Activity.Stage), Mode=OneWay}" />
+          <TextBlock Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center" AutomationProperties.AutomationId="Status"
+                     Style="{StaticResource Text.Secondary}" TextTrimming="CharacterEllipsis"
+                     a11y:LiveRegion.News="{x:Bind ViewModel.Status.News, Mode=OneWay}" Text="{x:Bind ViewModel.Status.Message, Mode=OneWay}"
+                     ToolTipService.ToolTip="{x:Bind ViewModel.Status.Message, Mode=OneWay}" />
+          <Button Grid.Column="2" FontWeight="SemiBold" AutomationProperties.Name="{x:Bind res:Strings.Shell_Stop}"
+                  Command="{x:Bind ViewModel.StopCommand}" Visibility="{x:Bind ViewModel.Typing.IsBusy, Mode=OneWay}">
+            <ui:IconLabel Foreground="{ThemeResource SystemFillColorCriticalBrush}" Glyph="{x:Bind kitres:Glyphs.Stop}"
+                          Text="{x:Bind res:Strings.Shell_Stop}" />
+          </Button>
+          <Button Grid.Column="3" AutomationProperties.AutomationId="ResumeButton"
+                  AutomationProperties.Name="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}" Command="{x:Bind ViewModel.ResumeCommand}"
+                  Visibility="{x:Bind ViewModel.Typing.CanResume, Mode=OneWay}">
+            <ui:IconLabel Glyph="{x:Bind kitres:Glyphs.Play}" Text="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}" />
+          </Button>
+          <Button Grid.Column="4" MinWidth="132" AutomationProperties.AutomationId="SendButton" Style="{StaticResource AccentButtonStyle}"
+                  AutomationProperties.Name="{x:Bind res:Strings.Shell_Send}" Command="{x:Bind ViewModel.Editor.SendCommand}"
+                  Visibility="{x:Bind ui:Show.WhenNot(ViewModel.Editor.IsOpen, ViewModel.Typing.IsBusy), Mode=OneWay}">
+            <ui:IconLabel Glyph="{x:Bind kitres:Glyphs.Send}" Text="{x:Bind res:Strings.Shell_Send}" />
+          </Button>
+        </Grid>
+      </Border>
 
-    <Grid Grid.Row="4" Margin="24,12,24,20" MinHeight="32" ColumnSpacing="8">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <!-- Lit while typing runs. -->
-      <Grid Width="8" Height="8" Margin="2,1,4,0" VerticalAlignment="Center">
-        <Ellipse Fill="{ThemeResource ControlStrongFillColorDefaultBrush}" />
-        <Ellipse Fill="{ThemeResource AccentFillColorDefaultBrush}" Visibility="{x:Bind ViewModel.Typing.IsBusy, Mode=OneWay}" />
-      </Grid>
-      <TextBlock Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center" AutomationProperties.AutomationId="Status"
-                 Style="{StaticResource Text.Secondary}" TextTrimming="CharacterEllipsis"
-                 a11y:LiveRegion.News="{x:Bind ViewModel.Status.News, Mode=OneWay}" Text="{x:Bind ViewModel.Status.Message, Mode=OneWay}"
-                 ToolTipService.ToolTip="{x:Bind ViewModel.Status.Message, Mode=OneWay}" />
-      <Button Grid.Column="2" AutomationProperties.Name="{x:Bind res:Strings.Shell_Stop}" Command="{x:Bind ViewModel.StopCommand}"
-              Visibility="{x:Bind ViewModel.Typing.IsBusy, Mode=OneWay}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <FontIcon FontSize="14" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Glyph="{x:Bind kitres:Glyphs.Stop}" />
-          <TextBlock Text="{x:Bind res:Strings.Shell_Stop}" />
-        </StackPanel>
-      </Button>
-      <Button Grid.Column="3" AutomationProperties.AutomationId="ResumeButton"
-              AutomationProperties.Name="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}" Command="{x:Bind ViewModel.ResumeCommand}"
-              Visibility="{x:Bind ViewModel.Typing.CanResume, Mode=OneWay}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <FontIcon FontSize="14" Glyph="{x:Bind kitres:Glyphs.Play}" />
-          <TextBlock Text="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}" />
-        </StackPanel>
-      </Button>
-      <Button Grid.Column="4" MinWidth="120" AutomationProperties.AutomationId="SendButton" Style="{StaticResource AccentButtonStyle}"
-              AutomationProperties.Name="{x:Bind res:Strings.Shell_Send}" Command="{x:Bind ViewModel.Editor.SendCommand}"
-              Visibility="{x:Bind ui:Show.WhenNot(ViewModel.Editor.IsOpen, ViewModel.Typing.IsBusy), Mode=OneWay}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <FontIcon FontSize="14" Glyph="{x:Bind kitres:Glyphs.Send}" />
-          <TextBlock Text="{x:Bind res:Strings.Shell_Send}" />
-        </StackPanel>
-      </Button>
+      <!-- Progress of the current countdown or typing, along the bar's top line. -->
+      <ProgressBar Margin="0,-1,0,0" VerticalAlignment="Top" Maximum="1" Value="{x:Bind ViewModel.Typing.Activity.Progress, Mode=OneWay}"
+                   Visibility="{x:Bind ViewModel.Typing.Activity.IsRunning, Mode=OneWay}" />
     </Grid>
   </Grid>
 </Window>

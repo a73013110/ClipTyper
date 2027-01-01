@@ -12,7 +12,7 @@
     What happens, how far it got, and, after an interruption, how to go on. Its buttons never take the focus, which belongs
     to the program being typed into.
   -->
-  <ui:OverlayCard x:Name="Card" x:FieldModifier="internal" Width="392" AutomationProperties.AutomationId="ProgressOverlay" IsOpen="{x:Bind ViewModel.IsOpen, Mode=OneWay}">
+  <ui:OverlayCard x:Name="Card" x:FieldModifier="internal" Width="400" AutomationProperties.AutomationId="ProgressOverlay" IsOpen="{x:Bind ViewModel.IsOpen, Mode=OneWay}">
     <Grid ColumnSpacing="14">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
@@ -24,20 +24,21 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <!-- Typing, done, or stopped: a badge in the color of each. -->
-      <Grid Width="32" Height="32" VerticalAlignment="Top" AutomationProperties.AccessibilityView="Raw">
-        <Ellipse Fill="{ThemeResource AccentFillColorDefaultBrush}" Visibility="{x:Bind views:StageLook.IsWorking(ViewModel.Typing.Activity.Stage), Mode=OneWay}" />
-        <Ellipse Fill="{ThemeResource SystemFillColorSuccessBrush}" Visibility="{x:Bind views:StageLook.IsDone(ViewModel.Typing.Activity.Stage), Mode=OneWay}" />
-        <Ellipse Fill="{ThemeResource SystemFillColorCriticalBrush}" Visibility="{x:Bind views:StageLook.IsStopped(ViewModel.Typing.Activity.Stage), Mode=OneWay}" />
-        <FontIcon FontSize="16" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
-                  Glyph="{x:Bind views:StageLook.Glyph(ViewModel.Typing.Activity.Stage), Mode=OneWay}" />
-      </Grid>
+      <!-- A countdown, typing, done, or stopped. -->
+      <ui:IconBadge Style="{StaticResource IconBadge.Large}" VerticalAlignment="Top"
+                    Tone="{x:Bind views:StageLook.BadgeTone(ViewModel.Typing.Activity.Stage), Mode=OneWay}"
+                    Glyph="{x:Bind views:StageLook.BadgeGlyph(ViewModel.Typing.Activity.Stage), Mode=OneWay}" />
 
-      <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}"
-                 AutomationProperties.AutomationId="OverlayHeadline" TextTrimming="CharacterEllipsis"
-                 a11y:LiveRegion.News="{x:Bind ViewModel.Typing.Activity.Message.Headline, Mode=OneWay}"
-                 Text="{x:Bind ViewModel.Typing.Activity.Message.Headline, Mode=OneWay}" />
-      <Button Grid.Column="2" Margin="0,-4,-6,-4" VerticalAlignment="Center" Style="{StaticResource Button.Subtle}"
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.AutomationId="OverlayHeadline"
+                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                   a11y:LiveRegion.News="{x:Bind ViewModel.Typing.Activity.Message.Headline, Mode=OneWay}"
+                   Text="{x:Bind ViewModel.Typing.Activity.Message.Headline, Mode=OneWay}" />
+        <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" AutomationProperties.AutomationId="OverlayDetail"
+                   Text="{x:Bind ViewModel.Typing.Activity.Message.Detail, Mode=OneWay}"
+                   Visibility="{x:Bind ui:Show.WhenText(ViewModel.Typing.Activity.Message.Detail), Mode=OneWay}" />
+      </StackPanel>
+      <Button Grid.Column="2" Margin="0,-4,-6,0" VerticalAlignment="Top" Style="{StaticResource Button.Subtle}"
               AllowFocusOnInteraction="False" IsTabStop="False"
               AutomationProperties.AutomationId="OverlayDismiss" AutomationProperties.Name="{x:Bind res:Strings.Overlay_Dismiss}"
               ToolTipService.ToolTip="{x:Bind res:Strings.Overlay_Dismiss}" Command="{x:Bind ViewModel.DismissCommand}"
@@ -46,19 +47,13 @@
       </Button>
 
       <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2">
-        <ProgressBar Margin="0,10,0,0" Maximum="1" Value="{x:Bind ViewModel.Typing.Activity.Progress, Mode=OneWay}"
+        <ProgressBar Margin="0,12,0,0" Maximum="1" Value="{x:Bind ViewModel.Typing.Activity.Progress, Mode=OneWay}"
                      Visibility="{x:Bind views:StageLook.HasProgress(ViewModel.Typing.Activity), Mode=OneWay}" />
-        <TextBlock Margin="0,6,0,0" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" AutomationProperties.AutomationId="OverlayDetail"
-                   Text="{x:Bind ViewModel.Typing.Activity.Message.Detail, Mode=OneWay}"
-                   Visibility="{x:Bind ui:Show.WhenText(ViewModel.Typing.Activity.Message.Detail), Mode=OneWay}" />
         <StackPanel Margin="0,14,0,2" Orientation="Horizontal" Spacing="12" Visibility="{x:Bind ViewModel.Typing.CanResume, Mode=OneWay}">
           <Button Style="{StaticResource AccentButtonStyle}" AllowFocusOnInteraction="False" IsTabStop="False"
                   AutomationProperties.AutomationId="OverlayResume" AutomationProperties.Name="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}"
                   Command="{x:Bind ViewModel.ResumeCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <FontIcon FontSize="14" Glyph="{x:Bind kitres:Glyphs.Play}" />
-              <TextBlock Text="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}" />
-            </StackPanel>
+            <ui:IconLabel Glyph="{x:Bind kitres:Glyphs.Play}" Text="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}" />
           </Button>
           <ItemsControl Style="{StaticResource KeyCaps}" ItemsSource="{x:Bind ViewModel.ResumeKeys, Mode=OneWay}" />
         </StackPanel>

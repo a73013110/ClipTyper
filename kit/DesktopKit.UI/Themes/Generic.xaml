@@ -6,14 +6,9 @@
     dark and contrast themes like WinUI's controls do.
   -->
 
-  <!-- One setting on a card, as in the Settings app of Windows 11. -->
+  <!-- One setting: its title and description on the left, its control on the right, and a line above all but the first. -->
   <Style TargetType="controls:SettingRow">
-    <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-    <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="16,10" />
-    <Setter Property="MinHeight" Value="64" />
+    <Setter Property="Padding" Value="16,14" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Right" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -21,13 +16,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="controls:SettingRow">
-          <Grid MinHeight="{TemplateBinding MinHeight}" Padding="{TemplateBinding Padding}" ColumnSpacing="24"
-                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+          <Grid>
             <VisualStateManager.VisualStateGroups>
               <VisualStateGroup x:Name="CommonStates">
                 <VisualState x:Name="Normal" />
@@ -46,41 +35,166 @@
                   </VisualState.Setters>
                 </VisualState>
               </VisualStateGroup>
+              <VisualStateGroup x:Name="DividerStates">
+                <VisualState x:Name="DividerCollapsed" />
+                <VisualState x:Name="DividerVisible">
+                  <VisualState.Setters>
+                    <Setter Target="Divider.Visibility" Value="Visible" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
             </VisualStateManager.VisualStateGroups>
 
-            <StackPanel VerticalAlignment="Center" Spacing="1">
-              <TextBlock x:Name="HeaderText" Text="{TemplateBinding Header}" TextWrapping="Wrap"
-                         Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
-              <TextBlock x:Name="DescriptionText" Style="{StaticResource CaptionTextBlockStyle}" Text="{TemplateBinding Description}"
-                         TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            </StackPanel>
-            <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
-                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <Border x:Name="Divider" Height="1" Margin="16,0" VerticalAlignment="Top" Visibility="Collapsed"
+                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <!-- As high as a control at least, so a row with a switch and one with a field are alike. -->
+            <Grid Margin="{TemplateBinding Padding}" MinHeight="32" ColumnSpacing="24">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center" Spacing="2">
+                <TextBlock x:Name="HeaderText" Text="{TemplateBinding Header}" TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                <TextBlock x:Name="DescriptionText" Style="{StaticResource CaptionTextBlockStyle}" Text="{TemplateBinding Description}"
+                           TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+              </StackPanel>
+              <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+            </Grid>
           </Grid>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
   </Style>
 
-  <!-- A titled group of setting rows, each on its card, close together. -->
+  <!-- A titled group of setting rows on one card. -->
   <Style TargetType="controls:SettingsGroup">
-    <Setter Property="Margin" Value="0,0,0,28" />
+    <Setter Property="Margin" Value="{StaticResource Gap.Section}" />
     <Setter Property="IsTabStop" Value="False" />
-    <Setter Property="ItemsPanel">
-      <Setter.Value>
-        <ItemsPanelTemplate>
-          <StackPanel Spacing="4" />
-        </ItemsPanelTemplate>
-      </Setter.Value>
-    </Setter>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="controls:SettingsGroup">
-          <StackPanel>
-            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Margin="1,0,0,8" Text="{TemplateBinding Header}"
-                       AutomationProperties.HeadingLevel="Level2" />
-            <ItemsPresenter />
+          <StackPanel Spacing="10">
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="IconStates">
+                <VisualState x:Name="IconVisible" />
+                <VisualState x:Name="IconCollapsed">
+                  <VisualState.Setters>
+                    <Setter Target="Badge.Visibility" Value="Collapsed" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <StackPanel Margin="2,0,0,0" Orientation="Horizontal" Spacing="10">
+              <controls:IconBadge x:Name="Badge" Glyph="{TemplateBinding Glyph}" />
+              <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" Text="{TemplateBinding Header}"
+                         AutomationProperties.HeadingLevel="Level2" />
+            </StackPanel>
+            <Border Style="{StaticResource Card}">
+              <ItemsPresenter />
+            </Border>
+          </StackPanel>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="controls:IconBadge">
+    <Setter Property="Tone" Value="Accent" />
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="CornerRadius" Value="{ThemeResource OverlayCornerRadius}" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="controls:IconBadge">
+          <!-- Its colors belong together in a contrast theme too, where WinUI would put a dark block behind the icon. -->
+          <Border x:Name="Tile" HighContrastAdjustment="None" CornerRadius="{TemplateBinding CornerRadius}"
+                  Background="{ThemeResource Brush.AccentSubtle}">
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="ToneStates">
+                <VisualState x:Name="Accent" />
+                <VisualState x:Name="Neutral">
+                  <VisualState.Setters>
+                    <Setter Target="Tile.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                    <Setter Target="Icon.Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Success">
+                  <VisualState.Setters>
+                    <Setter Target="Tile.Background" Value="{ThemeResource SystemFillColorSuccessBackgroundBrush}" />
+                    <Setter Target="Icon.Foreground" Value="{ThemeResource SystemFillColorSuccessBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Critical">
+                  <VisualState.Setters>
+                    <Setter Target="Tile.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+                    <Setter Target="Icon.Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <FontIcon x:Name="Icon" FontSize="{TemplateBinding FontSize}" Glyph="{TemplateBinding Glyph}"
+                      Foreground="{ThemeResource Brush.OnAccentSubtle}" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- In a contrast theme these are all the color of text, which the status line beside the dot makes up for. -->
+  <Style TargetType="controls:StatusDot">
+    <Setter Property="Width" Value="8" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="controls:StatusDot">
+          <Grid>
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="ToneStates">
+                <VisualState x:Name="Neutral" />
+                <VisualState x:Name="Accent">
+                  <VisualState.Setters>
+                    <Setter Target="Dot.Fill" Value="{ThemeResource SystemFillColorAttentionBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Success">
+                  <VisualState.Setters>
+                    <Setter Target="Dot.Fill" Value="{ThemeResource SystemFillColorSuccessBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Critical">
+                  <VisualState.Setters>
+                    <Setter Target="Dot.Fill" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Ellipse x:Name="Dot" Fill="{ThemeResource SystemFillColorNeutralBrush}" />
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="controls:EmptyState">
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="MaxWidth" Value="360" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="controls:EmptyState">
+          <StackPanel Spacing="8">
+            <controls:IconBadge Margin="0,0,0,8" HorizontalAlignment="Center" Style="{StaticResource IconBadge.Large}" Glyph="{TemplateBinding Glyph}" />
+            <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" TextAlignment="Center" TextWrapping="Wrap" Text="{TemplateBinding Header}" />
+            <TextBlock Style="{StaticResource Text.Caption}" TextAlignment="Center" TextWrapping="Wrap" Text="{TemplateBinding Description}" />
           </StackPanel>
         </ControlTemplate>
       </Setter.Value>
@@ -159,7 +273,7 @@
                     Background="{ThemeResource ControlSolidFillColorDefaultBrush}" BorderBrush="{ThemeResource ControlElevationBorderBrush}"
                     BorderThickness="1">
               <Border Width="14" Height="3" Margin="0,0,0,2" HorizontalAlignment="Center" VerticalAlignment="Bottom" CornerRadius="1.5"
-                      Background="{ThemeResource AccentFillColorDefaultBrush}" />
+                      Background="{ThemeResource SystemFillColorAttentionBrush}" />
             </Border>
             <Grid x:Name="PART_Segments" TabFocusNavigation="Once" />
           </Grid>
@@ -168,18 +282,14 @@
     </Setter>
   </Style>
 
-  <!-- A whole number with its unit after it. -->
+  <!-- A whole number with its unit in the field. All are equally wide, so they line up down a card. -->
   <Style TargetType="controls:NumberField">
     <Setter Property="IsTabStop" Value="False" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="controls:NumberField">
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <NumberBox x:Name="PART_Box" MinWidth="132" SpinButtonPlacementMode="Compact" SmallChange="1" LargeChange="10"
-                       ValidationMode="InvalidInputOverwritten" />
-            <TextBlock MinWidth="24" VerticalAlignment="Center" Text="{TemplateBinding Suffix}"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-          </StackPanel>
+          <NumberBox x:Name="PART_Box" Width="140" SpinButtonPlacementMode="Compact" SmallChange="1" LargeChange="10"
+                     ValidationMode="InvalidInputOverwritten" />
         </ControlTemplate>
       </Setter.Value>
     </Setter>

@@ -1,41 +1,62 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:controls="using:DesktopKit.App.Controls">
-  <!-- A hotkey field (Controls/ShortcutRecorder.cs), drawn like a text field: key caps, or while it records, a prompt over
-       the accent line of a focused field. -->
+  <!-- A hotkey field (Controls/ShortcutRecorder.cs), drawn like WinUI's text field: key caps, or while it records, a prompt and
+       the edge of a field that has the focus. -->
   <Style TargetType="controls:ShortcutRecorder">
     <Setter Property="MinWidth" Value="180" />
     <Setter Property="MinHeight" Value="32" />
     <Setter Property="Padding" Value="6,3" />
-    <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
-    <Setter Property="BorderBrush" Value="{ThemeResource ControlElevationBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Background" Value="{ThemeResource TextControlBackground}" />
+    <Setter Property="BorderBrush" Value="{ThemeResource TextControlBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{ThemeResource TextControlBorderThemeThickness}" />
     <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
     <Setter Property="UseSystemFocusVisuals" Value="True" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="controls:ShortcutRecorder">
-          <Grid x:Name="Field" MinHeight="{TemplateBinding MinHeight}" Padding="{TemplateBinding Padding}"
-                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+          <Grid MinHeight="{TemplateBinding MinHeight}">
             <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="PointerOver">
+                  <VisualState.Setters>
+                    <Setter Target="Field.Background" Value="{ThemeResource TextControlBackgroundPointerOver}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Disabled">
+                  <VisualState.Setters>
+                    <Setter Target="Field.Background" Value="{ThemeResource TextControlBackgroundDisabled}" />
+                    <Setter Target="Field.BorderBrush" Value="{ThemeResource TextControlBorderBrushDisabled}" />
+                    <Setter Target="Keys.Opacity" Value="0.4" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+              <!-- The recording field lies over the other one, whatever the pointer does to it. -->
               <VisualStateGroup x:Name="RecordingStates">
                 <VisualState x:Name="Idle" />
                 <VisualState x:Name="Recording">
                   <VisualState.Setters>
-                    <Setter Target="Field.Background" Value="{ThemeResource ControlFillColorInputActiveBrush}" />
+                    <Setter Target="RecordingField.Visibility" Value="Visible" />
                     <Setter Target="Keys.Visibility" Value="Collapsed" />
                     <Setter Target="PART_Prompt.Visibility" Value="Visible" />
-                    <Setter Target="Edge.Visibility" Value="Visible" />
                   </VisualState.Setters>
                 </VisualState>
               </VisualStateGroup>
             </VisualStateManager.VisualStateGroups>
-            <ItemsControl x:Name="Keys" Style="{StaticResource KeyCaps}" HorizontalAlignment="Center" ItemsSource="{TemplateBinding Keys}" />
-            <TextBlock x:Name="PART_Prompt" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <Border x:Name="Edge" Height="2" Margin="-6,0,-6,-4" VerticalAlignment="Bottom" Visibility="Collapsed"
-                    Background="{ThemeResource AccentFillColorDefaultBrush}" />
+            <Border x:Name="Field" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+              <Border.BackgroundTransition>
+                <BrushTransition Duration="0:0:0.083" />
+              </Border.BackgroundTransition>
+            </Border>
+            <Border x:Name="RecordingField" Visibility="Collapsed" Background="{ThemeResource TextControlBackgroundFocused}"
+                    BorderBrush="{ThemeResource TextControlBorderBrushFocused}"
+                    BorderThickness="{ThemeResource TextControlBorderThemeThicknessFocused}" CornerRadius="{TemplateBinding CornerRadius}" />
+            <ItemsControl x:Name="Keys" Style="{StaticResource KeyCaps}" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center"
+                          ItemsSource="{TemplateBinding Keys}" />
+            <TextBlock x:Name="PART_Prompt" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Visibility="Collapsed" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
           </Grid>
         </ControlTemplate>
       </Setter.Value>

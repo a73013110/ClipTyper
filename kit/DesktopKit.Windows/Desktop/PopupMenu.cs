@@ -2,11 +2,24 @@ using DesktopKit.Windows.Native;
 
 namespace DesktopKit.Windows.Desktop;
 
+/// <summary>The icons Windows has for menu items, which it draws in the colors of the menu, as in the menu of a window's title bar.</summary>
+public enum PopupMenuIcon
+{
+    None = 0,
+
+    /// <summary>HBMMENU_POPUP_CLOSE.</summary>
+    Close = 8,
+
+    /// <summary>HBMMENU_POPUP_RESTORE.</summary>
+    Restore = 9,
+}
+
 /// <summary>One item of a <see cref="PopupMenu"/>.</summary>
 /// <param name="Text">What the item says.</param>
 /// <param name="Chosen">What choosing it does.</param>
+/// <param name="Icon">Shown before the text.</param>
 /// <param name="IsDefault">Shown in bold: what clicking the icon does, as Windows menus show it.</param>
-public sealed record PopupMenuItem(string Text, Action Chosen, bool IsDefault = false);
+public sealed record PopupMenuItem(string Text, Action Chosen, PopupMenuIcon Icon = PopupMenuIcon.None, bool IsDefault = false);
 
 /// <summary>
 /// The menu of a notification-area icon, as Windows draws menus itself: at the pointer, closed by a click elsewhere or Esc,
@@ -42,6 +55,8 @@ public static unsafe class PopupMenu
                 if (items[i] is { } item)
                 {
                     _ = NativeMethods.AppendMenu(menu, NativeMethods.MF_STRING, id, item.Text);
+                    var info = new MENUITEMINFOW { cbSize = (uint)sizeof(MENUITEMINFOW), fMask = NativeMethods.MIIM_BITMAP, hbmpItem = (nint)item.Icon };
+                    _ = NativeMethods.SetMenuItemInfo(menu, id, false, &info);
                     if (item.IsDefault)
                     {
                         _ = NativeMethods.SetMenuDefaultItem(menu, id, 0);

@@ -44,6 +44,7 @@ internal static unsafe partial class NativeMethods
     // Menus
     public const uint MF_STRING = 0x0000;
     public const uint MF_SEPARATOR = 0x0800;
+    public const uint MIIM_BITMAP = 0x0080;
     public const uint TPM_RIGHTBUTTON = 0x0002;
     public const uint TPM_BOTTOMALIGN = 0x0020;
     public const uint TPM_NONOTIFY = 0x0080;
@@ -146,6 +147,10 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(User32, EntryPoint = "AppendMenuW", StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool AppendMenu(nint hMenu, uint uFlags, nuint uIDNewItem, string? lpNewItem);
+
+    [LibraryImport(User32, EntryPoint = "SetMenuItemInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetMenuItemInfo(nint hmenu, uint item, [MarshalAs(UnmanagedType.Bool)] bool fByPosition, MENUITEMINFOW* lpmii);
 
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]

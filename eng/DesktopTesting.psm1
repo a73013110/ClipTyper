@@ -307,7 +307,9 @@ function Test-About([IntPtr] $hwnd, $root, [string] $theme) {
   foreach ($id in 'Version', 'OpenRepository', 'OpenLicense', 'OpenThirdParty') {
     $element = (Find-Element $root $id).Current
     Write-Host "  $id '$($element.Name)' $($element.BoundingRectangle)"
-    if (-not $bounds.Contains($element.BoundingRectangle)) { throw "$id does not fit in the window ($bounds)." }
+    # What runs off the page is cut where the window ends, so it touches that edge rather than going beyond it.
+    $inside = [System.Windows.Rect]::Inflate($bounds, -16, 0)
+    if (-not $inside.Contains($element.BoundingRectangle)) { throw "$id does not fit in the window ($bounds)." }
   }
 
   Save-Window $hwnd "$theme-9-about"

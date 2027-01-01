@@ -4,62 +4,65 @@
              xmlns:ui="using:DesktopKit.UI.Controls"
              xmlns:controls="using:DesktopKit.App.Controls"
              xmlns:res="using:DesktopKit.Presentation.Resources"
+             xmlns:sys="using:System"
              IsTabStop="False">
   <!-- What this program is (the app gives its picture as the resource AppIcon), which version, and where its source code
        and license are. -->
   <ScrollViewer Style="{StaticResource Page.Scroll}">
-    <StackPanel Style="{StaticResource Page.Column}">
-      <controls:PageHeader ViewModel="{x:Bind ViewModel}" />
+    <Grid>
+      <StackPanel Style="{StaticResource Page.Column}">
+        <controls:PageHeader ViewModel="{x:Bind ViewModel}" />
 
-      <Grid Margin="{StaticResource Gap.Section}" ColumnSpacing="20">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <!-- Some content, as a template is not applied to none. -->
-        <ContentControl Width="72" Height="72" IsTabStop="False" Content="AppIcon" ContentTemplate="{StaticResource AppIcon}"
-                        AutomationProperties.AccessibilityView="Raw" />
-        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-          <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="{x:Bind ViewModel.App.Name}" />
-          <TextBlock Style="{StaticResource Text.Secondary}" TextWrapping="Wrap" Text="{x:Bind ViewModel.App.Description}" />
-        </StackPanel>
-      </Grid>
+        <Border Style="{StaticResource Card.Hero}">
+          <Grid ColumnSpacing="20">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource AppMark}">
+              <!-- Some content, as a template is not applied to none. -->
+              <ContentControl IsTabStop="False" Content="AppIcon" ContentTemplate="{StaticResource AppIcon}"
+                              AutomationProperties.AccessibilityView="Raw" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+              <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="{x:Bind ViewModel.App.Name}" />
+              <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Text="{x:Bind ViewModel.App.Description}" />
+              <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Spacing="6">
+                <ContentControl Style="{StaticResource Pill.Accent}" Content="{x:Bind sys:String.Format('v{0}', ViewModel.App.Version)}" />
+                <ContentControl Style="{StaticResource Pill}" FontFamily="{StaticResource Font.Mono}" Content="{x:Bind ViewModel.Build}"
+                                Visibility="{x:Bind ui:Show.WhenText(ViewModel.Build)}" />
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+        </Border>
 
-      <ui:SettingsGroup Header="{x:Bind res:KitStrings.About_ProjectGroup}">
-        <ui:SettingRow Header="{x:Bind res:KitStrings.About_Version}" Description="{x:Bind ViewModel.Build}">
-          <TextBlock AutomationProperties.AutomationId="Version" IsTextSelectionEnabled="True" Text="{x:Bind ViewModel.App.Version}"
-                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:KitStrings.About_Repository}" Description="{x:Bind ViewModel.RepositoryName}">
-          <Button AutomationProperties.AutomationId="OpenRepository" AutomationProperties.Name="{x:Bind res:KitStrings.About_OpenRepository}"
-                  Command="{x:Bind ViewModel.OpenLinkCommand}" CommandParameter="{x:Bind ViewModel.App.Repository}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="{x:Bind res:KitStrings.About_OpenRepository}" />
-              <FontIcon FontSize="12" Glyph="{x:Bind res:Glyphs.OpenLink}" />
-            </StackPanel>
-          </Button>
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:KitStrings.About_License}" Description="{x:Bind ViewModel.App.License}">
-          <Button AutomationProperties.AutomationId="OpenLicense" AutomationProperties.Name="{x:Bind res:KitStrings.About_OpenLicense}"
-                  Command="{x:Bind ViewModel.OpenLinkCommand}" CommandParameter="{x:Bind ViewModel.App.LicensePage}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="{x:Bind res:KitStrings.About_OpenLicense}" />
-              <FontIcon FontSize="12" Glyph="{x:Bind res:Glyphs.OpenLink}" />
-            </StackPanel>
-          </Button>
-        </ui:SettingRow>
-        <ui:SettingRow Header="{x:Bind res:KitStrings.About_ThirdParty}" Description="{x:Bind res:KitStrings.About_ThirdPartyDescription}">
-          <Button AutomationProperties.AutomationId="OpenThirdParty" AutomationProperties.Name="{x:Bind res:KitStrings.About_OpenThirdParty}"
-                  Command="{x:Bind ViewModel.OpenLinkCommand}" CommandParameter="{x:Bind ViewModel.App.ThirdPartyNoticesPage}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="{x:Bind res:KitStrings.About_OpenThirdParty}" />
-              <FontIcon FontSize="12" Glyph="{x:Bind res:Glyphs.OpenLink}" />
-            </StackPanel>
-          </Button>
-        </ui:SettingRow>
-      </ui:SettingsGroup>
+        <ui:SettingsGroup Header="{x:Bind res:KitStrings.About_ProjectGroup}" Glyph="{x:Bind res:Glyphs.Code}">
+          <ui:SettingRow Header="{x:Bind res:KitStrings.About_Version}" Description="{x:Bind ViewModel.Build}">
+            <TextBlock AutomationProperties.AutomationId="Version" FontFamily="{StaticResource Font.Mono}" IsTextSelectionEnabled="True"
+                       Text="{x:Bind ViewModel.App.Version}" />
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:KitStrings.About_Repository}" Description="{x:Bind ViewModel.RepositoryName}">
+            <Button AutomationProperties.AutomationId="OpenRepository" AutomationProperties.Name="{x:Bind res:KitStrings.About_OpenRepository}"
+                    Command="{x:Bind ViewModel.OpenLinkCommand}" CommandParameter="{x:Bind ViewModel.App.Repository}">
+              <ui:IconLabel Glyph="{x:Bind res:Glyphs.OpenLink}" Text="{x:Bind res:KitStrings.About_OpenRepository}" />
+            </Button>
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:KitStrings.About_License}" Description="{x:Bind ViewModel.App.License}">
+            <Button AutomationProperties.AutomationId="OpenLicense" AutomationProperties.Name="{x:Bind res:KitStrings.About_OpenLicense}"
+                    Command="{x:Bind ViewModel.OpenLinkCommand}" CommandParameter="{x:Bind ViewModel.App.LicensePage}">
+              <ui:IconLabel Glyph="{x:Bind res:Glyphs.OpenLink}" Text="{x:Bind res:KitStrings.About_OpenLicense}" />
+            </Button>
+          </ui:SettingRow>
+          <ui:SettingRow Header="{x:Bind res:KitStrings.About_ThirdParty}" Description="{x:Bind res:KitStrings.About_ThirdPartyDescription}">
+            <Button AutomationProperties.AutomationId="OpenThirdParty" AutomationProperties.Name="{x:Bind res:KitStrings.About_OpenThirdParty}"
+                    Command="{x:Bind ViewModel.OpenLinkCommand}" CommandParameter="{x:Bind ViewModel.App.ThirdPartyNoticesPage}">
+              <ui:IconLabel Glyph="{x:Bind res:Glyphs.OpenLink}" Text="{x:Bind res:KitStrings.About_OpenThirdParty}" />
+            </Button>
+          </ui:SettingRow>
+        </ui:SettingsGroup>
 
-      <TextBlock Style="{StaticResource Page.Footnote}" Text="{x:Bind ViewModel.App.Copyright}" />
-    </StackPanel>
+        <TextBlock Style="{StaticResource Page.Footnote}" Text="{x:Bind ViewModel.App.Copyright}" />
+      </StackPanel>
+    </Grid>
   </ScrollViewer>
 </UserControl>

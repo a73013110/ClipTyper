@@ -17,7 +17,29 @@ public static class Glyphs
     public static string Send => "\uE724";
     public static string Stop => "\uE71A";
     public static string Play => "\uE768";
+    public static string Pause => "\uE769";
     public static string Close => "\uE711";
     public static string Keyboard => "\uE765";
     public static string Completed => "\uE73E";
+
+    /// <summary>Settings of how the app looks and starts.</summary>
+    public static string Desktop => "\uE7F4";
+
+    /// <summary>Settings of timing.</summary>
+    public static string Timer => "\uE916";
+
+    /// <summary>Settings that change text before it is used.</summary>
+    public static string TextClean => "\uE75C";
+
+    /// <summary>Settings of how text is entered, and a place to enter some.</summary>
+    public static string TextInput => "\uE8D2";
+
+    /// <summary>The source code of the app.</summary>
+    public static string Code => "\uE943";
+
+    /// <summary>The filled form of an icon, for a button that is on; the icon itself where the fonts have none.</summary>
+    public static string Filled(string glyph) =>
+        glyph == Settings ? "\uF8B0"
+        : glyph == Info ? "\uF167"
+        : glyph;
 }

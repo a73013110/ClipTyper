@@ -95,9 +95,9 @@ internal sealed class TrayController : IDisposable
         PopupMenu.Show(
             _messages,
             [
-                new PopupMenuItem(KitStrings.Tray_Open.Format(_appName), ShowWindow, IsDefault: true),
+                new PopupMenuItem(KitStrings.Tray_Open.Format(_appName), ShowWindow, PopupMenuIcon.Restore, IsDefault: true),
                 null,
-                new PopupMenuItem(KitStrings.Tray_Exit, _window.Close),
+                new PopupMenuItem(KitStrings.Tray_Exit, _window.Close, PopupMenuIcon.Close),
             ],
             darkMode: _themes.Theme == AppTheme.Dark);
     }
