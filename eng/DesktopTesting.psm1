@@ -152,33 +152,7 @@ function Get-PageToggle($root, [string] $page) {
 # Opens a page (Settings or About) with its button in the toolbar, or closes it, which goes back to the home page.
 function Set-Page($root, [string] $page, [bool] $open) {
   $toggle = Get-PageToggle $root $page
-  if (($toggle.Current.ToggleState -eq 'On') -ne $open) {
-    try { $toggle.Toggle() }
-    catch {
-      $inner = $_.Exception.InnerException
-      Write-Host ('DIAG Set-Page {0}: {1} 0x{2:X8} {3}' -f $page, $inner.GetType().FullName, $inner.HResult, $inner.Message)
-      try {
-        $hwnd = [IntPtr]$root.Current.NativeWindowHandle
-        Write-Host "DIAG the root still answers, window $hwnd"
-      }
-      catch { Write-Host "DIAG the root is gone: $($_.Exception.Message)" }
-      $process = Get-Process -Name $Name -ErrorAction SilentlyContinue
-      foreach ($p in $process) {
-        Write-Host "DIAG process $($p.Id), main window $($p.MainWindowHandle), title '$($p.MainWindowTitle)'"
-        $windows = $ae::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,
-          (New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, $p.Id)))
-        foreach ($w in $windows) {
-          Write-Host "DIAG   top-level '$($w.Current.Name)' $($w.Current.ClassName) handle $($w.Current.NativeWindowHandle) $($w.Current.BoundingRectangle)"
-          $found = $w.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-            (New-Object System.Windows.Automation.PropertyCondition($ae::AutomationIdProperty, "${page}Toggle")))
-          Write-Host "DIAG     has ${page}Toggle: $([bool]$found)"
-        }
-      }
-      $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-      Save-Rect $screen.Left $screen.Top $screen.Right $screen.Bottom "failure-page-$page"
-      throw
-    }
-  }
+  if (($toggle.Current.ToggleState -eq 'On') -ne $open) { $toggle.Toggle() }
   Start-Sleep -Milliseconds 600
 }
 
@@ -221,18 +195,11 @@ function Save-TrayMenu([int] $processId, [IntPtr] $hwnd, [string] $name) {
   Start-Sleep -Milliseconds 1500 # Past the menu's fade-in.
   $bounds = $menu.Current.BoundingRectangle
   Save-Rect ([int]$bounds.Left - 12) ([int]$bounds.Top - 12) ([int]$bounds.Right + 12) ([int]$bounds.Bottom + 12) $name
-  return $menu
 }
 
 # An item of the icon's menu, which is Windows' own: the first (開啟) or the last (結束). Chosen with the keyboard, as a user
-# may, since UI Automation does not reach the items of a menu whose program waits in it.
-function Select-MenuItem($menu, [ValidateSet('First', 'Last')] [string] $item) {
-  $raw = [System.Windows.Automation.TreeWalker]::RawViewWalker
-  $child = $raw.GetFirstChild($menu)
-  while ($child) {
-    Write-Host "DIAG menu has $($child.Current.ControlType.ProgrammaticName) '$($child.Current.Name)'"
-    $child = $raw.GetNextSibling($child)
-  }
+# may, since UI Automation shows none of the items of this menu.
+function Select-MenuItem([ValidateSet('First', 'Last')] [string] $item) {
   $arrow = if ($item -eq 'First') { 0x28 } else { 0x26 } # VK_DOWN, VK_UP
   foreach ($key in $arrow, 0x0D) { # then VK_RETURN
     [Shot]::keybd_event($key, 0, 0, [UIntPtr]::Zero)
@@ -297,12 +264,12 @@ function Test-Tray($process) {
   # The icon's menu in both themes: 開啟 shows the window, 結束 exits.
   $window.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Minimized)
   Wait-Until { -not [Shot]::IsWindowVisible($hwnd) } 'Minimizing a third time did not hide the window.'
-  $menu = Save-TrayMenu $process.Id $tray 'dark-5-tray-menu'
-  Select-MenuItem $menu 'First'
+  Save-TrayMenu $process.Id $tray 'dark-5-tray-menu'
+  Select-MenuItem 'First'
   Wait-Until $isShown 'The menu item 開啟 did not show the window.'
   Set-AppTheme $true
-  $menu = Save-TrayMenu $process.Id $tray 'light-5-tray-menu'
-  Select-MenuItem $menu 'Last'
+  Save-TrayMenu $process.Id $tray 'light-5-tray-menu'
+  Select-MenuItem 'Last'
   Wait-Until { $process.HasExited } 'The menu item 結束 did not exit the app.'
   Write-Host 'Notification area checks passed.'
 }
