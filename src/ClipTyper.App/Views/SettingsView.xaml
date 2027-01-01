@@ -11,10 +11,9 @@
              d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
              Focusable="False">
   <!-- Grouped settings in one readable column; every change applies and is saved at once. -->
-  <ScrollViewer AutomationProperties.AutomationId="SettingsScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
-    <StackPanel MaxWidth="680" Margin="24,4,24,24">
-      <TextBlock Style="{StaticResource Text.Title}" Margin="2,0,0,20" Text="{x:Static res:Strings.Shell_Settings}" />
-
+  <HeaderedContentControl Style="{StaticResource Page.Scrolling}" AutomationProperties.AutomationId="SettingsScroll"
+                          Header="{x:Static res:Strings.Shell_Settings}">
+    <StackPanel>
       <HeaderedItemsControl Style="{StaticResource SettingsGroup}" Header="{x:Static res:Strings.Settings_GeneralGroup}">
         <ui:SettingRow Header="{x:Static res:Strings.Settings_Theme}" Description="{x:Static res:Strings.Settings_ThemeDescription}">
           <ListBox Style="{StaticResource Segmented}" AutomationProperties.AutomationId="ThemeChoice"
@@ -107,5 +106,5 @@
 
       <TextBlock Style="{StaticResource Text.Caption}" Margin="2,-12,0,0" Text="{x:Static res:Strings.Settings_SavedNote}" />
     </StackPanel>
-  </ScrollViewer>
+  </HeaderedContentControl>
 </UserControl>

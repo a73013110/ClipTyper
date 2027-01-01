@@ -15,6 +15,7 @@
   <sys:Double x:Key="FontSize.Caption">12</sys:Double>
   <sys:Double x:Key="FontSize.Body">14</sys:Double>
   <sys:Double x:Key="FontSize.Editor">14</sys:Double>
+  <sys:Double x:Key="FontSize.Subtitle">17</sys:Double>
   <sys:Double x:Key="FontSize.Title">22</sys:Double>
   <sys:Double x:Key="FontSize.Icon">14</sys:Double>
 
