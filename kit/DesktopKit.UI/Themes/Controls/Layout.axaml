@@ -1,0 +1,82 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="using:DesktopKit.UI.Controls">
+  <!--
+    Surfaces and layout: settings groups made of SettingRow lines, and key caps. Cards, badges, text and the page column are
+    style classes (DesignSystem.axaml), as they are plain panels and text.
+  -->
+
+  <!-- A titled group of setting rows on one card. The first row has no divider. -->
+  <ControlTheme x:Key="{x:Type ui:SettingsGroup}" TargetType="ui:SettingsGroup">
+    <Setter Property="Margin" Value="{StaticResource Gap.Section}" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,0,0,0">
+            <Border Classes="badge" IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <ui:SymbolIcon Symbol="{TemplateBinding Icon}" />
+            </Border>
+            <TextBlock Classes="group-title" VerticalAlignment="Center" Text="{TemplateBinding Title}"
+                       AutomationProperties.HeadingLevel="2" />
+          </StackPanel>
+          <Border Classes="card">
+            <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+          </Border>
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ui:SettingRow}" TargetType="ui:SettingRow">
+    <Setter Property="Padding" Value="{StaticResource Inset.Row}" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Divider" Height="1" Margin="16,0" VerticalAlignment="Top" Background="{DynamicResource Brush.Stroke}" />
+          <Grid ColumnDefinitions="*,Auto" Margin="{TemplateBinding Padding}" MinHeight="{StaticResource Size.Control}">
+            <StackPanel Name="PART_Text" Margin="0,0,24,0" VerticalAlignment="Center" Spacing="2">
+              <ContentPresenter Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                Foreground="{DynamicResource Brush.Text}" />
+              <TextBlock Classes="caption" Text="{TemplateBinding Description}"
+                         IsVisible="{TemplateBinding Description, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+            <ContentPresenter Grid.Column="1" VerticalAlignment="Center" Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+          </Grid>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:nth-child(1) /template/ Border#PART_Divider">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <!-- The control dims itself; dim the title to match. -->
+    <Style Selector="^:disabled /template/ StackPanel#PART_Text">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+  </ControlTheme>
+
+  <!-- Keys of a shortcut, drawn as key caps. -->
+  <ControlTheme x:Key="KeyCaps" TargetType="ItemsControl">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Orientation="Horizontal" Spacing="4" />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="ItemTemplate">
+      <DataTemplate x:DataType="x:String">
+        <Border Classes="keycap">
+          <TextBlock Text="{Binding}" />
+        </Border>
+      </DataTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

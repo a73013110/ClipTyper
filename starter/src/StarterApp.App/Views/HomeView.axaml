@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="urn:DesktopKit.UI"
+             xmlns:kitres="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
+             xmlns:res="clr-namespace:StarterApp.Presentation.Resources;assembly=StarterApp.Presentation"
+             xmlns:vm="clr-namespace:StarterApp.Presentation.ViewModels;assembly=StarterApp.Presentation"
+             x:Class="StarterApp.App.Views.HomeView"
+             x:DataType="vm:HomeViewModel"
+             Focusable="False">
+  <!-- In place of what the app is for. -->
+  <Border Classes="card" Margin="24,12,24,8">
+    <StackPanel MaxWidth="420" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <Image Width="72" Height="72" HorizontalAlignment="Center" Source="{DynamicResource AppIcon}" />
+      <TextBlock Classes="title" Margin="0,20,0,0" TextAlignment="Center" TextWrapping="Wrap"
+                 AutomationProperties.AutomationId="Greeting" AutomationProperties.HeadingLevel="1" Text="{Binding Greeting}" />
+      <TextBlock Classes="secondary" Margin="0,8,0,24" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="None"
+                 Text="{x:Static res:Strings.Home_Introduction}" />
+      <Button Theme="{StaticResource Button.Primary}" HorizontalAlignment="Center" AutomationProperties.AutomationId="ActionButton"
+              ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Play}" Content="{x:Static res:Strings.Home_Action}" Command="{Binding ActCommand}" />
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -1,4 +1,7 @@
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
 using DesktopKit.App.Tray;
 using DesktopKit.Core;
 using DesktopKit.Core.Desktop;
@@ -22,7 +25,7 @@ namespace DesktopKit.App;
 public static class DesktopHost
 {
     /// <summary>Call from <c>Main</c>, on an STA thread. Returns the exit code.</summary>
-    /// <typeparam name="TApp">The WPF application: the resources of the app's views.</typeparam>
+    /// <typeparam name="TApp">The Avalonia application: the styles and views of the app.</typeparam>
     /// <typeparam name="TWindow">The main window. Closing it ends the app; minimizing it leaves the icon.</typeparam>
     /// <param name="args">The command line.</param>
     /// <param name="configure">
@@ -52,25 +55,31 @@ public static class DesktopHost
             [new FileLoggerProvider(folders.LogFile, TimeProvider.System)], new LoggerFilterOptions { MinLevel = LogLevel.Information });
         var errors = new ErrorReporter(logging.CreateLogger(info.Name), info, folders.LogFile);
 
+        // The app ends when its window closes, which also goes for a window that never showed (a start at sign-in).
+        using var lifetime = new ClassicDesktopStyleApplicationLifetime { Args = args, ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        Configure<TApp>().SetupWithLifetime(lifetime);
+        Dispatcher.UIThread.UnhandledException += errors.OnUnhandledException;
+
         // Disposed after the message loop ends, on this (the UI) thread, which owns the window-bound services.
         using var services = Compose<TWindow>(info, folders, logging, configure);
-        var app = new TApp { ShutdownMode = ShutdownMode.OnMainWindowClose };
-        app.DispatcherUnhandledException += errors.OnDispatcherUnhandledException;
-        app.Startup += (_, _) =>
+        try
         {
-            try
-            {
-                Start<TWindow>(app, services, instance, options, starting);
-            }
-            catch (Exception ex)
-            {
-                // Without its window there is nothing the user could go on with, or close.
-                errors.Report(ex);
-                app.Shutdown(1);
-            }
-        };
-        return app.Run();
+            Start<TWindow>(lifetime, services, instance, options, starting);
+        }
+        catch (Exception ex)
+        {
+            // Without its window there is nothing the user could go on with, or close.
+            errors.Report(ex);
+            return 1;
+        }
+
+        return lifetime.Start(args);
     }
+
+    /// <summary>The platform of every app: windows of Win32, drawn with Skia, text shaped with HarfBuzz.</summary>
+    public static AppBuilder Configure<TApp>()
+        where TApp : Application, new() =>
+        AppBuilder.Configure<TApp>().UseWin32().UseSkia().UseHarfBuzz();
 
     /// <summary>The composition root: the services of DesktopKit, then the app's own.</summary>
     /// <remarks>Building checks that every service can be created, so a missing registration fails here and in the tests.</remarks>
@@ -78,6 +87,8 @@ public static class DesktopHost
         AppInfo info, AppFolders folders, ILoggerFactory logging, Action<IServiceCollection> configure)
         where TWindow : Window
     {
+        ArgumentNullException.ThrowIfNull(info);
+        ArgumentNullException.ThrowIfNull(configure);
         var services = new ServiceCollection()
             .AddSingleton(TimeProvider.System)
             .AddSingleton(info)
@@ -92,15 +103,19 @@ public static class DesktopHost
     }
 
     private static void Start<TWindow>(
-        Application app, IServiceProvider services, SingleInstance instance, LaunchOptions options, Action<IServiceProvider>? starting)
+        ClassicDesktopStyleApplicationLifetime lifetime,
+        IServiceProvider services,
+        SingleInstance instance,
+        LaunchOptions options,
+        Action<IServiceProvider>? starting)
         where TWindow : Window
     {
         var settings = services.GetRequiredService<ISettingsService>();
-        var themes = new ThemeManager(app.Resources, ToAppTheme(settings.Theme));
+        var themes = new ThemeManager(Application.Current!, ToAppTheme(settings.Theme));
         settings.Changed += (_, _) => themes.RequestedTheme = ToAppTheme(settings.Theme);
 
         var window = services.GetRequiredService<TWindow>();
-        app.MainWindow = window;
+        window.Closed += (_, _) => lifetime.Shutdown();
         themes.Track(window);
 
         // Goes with the window, before the message window it needs.
@@ -112,7 +127,7 @@ public static class DesktopHost
         services.GetRequiredService<WindowService>().ShowRequested += (_, _) => tray.ShowWindow();
         starting?.Invoke(services);
         services.GetRequiredService<ILoginStartup>().Repair();
-        instance.Listen(() => app.Dispatcher.InvokeAsync(tray.ShowWindow));
+        instance.Listen(() => Dispatcher.UIThread.Post(tray.ShowWindow));
 
         if (!options.StartInBackground)
         {

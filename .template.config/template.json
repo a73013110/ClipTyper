@@ -1,9 +1,9 @@
 {
   "$schema": "http://json.schemastore.org/template",
   "author": "a73013110",
-  "classifications": ["Desktop", "WPF", "Solution"],
+  "classifications": ["Desktop", "Avalonia", "Solution"],
   "identity": "DesktopKit.Starter",
-  "name": "Windows 桌面程式（WPF、DesktopKit）",
+  "name": "Windows 桌面程式（Avalonia、DesktopKit）",
   "shortName": "desktopkit",
   "description": "一個可以直接執行、測試與發版的 Windows 桌面程式：首頁、設定頁、關於頁、全域快捷鍵、通知區域與登入時啟動。",
   "sourceName": "StarterApp",

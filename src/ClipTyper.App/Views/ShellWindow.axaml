@@ -1,0 +1,88 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="urn:DesktopKit.UI"
+        xmlns:res="clr-namespace:ClipTyper.Presentation.Resources;assembly=ClipTyper.Presentation"
+        xmlns:kitres="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
+        xmlns:svc="clr-namespace:ClipTyper.Presentation.Services;assembly=ClipTyper.Presentation"
+        xmlns:vm="clr-namespace:ClipTyper.Presentation.ViewModels;assembly=ClipTyper.Presentation"
+        x:Class="ClipTyper.App.Views.ShellWindow"
+        x:DataType="vm:ShellViewModel"
+        Title="ClipTyper"
+        Width="960" Height="680" MinWidth="680" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="48"
+        WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Escape" Command="{Binding StopCommand}" />
+  </Window.KeyBindings>
+
+  <!--
+    The window's own title bar with the page buttons, the page, then a command bar with the status and the main action.
+    Mica shows through everything that is not a card.
+  -->
+  <Grid RowDefinitions="48,*,Auto">
+    <!-- Title bar. Its empty parts move the window; what is drawn there but cannot be clicked lets the clicks through. The
+         right margin leaves room for the caption buttons. -->
+    <Grid ColumnDefinitions="*,Auto" Margin="18,0,150,0">
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsHitTestVisible="False">
+        <Image Width="18" Height="18" Source="{DynamicResource AppIcon}" />
+        <TextBlock Classes="app-title" Text="{Binding $parent[Window].Title}" />
+      </StackPanel>
+      <ItemsControl Grid.Column="1" VerticalAlignment="Center" Theme="{StaticResource Shell.PageButtons}"
+                    ItemsSource="{Binding Navigator.Others}" />
+    </Grid>
+
+    <Grid Grid.Row="1" RowDefinitions="Auto,*">
+      <!-- How to use the hotkey, and where the text comes from, over the editor. -->
+      <Grid ColumnDefinitions="*,Auto" Margin="24,4,24,0" IsVisible="{Binding Editor.IsOpen}">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Classes="badge">
+            <ui:SymbolIcon Symbol="{x:Static kitres:Glyphs.Keyboard}" />
+          </Border>
+          <ItemsControl Theme="{StaticResource KeyCaps}" ItemsSource="{Binding HotkeyKeys}" />
+          <TextBlock Classes="secondary" VerticalAlignment="Center" Text="{x:Static res:Strings.Shell_HotkeyHint}" />
+        </StackPanel>
+        <Button Grid.Column="1" AutomationProperties.AutomationId="LoadClipboardButton" Content="{x:Static res:Strings.Shell_LoadClipboard}"
+                ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Paste}" Command="{Binding Editor.LoadClipboardCommand}" />
+      </Grid>
+
+      <ItemsControl Grid.Row="1" Theme="{StaticResource Shell.Pages}" ItemsSource="{Binding Navigator.Pages}" />
+    </Grid>
+
+    <!-- The command bar: progress of the current countdown or typing along its top edge, the status, and what to do. -->
+    <Border Grid.Row="2" Classes="command-bar">
+      <Panel>
+        <ProgressBar Theme="{StaticResource Progress.Thin}" VerticalAlignment="Top" Margin="0,-1,0,0" CornerRadius="0"
+                     Value="{Binding Typing.Activity.Progress, Mode=OneWay}" Maximum="1"
+                     IsVisible="{Binding Typing.Activity.IsRunning}" />
+        <Grid ColumnDefinitions="Auto,*,Auto" Margin="24,14,24,16" MinHeight="{StaticResource Size.Control}">
+          <Ellipse Classes="status-dot" VerticalAlignment="Center" Margin="0,1,10,0"
+                   Classes.busy="{Binding Typing.IsBusy}"
+                   Classes.done="{Binding Typing.Activity.Stage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static svc:TypingStage.Completed}}"
+                   Classes.stopped="{Binding Typing.Activity.Stage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static svc:TypingStage.Stopped}}" />
+          <TextBlock Grid.Column="1" Margin="0,0,16,0" VerticalAlignment="Center" AutomationProperties.AutomationId="Status"
+                     Classes="secondary" ui:LiveRegion.News="{Binding Status.News}" Text="{Binding Status.Message}"
+                     ToolTip.Tip="{Binding Status.Message}" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+            <Button Theme="{StaticResource Button.Destructive}" Content="{x:Static res:Strings.Shell_Stop}"
+                    ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Stop}" Command="{Binding StopCommand}"
+                    IsVisible="{Binding Typing.IsBusy}" />
+            <Button AutomationProperties.AutomationId="ResumeButton" Content="{Binding Typing.ResumeLabel}"
+                    ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Play}" Command="{Binding ResumeCommand}"
+                    IsVisible="{Binding Typing.CanResume}" />
+            <Button AutomationProperties.AutomationId="SendButton" Theme="{StaticResource Button.Primary}" MinWidth="132"
+                    Content="{x:Static res:Strings.Shell_Send}" ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Send}"
+                    Command="{Binding Editor.SendCommand}">
+              <Button.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="Editor.IsOpen" />
+                  <Binding Path="!Typing.IsBusy" />
+                </MultiBinding>
+              </Button.IsVisible>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Panel>
+    </Border>
+  </Grid>
+</Window>

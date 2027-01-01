@@ -1,0 +1,18 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="urn:DesktopKit.UI"
+        xmlns:res="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
+        x:Class="DesktopKit.App.Tray.TrayMenu"
+        AutomationProperties.ControlTypeOverride="Menu"
+        WindowDecorations="BorderOnly" CanResize="False" CanMinimize="False" CanMaximize="False"
+        SizeToContent="WidthAndHeight" ShowInTaskbar="False" Topmost="True" WindowStartupLocation="Manual"
+        Background="{DynamicResource Brush.Flyout}">
+  <!-- The notification-area icon's menu. The bold item is what clicking the icon does, as Windows menus show it. -->
+  <StackPanel Name="Items" Margin="4" MinWidth="200" Spacing="2">
+    <Button Name="Open" Theme="{StaticResource Menu.Item}" FontWeight="SemiBold" ui:ButtonAssist.Icon="{x:Static res:Glyphs.Home}"
+            AutomationProperties.AutomationId="TrayOpen" AutomationProperties.ControlTypeOverride="MenuItem" Click="OnOpenClick" />
+    <Separator Theme="{StaticResource Menu.Separator}" />
+    <Button Theme="{StaticResource Menu.Item}" ui:ButtonAssist.Icon="{x:Static res:Glyphs.Close}" Content="{x:Static res:KitStrings.Tray_Exit}"
+            AutomationProperties.AutomationId="TrayExit" AutomationProperties.ControlTypeOverride="MenuItem" Click="OnExitClick" />
+  </StackPanel>
+</Window>

@@ -1,0 +1,256 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:DesktopKit.UI.Controls"
+        x:Class="DesktopKit.UI.Themes.DesignSystem">
+  <!--
+    The design system's entry point, on Avalonia's Fluent theme. An app adds this one element to its styles and lets
+    ThemeManager choose the theme variant:
+
+      <Application.Styles>
+        <ui:DesignSystem />
+      </Application.Styles>
+
+    Tokens, palettes, icons and control themes are resources; text, cards and badges are style classes, below.
+  -->
+  <FluentTheme>
+    <FluentTheme.Palettes>
+      <ColorPaletteResources x:Key="Light" Accent="#0A62CF" />
+      <ColorPaletteResources x:Key="Dark" Accent="#1F6FE5" />
+    </FluentTheme.Palettes>
+  </FluentTheme>
+
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://DesktopKit.UI/Themes/Tokens.axaml" />
+        <ResourceInclude Source="avares://DesktopKit.UI/Themes/Palettes.axaml" />
+        <ResourceInclude Source="avares://DesktopKit.UI/Themes/Icons.axaml" />
+        <ResourceInclude Source="avares://DesktopKit.UI/Themes/Controls/Buttons.axaml" />
+        <ResourceInclude Source="avares://DesktopKit.UI/Themes/Controls/TextInput.axaml" />
+        <ResourceInclude Source="avares://DesktopKit.UI/Themes/Controls/Selection.axaml" />
+        <ResourceInclude Source="avares://DesktopKit.UI/Themes/Controls/Feedback.axaml" />
+        <ResourceInclude Source="avares://DesktopKit.UI/Themes/Controls/Layout.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <!-- The window's own title bar is the app's: Mica shows through it. -->
+      <SolidColorBrush x:Key="TitleBarBackgroundBrush" Color="Transparent" />
+      <x:Double x:Key="CaptionButtonWidth">46</x:Double>
+      <x:Double x:Key="CaptionButtonHeight">48</x:Double>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- A window: what its text looks like, which everything in it inherits. ThemeManager gives it its background. -->
+  <Style Selector=":is(Window)">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+    <Setter Property="FontFamily" Value="{StaticResource Font.UI}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Body}" />
+    <Setter Property="UseLayoutRounding" Value="True" />
+  </Style>
+
+  <!-- A floating window's surface (OverlayWindow): opaque, as Windows draws its frame and shadow around it. -->
+  <Style Selector="ui|OverlayWindow">
+    <Setter Property="Background" Value="{DynamicResource Brush.Flyout}" />
+  </Style>
+
+  <!-- Keyboard focus: an accent outline just outside the control, shown only when navigating with the keyboard. -->
+  <Style Selector=":is(Control)">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Margin="{StaticResource Margin.Ring}" CornerRadius="{StaticResource Radius.Ring}" BorderThickness="2"
+                BorderBrush="{DynamicResource Brush.AccentText}" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+
+  <!-- Text -->
+  <Style Selector="TextBlock.display">
+    <Setter Property="FontFamily" Value="{StaticResource Font.Display}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Title}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="-0.3" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontFamily" Value="{StaticResource Font.Display}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Title}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+  </Style>
+  <Style Selector="TextBlock.subtitle">
+    <Setter Property="FontFamily" Value="{StaticResource Font.Display}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Subtitle}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+  </Style>
+  <Style Selector="TextBlock.group-title">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+  </Style>
+  <Style Selector="TextBlock.secondary">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="TextBlock.caption">
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.overline">
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Overline}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="0.6" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+  </Style>
+  <!-- The app's name in its own title bar. -->
+  <Style Selector="TextBlock.app-title">
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+  </Style>
+  <Style Selector="TextBlock.mono">
+    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+  </Style>
+
+  <!-- Surfaces -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Stroke}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}" />
+    <Setter Property="BoxShadow" Value="{StaticResource Shadow.Card}" />
+  </Style>
+
+  <!-- The last line of a card, under a divider, for figures about its content. -->
+  <Style Selector="Border.card-footer">
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Stroke}" />
+    <Setter Property="Padding" Value="18,8" />
+  </Style>
+
+  <!-- What an empty card says instead: an icon, a headline and what to do, in the middle. -->
+  <Style Selector="StackPanel.empty-state">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="MaxWidth" Value="360" />
+    <Setter Property="Spacing" Value="8" />
+  </Style>
+  <Style Selector="StackPanel.empty-state > Border.badge">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,0,0,8" />
+  </Style>
+  <Style Selector="StackPanel.empty-state > TextBlock">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="TextAlignment" Value="Center" />
+  </Style>
+
+  <!-- The bar along the bottom of a window with its status and its main actions, set off by a line. -->
+  <Style Selector="Border.command-bar">
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Stroke}" />
+  </Style>
+
+  <!-- A dot before a status line: still when idle, the accent color while busy, green when done, red when stopped. -->
+  <Style Selector="Ellipse.status-dot">
+    <Setter Property="Width" Value="8" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="Fill" Value="{DynamicResource Brush.ControlStroke}" />
+  </Style>
+  <Style Selector="Ellipse.status-dot.done">
+    <Setter Property="Fill" Value="{DynamicResource Brush.Success}" />
+  </Style>
+  <Style Selector="Ellipse.status-dot.stopped">
+    <Setter Property="Fill" Value="{DynamicResource Brush.Danger}" />
+  </Style>
+  <Style Selector="Ellipse.status-dot.busy">
+    <Setter Property="Fill" Value="{DynamicResource Brush.AccentText}" />
+  </Style>
+
+  <!-- The first card of a page that introduces something, such as the about page's program. -->
+  <Style Selector="Border.card.hero">
+    <Setter Property="Padding" Value="24" />
+    <Setter Property="BoxShadow" Value="{StaticResource Shadow.Raised}" />
+  </Style>
+
+  <!-- An app's icon on a tile of its own. -->
+  <Style Selector="Border.app-mark">
+    <Setter Property="Width" Value="72" />
+    <Setter Property="Height" Value="72" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Stroke}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <!-- An icon on a tinted square, in the accent color unless it says otherwise (success, danger). -->
+  <Style Selector="Border.badge">
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Badge}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.OnAccentSubtle}" />
+  </Style>
+  <Style Selector="Border.badge.large">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+  <Style Selector="Border.badge.large > ui|SymbolIcon">
+    <Setter Property="Size" Value="{StaticResource Size.IconLarge}" />
+  </Style>
+  <Style Selector="Border.badge.success">
+    <Setter Property="Background" Value="{DynamicResource Brush.SuccessSubtle}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.Success}" />
+  </Style>
+  <Style Selector="Border.badge.danger">
+    <Setter Property="Background" Value="{DynamicResource Brush.DangerSubtle}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.Danger}" />
+  </Style>
+
+  <!-- A rounded label, such as a version or a count. -->
+  <Style Selector="Border.pill">
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Pill}" />
+    <Setter Property="Padding" Value="10,3" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Control}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Stroke}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Border.pill > TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+  </Style>
+
+  <Style Selector="Border.pill.accent">
+    <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Border.pill.accent > TextBlock">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccentSubtle}" />
+  </Style>
+
+  <!-- A key of a shortcut. -->
+  <Style Selector="Border.keycap">
+    <Setter Property="MinWidth" Value="24" />
+    <Setter Property="Padding" Value="7,2" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Small}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Control}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.StrokeStrong}" />
+    <Setter Property="BorderThickness" Value="1,1,1,2" />
+  </Style>
+  <Style Selector="Border.keycap > TextBlock">
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+
+  <!-- A page of text and rows: a title and groups in one readable column, which scrolls (see Page.Scroll). -->
+  <Style Selector="StackPanel.page-column">
+    <Setter Property="MaxWidth" Value="{StaticResource Size.Column}" />
+    <Setter Property="Margin" Value="{StaticResource Inset.Page}" />
+  </Style>
+
+  <!-- A last remark under a page's groups, closer to them than another group would be. -->
+  <Style Selector="TextBlock.footnote">
+    <Setter Property="Margin" Value="2,-12,0,0" />
+  </Style>
+</Styles>

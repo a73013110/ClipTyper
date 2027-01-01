@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="urn:DesktopKit.UI"
+             xmlns:controls="using:DesktopKit.App.Controls"
+             xmlns:res="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
+             xmlns:vm="clr-namespace:DesktopKit.Presentation.ViewModels;assembly=DesktopKit.Presentation"
+             x:Class="DesktopKit.App.Views.AboutView"
+             x:DataType="vm:AboutViewModel"
+             Focusable="False">
+  <!-- What this program is (the app provides its picture as the resource AppIcon), which version, and where its source code
+       and license are. -->
+  <ScrollViewer Name="Scroll" AutomationProperties.AutomationId="AboutScroll">
+    <StackPanel Classes="page-column">
+      <controls:PageHeader />
+
+      <Border Classes="card hero" Margin="{StaticResource Gap.Section}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20">
+          <Border Classes="app-mark">
+            <Image Width="44" Height="44" Source="{DynamicResource AppIcon}" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+            <TextBlock Classes="subtitle" Text="{Binding App.Name}" />
+            <TextBlock Classes="caption" Text="{Binding App.Description}" />
+            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
+              <Border Classes="pill accent">
+                <TextBlock Text="{Binding App.Version, StringFormat={}v{0}}" />
+              </Border>
+              <Border Classes="pill" IsVisible="{Binding Build, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Classes="mono" Text="{Binding Build}" />
+              </Border>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <ui:SettingsGroup Title="{x:Static res:KitStrings.About_ProjectGroup}" Icon="{x:Static res:Glyphs.Code}">
+        <ui:SettingRow Header="{x:Static res:KitStrings.About_Version}" Description="{Binding Build}">
+          <TextBlock AutomationProperties.AutomationId="Version" Classes="mono" Text="{Binding App.Version}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:KitStrings.About_Repository}" Description="{Binding RepositoryName}">
+          <Button AutomationProperties.AutomationId="OpenRepository" Content="{x:Static res:KitStrings.About_OpenRepository}"
+                  ui:ButtonAssist.Icon="{x:Static res:Glyphs.OpenLink}"
+                  Command="{Binding OpenLinkCommand}" CommandParameter="{Binding App.Repository}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:KitStrings.About_License}" Description="{Binding App.License}">
+          <Button AutomationProperties.AutomationId="OpenLicense" Content="{x:Static res:KitStrings.About_OpenLicense}"
+                  ui:ButtonAssist.Icon="{x:Static res:Glyphs.OpenLink}"
+                  Command="{Binding OpenLinkCommand}" CommandParameter="{Binding App.LicensePage}" />
+        </ui:SettingRow>
+        <ui:SettingRow Header="{x:Static res:KitStrings.About_ThirdParty}" Description="{x:Static res:KitStrings.About_ThirdPartyDescription}">
+          <Button AutomationProperties.AutomationId="OpenThirdParty" Content="{x:Static res:KitStrings.About_OpenThirdParty}"
+                  ui:ButtonAssist.Icon="{x:Static res:Glyphs.OpenLink}"
+                  Command="{Binding OpenLinkCommand}" CommandParameter="{Binding App.ThirdPartyNoticesPage}" />
+        </ui:SettingRow>
+      </ui:SettingsGroup>
+
+      <TextBlock Classes="caption footnote" Text="{Binding App.Copyright}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

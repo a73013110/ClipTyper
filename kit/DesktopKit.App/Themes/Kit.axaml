@@ -1,0 +1,27 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="urn:DesktopKit.UI"
+        x:Class="DesktopKit.App.Themes.Kit">
+  <!--
+    All an app adds to its styles: the design system and the parts that DesktopKit.App draws (the main window's page buttons,
+    the hotkey field, the notification-area menu). The views of shared pages are data templates (KitViews):
+
+      <Application.Styles>
+        <kit:Kit />
+      </Application.Styles>
+      <Application.DataTemplates>
+        <kit:KitViews />
+      </Application.DataTemplates>
+  -->
+  <ui:DesignSystem />
+
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://DesktopKit.App/Themes/Shell.axaml" />
+        <ResourceInclude Source="avares://DesktopKit.App/Themes/ShortcutRecorder.axaml" />
+        <ResourceInclude Source="avares://DesktopKit.App/Themes/Menus.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>

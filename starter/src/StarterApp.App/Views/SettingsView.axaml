@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="urn:DesktopKit.UI"
+             xmlns:kit="urn:DesktopKit.App"
+             xmlns:kitres="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
+             xmlns:res="clr-namespace:StarterApp.Presentation.Resources;assembly=StarterApp.Presentation"
+             xmlns:vm="clr-namespace:StarterApp.Presentation.ViewModels;assembly=StarterApp.Presentation"
+             x:Class="StarterApp.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel"
+             Focusable="False">
+  <!-- Grouped settings in one readable column; every change applies and is saved at once. -->
+  <ScrollViewer AutomationProperties.AutomationId="SettingsScroll">
+    <StackPanel Classes="page-column">
+      <kit:PageHeader />
+
+      <ui:SettingsGroup Title="{x:Static kitres:KitStrings.Settings_GeneralGroup}" Icon="{x:Static kitres:Glyphs.Desktop}">
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_UserName}" Description="{x:Static res:Strings.Settings_UserNameDescription}">
+          <TextBox Width="168" AutomationProperties.AutomationId="UserName" Text="{Binding UserName}" />
+        </ui:SettingRow>
+        <kit:ThemeSettingRow />
+        <kit:LoginStartupSettingRow />
+      </ui:SettingsGroup>
+
+      <ui:SettingsGroup Title="{x:Static kitres:KitStrings.Settings_HotkeyGroup}" Icon="{x:Static kitres:Glyphs.Keyboard}">
+        <ui:SettingRow Header="{x:Static res:Strings.Settings_ShowHotkey}" Description="{x:Static kitres:KitStrings.Settings_HotkeyDescription}">
+          <kit:ShortcutRecorder Keys="{Binding ShowHotkey.Keys}" Command="{Binding ShowHotkey.RecordCommand}"
+                                IsRecording="{Binding ShowHotkey.IsRecording}" />
+        </ui:SettingRow>
+      </ui:SettingsGroup>
+
+      <TextBlock Classes="caption footnote" Text="{x:Static kitres:KitStrings.Settings_SavedNote}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

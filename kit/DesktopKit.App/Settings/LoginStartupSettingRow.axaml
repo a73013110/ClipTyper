@@ -1,0 +1,11 @@
+<ui:SettingRow xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:ui="urn:DesktopKit.UI"
+               xmlns:res="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
+               x:Class="DesktopKit.App.Settings.LoginStartupSettingRow"
+               x:CompileBindings="False"
+               Header="{x:Static res:KitStrings.Settings_StartsAtLogin}"
+               Description="{x:Static res:KitStrings.Settings_StartsAtLoginDescription}">
+  <!-- Binds to SettingsPageViewModel<T>, which is generic, so compiled bindings cannot name it. -->
+  <ToggleSwitch AutomationProperties.AutomationId="StartsAtLogin" IsChecked="{Binding StartsAtLogin}" />
+</ui:SettingRow>

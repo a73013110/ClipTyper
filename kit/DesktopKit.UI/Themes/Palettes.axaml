@@ -1,0 +1,91 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    The colors of the design system, one dictionary per theme variant with the same keys. ThemeManager picks the variant and
+    adds a third, high contrast, made from the user's contrast colors (Theming/HighContrastPalette.cs). Text has a contrast of
+    at least 4.5:1 on what it is used on, and lines that alone show a control 3:1, which the tests check.
+  -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="Brush.Window" Color="#F3F3F6" /> <!-- Behind everything where Windows has no backdrop material (Mica) to offer. -->
+      <SolidColorBrush x:Key="Brush.Surface" Color="#B3FFFFFF" /> <!-- Cards, which let a little of the backdrop through. -->
+      <SolidColorBrush x:Key="Brush.Flyout" Color="#FFFFFF" /> <!-- What floats: overlays, menus and tool tips. Opaque, as anything can be behind them. -->
+      <SolidColorBrush x:Key="Brush.Field" Color="#FFFFFF" /> <!-- Where something is typed. -->
+      <SolidColorBrush x:Key="Brush.Stroke" Color="#14000000" /> <!-- Hairlines around and inside cards. -->
+      <SolidColorBrush x:Key="Brush.StrokeStrong" Color="#24000000" /> <!-- The edge of controls and of what floats. -->
+      <SolidColorBrush x:Key="Brush.ControlStroke" Color="#80808A" /> <!-- Lines that alone show a control or its state, so they stand out from any surface (3:1). -->
+      <SolidColorBrush x:Key="Brush.Control" Color="#CCFFFFFF" /> <!-- Buttons. -->
+      <SolidColorBrush x:Key="Brush.ControlHover" Color="#0A000000" /> <!-- Laid over a control under the pointer. -->
+      <SolidColorBrush x:Key="Brush.ControlPressed" Color="#12000000" /> <!-- Laid over a control while it is pressed. -->
+      <SolidColorBrush x:Key="Brush.Text" Color="#1B1B1F" />
+      <SolidColorBrush x:Key="Brush.TextSecondary" Color="#56565E" />
+      <SolidColorBrush x:Key="Brush.TextPlaceholder" Color="#6A6A72" />
+      <SolidColorBrush x:Key="Brush.Accent" Color="#0A62CF" /> <!-- Fills that carry OnAccent. -->
+      <SolidColorBrush x:Key="Brush.AccentHover" Color="#0B6BE0" />
+      <SolidColorBrush x:Key="Brush.AccentPressed" Color="#0955B5" />
+      <SolidColorBrush x:Key="Brush.OnAccent" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="Brush.AccentText" Color="#0A5CC4" /> <!-- The accent as text, icon or line on a surface. -->
+      <SolidColorBrush x:Key="Brush.AccentRing" Color="#400A62CF" /> <!-- The soft ring around what has the focus. -->
+      <SolidColorBrush x:Key="Brush.AccentSubtle" Color="#170A62CF" /> <!-- Behind a button that is on, and behind an accent icon. -->
+      <SolidColorBrush x:Key="Brush.OnAccentSubtle" Color="#0954B3" />
+      <SolidColorBrush x:Key="Brush.Success" Color="#0E7A0D" /> <!-- What went well, as text or icon. -->
+      <SolidColorBrush x:Key="Brush.SuccessSubtle" Color="#1A0E7A0D" /> <!-- Behind a success icon. -->
+      <SolidColorBrush x:Key="Brush.Danger" Color="#C50F1F" /> <!-- What stopped or failed, as text or icon. -->
+      <SolidColorBrush x:Key="Brush.DangerSubtle" Color="#14C50F1F" /> <!-- Behind a danger icon. -->
+      <SolidColorBrush x:Key="Brush.SegmentTrack" Color="#0F000000" />
+      <SolidColorBrush x:Key="Brush.SegmentMarker" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="Brush.OnSegmentMarker" Color="#1B1B1F" />
+      <SolidColorBrush x:Key="Brush.SwitchKnob" Color="#FFFFFF" /> <!-- On the accent, while the switch is on. -->
+      <SolidColorBrush x:Key="Brush.MenuHighlight" Color="#0F000000" />
+      <SolidColorBrush x:Key="Brush.OnMenuHighlight" Color="#1B1B1F" />
+      <SolidColorBrush x:Key="Brush.ScrollThumb" Color="#40000000" />
+      <SolidColorBrush x:Key="Brush.ScrollThumbHover" Color="#73000000" />
+
+      <!-- What the Fluent theme draws for us (the caption buttons of the window), in these colors. -->
+      <StaticResource x:Key="CaptionButtonForeground" ResourceKey="Brush.Text" />
+      <StaticResource x:Key="CaptionButtonBackground" ResourceKey="Brush.ControlHover" />
+      <StaticResource x:Key="CaptionButtonBorderBrush" ResourceKey="Brush.ControlPressed" />
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="Brush.Window" Color="#1B1B1E" />
+      <SolidColorBrush x:Key="Brush.Surface" Color="#0FFFFFFF" />
+      <SolidColorBrush x:Key="Brush.Flyout" Color="#2B2B2F" />
+      <SolidColorBrush x:Key="Brush.Field" Color="#14000000" />
+      <SolidColorBrush x:Key="Brush.Stroke" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="Brush.StrokeStrong" Color="#2EFFFFFF" />
+      <SolidColorBrush x:Key="Brush.ControlStroke" Color="#8E8E96" />
+      <SolidColorBrush x:Key="Brush.Control" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="Brush.ControlHover" Color="#12FFFFFF" />
+      <SolidColorBrush x:Key="Brush.ControlPressed" Color="#1F000000" />
+      <SolidColorBrush x:Key="Brush.Text" Color="#F5F5F7" />
+      <SolidColorBrush x:Key="Brush.TextSecondary" Color="#B8B8C0" />
+      <SolidColorBrush x:Key="Brush.TextPlaceholder" Color="#AEAEB6" />
+      <SolidColorBrush x:Key="Brush.Accent" Color="#1F6FE5" />
+      <SolidColorBrush x:Key="Brush.AccentHover" Color="#1E68D6" />
+      <SolidColorBrush x:Key="Brush.AccentPressed" Color="#1A5CBF" />
+      <SolidColorBrush x:Key="Brush.OnAccent" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="Brush.AccentText" Color="#7DB2FF" />
+      <SolidColorBrush x:Key="Brush.AccentRing" Color="#664C93FF" />
+      <SolidColorBrush x:Key="Brush.AccentSubtle" Color="#2B4C93FF" />
+      <SolidColorBrush x:Key="Brush.OnAccentSubtle" Color="#93C0FF" />
+      <SolidColorBrush x:Key="Brush.Success" Color="#6CCB5F" />
+      <SolidColorBrush x:Key="Brush.SuccessSubtle" Color="#246CCB5F" />
+      <SolidColorBrush x:Key="Brush.Danger" Color="#FFA199" />
+      <SolidColorBrush x:Key="Brush.DangerSubtle" Color="#24FFA199" />
+      <SolidColorBrush x:Key="Brush.SegmentTrack" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="Brush.SegmentMarker" Color="#4A4A52" />
+      <SolidColorBrush x:Key="Brush.OnSegmentMarker" Color="#F5F5F7" />
+      <SolidColorBrush x:Key="Brush.SwitchKnob" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="Brush.MenuHighlight" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="Brush.OnMenuHighlight" Color="#F5F5F7" />
+      <SolidColorBrush x:Key="Brush.ScrollThumb" Color="#40FFFFFF" />
+      <SolidColorBrush x:Key="Brush.ScrollThumbHover" Color="#80FFFFFF" />
+
+      <!-- What the Fluent theme draws for us (the caption buttons of the window), in these colors. -->
+      <StaticResource x:Key="CaptionButtonForeground" ResourceKey="Brush.Text" />
+      <StaticResource x:Key="CaptionButtonBackground" ResourceKey="Brush.ControlHover" />
+      <StaticResource x:Key="CaptionButtonBorderBrush" ResourceKey="Brush.ControlPressed" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

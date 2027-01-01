@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="urn:DesktopKit.UI"
+             xmlns:res="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
+             xmlns:vm="clr-namespace:DesktopKit.Presentation.ViewModels;assembly=DesktopKit.Presentation"
+             x:Class="DesktopKit.App.Controls.PageHeader"
+             x:DataType="vm:PageViewModel"
+             Margin="0,4,0,24" Focusable="False">
+  <!-- Binds to PageViewModel: the way back to the home page, and what this one is called. The button hangs over the edge, so
+       its icon lines up with the cards below. -->
+  <StackPanel Orientation="Horizontal" Spacing="6">
+    <Button Theme="{StaticResource Button.Quiet}" Margin="-8,0,0,0" VerticalAlignment="Center"
+            ui:ButtonAssist.Icon="{x:Static res:Glyphs.Back}"
+            AutomationProperties.AutomationId="Back" AutomationProperties.Name="{x:Static res:KitStrings.Page_Back}"
+            ToolTip.Tip="{x:Static res:KitStrings.Page_Back}" Command="{Binding CloseCommand}" />
+    <TextBlock Classes="title" VerticalAlignment="Center" Text="{Binding Title}" AutomationProperties.HeadingLevel="1" />
+  </StackPanel>
+</UserControl>

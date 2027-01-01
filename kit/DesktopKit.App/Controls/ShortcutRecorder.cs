@@ -1,10 +1,14 @@
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Automation.Peers;
-using System.Windows.Automation.Provider;
-using System.Windows.Controls;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Threading;
 using DesktopKit.Core.Input;
+using KeyModifiers = DesktopKit.Core.Input.KeyModifiers;
 using DesktopKit.Presentation.Resources;
 
 namespace DesktopKit.App.Controls;
@@ -14,138 +18,143 @@ namespace DesktopKit.App.Controls;
 /// <see cref="IsRecording"/> is <see langword="true"/> while it listens; setting it to <see langword="false"/> ends
 /// recording. Esc cancels, Tab moves on. Each combination is passed to <see cref="Command"/> as a <see cref="KeyCombination"/>.
 /// </summary>
-public sealed class ShortcutRecorder : Control
+public sealed class ShortcutRecorder : TemplatedControl
 {
-    public static readonly DependencyProperty KeysProperty =
-        DependencyProperty.Register(nameof(Keys), typeof(IReadOnlyList<string>), typeof(ShortcutRecorder), new FrameworkPropertyMetadata(null, OnKeysChanged));
+    public static readonly StyledProperty<IReadOnlyList<string>?> KeysProperty =
+        AvaloniaProperty.Register<ShortcutRecorder, IReadOnlyList<string>?>(nameof(Keys));
 
-    public static readonly DependencyProperty CommandProperty =
-        DependencyProperty.Register(nameof(Command), typeof(ICommand), typeof(ShortcutRecorder), new FrameworkPropertyMetadata(null));
+    public static readonly StyledProperty<ICommand?> CommandProperty =
+        AvaloniaProperty.Register<ShortcutRecorder, ICommand?>(nameof(Command));
 
-    public static readonly DependencyProperty IsRecordingProperty =
-        DependencyProperty.Register(
-            nameof(IsRecording),
-            typeof(bool),
-            typeof(ShortcutRecorder),
-            new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnIsRecordingChanged));
+    public static readonly StyledProperty<bool> IsRecordingProperty =
+        AvaloniaProperty.Register<ShortcutRecorder, bool>(nameof(IsRecording), defaultBindingMode: Avalonia.Data.BindingMode.TwoWay);
 
     static ShortcutRecorder()
     {
-        FocusableProperty.OverrideMetadata(typeof(ShortcutRecorder), new FrameworkPropertyMetadata(true));
+        FocusableProperty.OverrideDefaultValue<ShortcutRecorder>(true);
     }
 
     /// <summary>Labels of the current shortcut's keys, e.g. Ctrl, Shift, V.</summary>
     public IReadOnlyList<string>? Keys
     {
-        get => (IReadOnlyList<string>?)GetValue(KeysProperty);
+        get => GetValue(KeysProperty);
         set => SetValue(KeysProperty, value);
     }
 
     public ICommand? Command
     {
-        get => (ICommand?)GetValue(CommandProperty);
+        get => GetValue(CommandProperty);
         set => SetValue(CommandProperty, value);
     }
 
     public bool IsRecording
     {
-        get => (bool)GetValue(IsRecordingProperty);
+        get => GetValue(IsRecordingProperty);
         set => SetValue(IsRecordingProperty, value);
     }
 
     /// <summary>The shortcut as one text, e.g. Ctrl+Shift+V.</summary>
-    private string Shortcut => string.Join('+', Keys ?? []);
+    internal string Shortcut => string.Join('+', Keys ?? []);
 
     protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
 
-    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
-        base.OnMouseLeftButtonDown(e);
-        Focus();
+        base.OnPointerPressed(e);
+        Focus(NavigationMethod.Pointer);
         e.Handled = true;
     }
 
-    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    protected override void OnGotFocus(FocusChangedEventArgs e)
     {
-        base.OnGotKeyboardFocus(e);
+        base.OnGotFocus(e);
         SetCurrentValue(IsRecordingProperty, true);
     }
 
-    protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    protected override void OnLostFocus(FocusChangedEventArgs e)
     {
-        base.OnLostKeyboardFocus(e);
+        base.OnLostFocus(e);
         SetCurrentValue(IsRecordingProperty, false);
     }
 
-    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    protected override void OnKeyDown(KeyEventArgs e)
     {
-        base.OnPreviewKeyDown(e);
-        var key = e.Key switch
-        {
-            Key.System => e.SystemKey,
-            Key.ImeProcessed => e.ImeProcessedKey,
-            Key.DeadCharProcessed => e.DeadCharProcessedKey,
-            _ => e.Key,
-        };
-
-        switch (key)
+        switch (e.Key)
         {
             case Key.Tab:
-                return; // Keep keyboard navigation working.
+                base.OnKeyDown(e); // Keep keyboard navigation working.
+                return;
             case Key.Escape:
                 e.Handled = true;
                 SetCurrentValue(IsRecordingProperty, false);
                 return;
             case Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift
-                or Key.LWin or Key.RWin:
+                or Key.LWin or Key.RWin or Key.System:
                 e.Handled = true;
                 return; // Wait for the main key of the combination.
         }
 
         e.Handled = true;
-        var combination = new KeyCombination(ToKeyModifiers(Keyboard.Modifiers), (ushort)KeyInterop.VirtualKeyFromKey(key));
+        var combination = new KeyCombination(ToKeyModifiers(e.KeyModifiers), ToVirtualKey(e.Key));
         if (Command?.CanExecute(combination) == true)
         {
             Command.Execute(combination);
         }
     }
 
-    private static void OnIsRecordingChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
-        // Recording ends when the owner says so (e.g. a valid shortcut was set) or on Esc: give up the focus that started it.
-        if (e.NewValue is false && d is ShortcutRecorder { IsKeyboardFocused: true })
+        base.OnPropertyChanged(change);
+        if (change.Property == IsRecordingProperty)
         {
-            Keyboard.ClearFocus();
+            PseudoClasses.Set(":recording", change.GetNewValue<bool>());
+
+            // Recording ends when the owner says so (e.g. a valid shortcut was set) or on Esc: give up the focus that started it.
+            if (change.GetNewValue<bool>() is false && IsFocused)
+            {
+                _ = TopLevel.GetTopLevel(this)?.FocusManager?.Focus(null);
+            }
+        }
+        else if (change.Property == KeysProperty && ControlAutomationPeer.FromElement(this) is Peer peer)
+        {
+            peer.RaiseValueChanged(string.Join('+', change.GetOldValue<IReadOnlyList<string>?>() ?? []));
         }
     }
 
-    private static void OnKeysChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    /// <summary>
+    /// The Windows virtual key of the keys a hotkey can have (<see cref="Hotkey"/>); 0 for any other, which makes it an
+    /// unsupported combination.
+    /// </summary>
+    internal static ushort ToVirtualKey(Key key) => key switch
     {
-        if (UIElementAutomationPeer.FromElement((UIElement)d) is Peer peer)
-        {
-            peer.RaiseValueChanged(string.Join('+', (IReadOnlyList<string>?)e.OldValue ?? []));
-        }
-    }
+        >= Key.A and <= Key.Z => (ushort)('A' + (key - Key.A)),
+        >= Key.D0 and <= Key.D9 => (ushort)('0' + (key - Key.D0)),
+        >= Key.F1 and <= Key.F24 => (ushort)(0x70 + (key - Key.F1)),
+        Key.Space => 0x20,
+        Key.Insert => 0x2D,
+        Key.Pause => 0x13,
+        _ => 0,
+    };
 
-    private static KeyModifiers ToKeyModifiers(ModifierKeys modifiers)
+    private static KeyModifiers ToKeyModifiers(Avalonia.Input.KeyModifiers modifiers)
     {
         var result = KeyModifiers.None;
-        if ((modifiers & ModifierKeys.Control) != 0)
+        if (modifiers.HasFlag(Avalonia.Input.KeyModifiers.Control))
         {
             result |= KeyModifiers.Control;
         }
 
-        if ((modifiers & ModifierKeys.Alt) != 0)
+        if (modifiers.HasFlag(Avalonia.Input.KeyModifiers.Alt))
         {
             result |= KeyModifiers.Alt;
         }
 
-        if ((modifiers & ModifierKeys.Shift) != 0)
+        if (modifiers.HasFlag(Avalonia.Input.KeyModifiers.Shift))
         {
             result |= KeyModifiers.Shift;
         }
 
-        if ((modifiers & ModifierKeys.Windows) != 0)
+        if (modifiers.HasFlag(Avalonia.Input.KeyModifiers.Meta))
         {
             result |= KeyModifiers.Windows;
         }
@@ -154,7 +163,7 @@ public sealed class ShortcutRecorder : Control
     }
 
     /// <summary>Tells screen readers what the field is and which shortcut it holds, and lets them start recording.</summary>
-    private sealed class Peer(ShortcutRecorder owner) : FrameworkElementAutomationPeer(owner), IValueProvider, IInvokeProvider
+    private sealed class Peer(ShortcutRecorder owner) : ControlAutomationPeer(owner), IValueProvider, IInvokeProvider
     {
         private ShortcutRecorder Recorder => (ShortcutRecorder)Owner;
 
@@ -163,7 +172,7 @@ public sealed class ShortcutRecorder : Control
         /// <summary>A shortcut is pressed, not written.</summary>
         public bool IsReadOnly => true;
 
-        public void SetValue(string value) => throw new InvalidOperationException("A shortcut is recorded from the keyboard.");
+        public void SetValue(string? value) => throw new InvalidOperationException("A shortcut is recorded from the keyboard.");
 
         public void Invoke()
         {
@@ -173,13 +182,10 @@ public sealed class ShortcutRecorder : Control
             }
 
             // Answer first: recording moves the focus.
-            Recorder.Dispatcher.InvokeAsync(() => Recorder.Focus());
+            Dispatcher.UIThread.Post(() => Recorder.Focus(NavigationMethod.Tab));
         }
 
         public void RaiseValueChanged(string old) => RaisePropertyChangedEvent(ValuePatternIdentifiers.ValueProperty, old, Value);
-
-        public override object? GetPattern(PatternInterface patternInterface) =>
-            patternInterface is PatternInterface.Value or PatternInterface.Invoke ? this : base.GetPattern(patternInterface);
 
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
 

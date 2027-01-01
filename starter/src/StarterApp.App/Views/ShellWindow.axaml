@@ -1,0 +1,42 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="urn:DesktopKit.UI"
+        xmlns:res="clr-namespace:StarterApp.Presentation.Resources;assembly=StarterApp.Presentation"
+        xmlns:kitres="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
+        xmlns:vm="clr-namespace:StarterApp.Presentation.ViewModels;assembly=StarterApp.Presentation"
+        x:Class="StarterApp.App.Views.ShellWindow"
+        x:DataType="vm:ShellViewModel"
+        Title="StarterApp"
+        Width="920" Height="640" MinWidth="640" MinHeight="460"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="48"
+        WindowDrawnDecorations.TitleBarDecorations="MinimizeButton, MaximizeButton, CloseButton">
+  <!-- The window's own title bar with the page buttons, how to use the hotkey, the page, then the status. -->
+  <Grid RowDefinitions="48,Auto,*,Auto">
+    <!-- Title bar. Its empty parts move the window; what is drawn there but cannot be clicked lets the clicks through. The
+         right margin leaves room for the caption buttons. -->
+    <Grid ColumnDefinitions="*,Auto" Margin="18,0,150,0">
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsHitTestVisible="False">
+        <Image Width="18" Height="18" Source="{DynamicResource AppIcon}" />
+        <TextBlock Classes="app-title" Text="{Binding $parent[Window].Title}" />
+      </StackPanel>
+      <ItemsControl Grid.Column="1" VerticalAlignment="Center" Theme="{StaticResource Shell.PageButtons}"
+                    ItemsSource="{Binding Navigator.Others}" />
+    </Grid>
+
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" Margin="24,4,24,0">
+      <Border Classes="badge">
+        <ui:SymbolIcon Symbol="{x:Static kitres:Glyphs.Keyboard}" />
+      </Border>
+      <ItemsControl Theme="{StaticResource KeyCaps}" ItemsSource="{Binding HotkeyKeys}" />
+      <TextBlock Classes="secondary" VerticalAlignment="Center" Text="{x:Static res:Strings.Shell_HotkeyHint}" />
+    </StackPanel>
+
+    <ItemsControl Grid.Row="2" Theme="{StaticResource Shell.Pages}" ItemsSource="{Binding Navigator.Pages}" />
+
+    <Border Grid.Row="3" Classes="command-bar">
+      <TextBlock Margin="24,14,24,16" AutomationProperties.AutomationId="Status" Classes="secondary"
+                 ui:LiveRegion.News="{Binding Status.News}" Text="{Binding Status.Message}" ToolTip.Tip="{Binding Status.Message}" />
+    </Border>
+  </Grid>
+</Window>

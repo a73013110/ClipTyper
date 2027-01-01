@@ -1,0 +1,145 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Text fields: single-line with an optional placeholder (PlaceholderText) and unit (InnerRightContent), numbers, and the
+    editor surface. The parts are those of the Fluent theme's TextBox, which the control and its context menu expect.
+  -->
+
+  <!-- Single-line field. Its lower edge shows where to type; focus turns it into the accent color and draws a soft ring. -->
+  <ControlTheme x:Key="{x:Type TextBox}" TargetType="TextBox">
+    <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Field}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.StrokeStrong}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Brush.Text}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource Brush.AccentRing}" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Brush.Text}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource Brush.TextPlaceholder}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="ScrollViewer.IsScrollChainingEnabled" Value="True" />
+    <Setter Property="ContextFlyout" Value="{DynamicResource DefaultTextBoxContextFlyout}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Name="PART_Root">
+          <Border Name="PART_Ring" Margin="{StaticResource Margin.Ring}" CornerRadius="{StaticResource Radius.Ring}"
+                  BorderThickness="3" BorderBrush="{DynamicResource Brush.AccentRing}" Opacity="0" />
+          <Border Name="PART_BorderElement" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" />
+          <Border Name="PART_Hover" Background="{DynamicResource Brush.ControlHover}" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <Border Name="PART_Edge" BorderBrush="{DynamicResource Brush.ControlStroke}" BorderThickness="0,0,0,1"
+                  CornerRadius="{TemplateBinding CornerRadius}" />
+          <Border Name="PART_FocusEdge" BorderBrush="{DynamicResource Brush.AccentText}" BorderThickness="0,0,0,2"
+                  CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <Border Margin="{TemplateBinding BorderThickness}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <ContentPresenter Grid.Column="0" VerticalAlignment="Center" Content="{TemplateBinding InnerLeftContent}" />
+              <DockPanel Name="PART_InnerDockPanel" Grid.Column="1" Margin="{TemplateBinding Padding}">
+                <TextBlock Name="PART_FloatingPlaceholder" IsVisible="False" DockPanel.Dock="Top"
+                           Foreground="{TemplateBinding PlaceholderForeground}" Text="{TemplateBinding PlaceholderText}" />
+                <ScrollViewer Name="PART_ScrollViewer"
+                              HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+                              VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}"
+                              IsScrollChainingEnabled="{TemplateBinding (ScrollViewer.IsScrollChainingEnabled)}"
+                              AllowAutoHide="{TemplateBinding (ScrollViewer.AllowAutoHide)}"
+                              BringIntoViewOnFocusChange="{TemplateBinding (ScrollViewer.BringIntoViewOnFocusChange)}">
+                  <Panel>
+                    <TextBlock Name="PART_Placeholder" Foreground="{TemplateBinding PlaceholderForeground}"
+                               Text="{TemplateBinding PlaceholderText}" TextAlignment="{TemplateBinding TextAlignment}"
+                               TextWrapping="Wrap"
+                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                      <TextBlock.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                          <Binding ElementName="PART_TextPresenter" Path="PreeditText" Converter="{x:Static StringConverters.IsNullOrEmpty}" />
+                          <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Text" Converter="{x:Static StringConverters.IsNullOrEmpty}" />
+                        </MultiBinding>
+                      </TextBlock.IsVisible>
+                    </TextBlock>
+                    <TextPresenter Name="PART_TextPresenter"
+                                   Text="{TemplateBinding Text, Mode=TwoWay}"
+                                   CaretBlinkInterval="{TemplateBinding CaretBlinkInterval}"
+                                   CaretIndex="{TemplateBinding CaretIndex}"
+                                   SelectionStart="{TemplateBinding SelectionStart}"
+                                   SelectionEnd="{TemplateBinding SelectionEnd}"
+                                   TextAlignment="{TemplateBinding TextAlignment}"
+                                   TextWrapping="{TemplateBinding TextWrapping}"
+                                   LineHeight="{TemplateBinding LineHeight}"
+                                   LetterSpacing="{TemplateBinding LetterSpacing}"
+                                   PasswordChar="{TemplateBinding PasswordChar}"
+                                   RevealPassword="{TemplateBinding RevealPassword}"
+                                   SelectionBrush="{TemplateBinding SelectionBrush}"
+                                   SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                                   CaretBrush="{TemplateBinding CaretBrush}"
+                                   HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                   VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                  </Panel>
+                  <ScrollViewer.Styles>
+                    <Style Selector="ScrollContentPresenter#PART_ContentPresenter">
+                      <Setter Property="Cursor" Value="IBeam" />
+                    </Style>
+                  </ScrollViewer.Styles>
+                </ScrollViewer>
+              </DockPanel>
+              <ContentPresenter Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0"
+                                Foreground="{DynamicResource Brush.TextSecondary}" Content="{TemplateBinding InnerRightContent}" />
+            </Grid>
+          </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^ /template/ Border#PART_Ring, ^ /template/ Border#PART_FocusEdge, ^ /template/ Border#PART_Hover">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.083" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="^:pointerover /template/ Border#PART_Hover">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="^:focus /template/ Border#PART_Ring, ^:focus /template/ Border#PART_FocusEdge">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="^:focus /template/ Border#PART_Hover">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="^:error /template/ Border#PART_BorderElement, ^:error /template/ Border#PART_Edge">
+      <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+    </Style>
+    <Style Selector="^:disabled /template/ Panel#PART_Root">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+  </ControlTheme>
+
+  <!-- Whole number with a unit, right-aligned so values line up down a settings list. -->
+  <ControlTheme x:Key="TextBox.Number" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+    <Setter Property="Width" Value="120" />
+    <Setter Property="TextAlignment" Value="Right" />
+    <Setter Property="InputMethod.IsInputMethodEnabled" Value="False" />
+  </ControlTheme>
+
+  <!-- The editor: a borderless code surface that fills its card. -->
+  <ControlTheme x:Key="TextBox.Editor" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+    <Setter Property="Padding" Value="20,18" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSize.Body}" />
+    <Setter Property="LineHeight" Value="22" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="AcceptsReturn" Value="True" />
+    <Setter Property="AcceptsTab" Value="True" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    <Style Selector="^ /template/ Border#PART_Edge, ^ /template/ Border#PART_FocusEdge, ^ /template/ Border#PART_Ring, ^ /template/ Border#PART_Hover">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

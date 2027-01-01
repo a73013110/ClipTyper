@@ -18,7 +18,7 @@
   </Folder>
   <Folder Name="/tests/kit/">
     <Project Path="tests/DesktopKit.Testing/DesktopKit.Testing.csproj" />
-    <Project Path="tests/DesktopKit.Testing.Wpf/DesktopKit.Testing.Wpf.csproj" />
+    <Project Path="tests/DesktopKit.Testing.Avalonia/DesktopKit.Testing.Avalonia.csproj" />
     <Project Path="tests/DesktopKit.App.Tests/DesktopKit.App.Tests.csproj" />
     <Project Path="tests/DesktopKit.Architecture.Tests/DesktopKit.Architecture.Tests.csproj" />
     <Project Path="tests/DesktopKit.Core.Tests/DesktopKit.Core.Tests.csproj" />

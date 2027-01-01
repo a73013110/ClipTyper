@@ -1,0 +1,67 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:DesktopKit.App.Controls"
+                    xmlns:res="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation">
+  <!-- A hotkey field (Controls/ShortcutRecorder.cs), drawn like a text field. While it records, it asks for the keys. -->
+  <ControlTheme x:Key="{x:Type controls:ShortcutRecorder}" TargetType="controls:ShortcutRecorder">
+    <Setter Property="MinWidth" Value="168" />
+    <Setter Property="Height" Value="{StaticResource Size.Control}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Field}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.StrokeStrong}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.AccentText}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="PART_Ring" Margin="{StaticResource Margin.Ring}" CornerRadius="{StaticResource Radius.Ring}"
+                  BorderThickness="3" BorderBrush="{DynamicResource Brush.AccentRing}" Opacity="0" />
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                  CornerRadius="{StaticResource Radius.Control}" />
+          <Border Name="PART_Hover" Background="{DynamicResource Brush.ControlHover}" CornerRadius="{StaticResource Radius.Control}"
+                  Margin="1" Opacity="0" />
+          <Border Name="PART_Edge" BorderBrush="{DynamicResource Brush.ControlStroke}" BorderThickness="0,0,0,1"
+                  CornerRadius="{StaticResource Radius.Control}" />
+          <Panel Margin="8,0">
+            <ItemsControl Name="PART_Keys" Theme="{StaticResource KeyCaps}" ItemsSource="{TemplateBinding Keys}"
+                          HorizontalAlignment="Center" />
+            <TextBlock Name="PART_Prompt" Text="{x:Static res:KitStrings.Hotkey_Prompt}" IsVisible="False"
+                       Foreground="{TemplateBinding Foreground}" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Panel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^ /template/ Border#PART_Ring, ^ /template/ Border#PART_Hover">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.083" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="^:pointerover /template/ Border#PART_Hover">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="^:recording">
+      <Style Selector="^ /template/ ItemsControl#PART_Keys">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+      <Style Selector="^ /template/ TextBlock#PART_Prompt">
+        <Setter Property="IsVisible" Value="True" />
+      </Style>
+      <Style Selector="^ /template/ Border#PART_Edge">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.AccentText}" />
+        <Setter Property="BorderThickness" Value="0,0,0,2" />
+      </Style>
+      <Style Selector="^ /template/ Border#PART_Ring">
+        <Setter Property="Opacity" Value="1" />
+      </Style>
+      <Style Selector="^ /template/ Border#PART_Hover">
+        <Setter Property="Opacity" Value="0" />
+      </Style>
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

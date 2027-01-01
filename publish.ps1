@@ -2,7 +2,7 @@
 .SYNOPSIS
     發佈程式：先跑測試，再在 publish 資料夾產出兩個單一執行檔，也就是 Release 附的檔案。檔名取自根目錄的方案檔：
     <方案名稱>.exe                      內含 .NET 執行環境，不需安裝任何東西。
-    <方案名稱>-framework-dependent.exe  不含執行環境，檔案小很多，但需要先安裝 .NET 10 Desktop Runtime。
+    <方案名稱>-framework-dependent.exe  不含執行環境，檔案小很多，但需要先安裝 .NET 10 Runtime。
 .PARAMETER SkipTests
     跳過測試，例如 CI 已在前面的步驟跑過。
 .PARAMETER Version

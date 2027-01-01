@@ -1,11 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Design system: tokens, light/dark/high-contrast palettes, control styles, small reusable controls and the theme
-    manager. Depends on nothing in this solution, so another WPF app can take it as is.
+    Design system: tokens, light/dark/high-contrast palettes, icons, control themes, small reusable controls and the theme
+    manager, on Avalonia's Fluent theme. Depends on nothing in this solution, so another Avalonia app can take it as is. It
+    runs on any OS, which its tests do; what only Windows offers (Mica, the overlay's window styles, contrast colors) is
+    asked of Windows where it runs.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <TargetFramework>net10.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+  </ItemGroup>
 </Project>

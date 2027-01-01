@@ -1,0 +1,53 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:kit="urn:DesktopKit.App"
+             xmlns:views="using:ClipTyper.App.Views"
+             xmlns:vm="clr-namespace:ClipTyper.Presentation.ViewModels;assembly=ClipTyper.Presentation"
+             x:Class="ClipTyper.App.App">
+  <!-- ThemeManager chooses the theme variant (light, dark or high contrast) at startup. -->
+  <Application.Styles>
+    <kit:Kit />
+  </Application.Styles>
+
+  <!-- Each page's view model is shown by its view (view-model-first navigation). -->
+  <Application.DataTemplates>
+    <kit:KitViews />
+    <DataTemplate DataType="vm:EditorViewModel">
+      <views:EditorView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel">
+      <views:SettingsView />
+    </DataTemplate>
+  </Application.DataTemplates>
+
+  <Application.Resources>
+    <!-- The app's own icon, sharp at any size: assets/icon/ClipTyper-256.svg shape for shape. -->
+    <DrawingImage x:Key="AppIcon">
+      <DrawingGroup>
+        <GeometryDrawing Brush="#2C2C2E">
+          <GeometryDrawing.Pen>
+            <Pen Brush="#33FFFFFF" Thickness="4" />
+          </GeometryDrawing.Pen>
+          <GeometryDrawing.Geometry>
+            <RectangleGeometry Rect="8,26,240,222" RadiusX="54" RadiusY="54" />
+          </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#D1D1D6">
+          <GeometryDrawing.Geometry>
+            <RectangleGeometry Rect="84,6,88,44" RadiusX="16" RadiusY="16" />
+          </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#FFFFFF">
+          <GeometryDrawing.Geometry>
+            <RectangleGeometry Rect="58,124,108,30" RadiusX="15" RadiusY="15" />
+          </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+        <GeometryDrawing Brush="#0A84FF">
+          <GeometryDrawing.Geometry>
+            <RectangleGeometry Rect="180,96,22,86" RadiusX="7" RadiusY="7" />
+          </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+      </DrawingGroup>
+    </DrawingImage>
+  </Application.Resources>
+</Application>

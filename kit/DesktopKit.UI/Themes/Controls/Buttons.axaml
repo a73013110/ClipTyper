@@ -1,0 +1,113 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="using:DesktopKit.UI.Controls">
+  <!--
+    Buttons. One template serves every variant; a variant only changes the brushes it reads (ButtonAssist). ToggleButton is a
+    Button in Avalonia, so the same themes serve it too.
+  -->
+
+  <!-- The states are layers over the background that fade in and out, as the palette's brushes are shared. -->
+  <ControlTheme x:Key="Button.Base" TargetType="Button">
+    <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />
+    <Setter Property="MinWidth" Value="{StaticResource Size.Control}" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Name="PART_Root">
+          <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" />
+          <Border Name="PART_Checked" Opacity="0" Background="{TemplateBinding (ui:ButtonAssist.CheckedBackground)}"
+                  CornerRadius="{TemplateBinding CornerRadius}" />
+          <Border Name="PART_Hover" Opacity="0" Background="{TemplateBinding (ui:ButtonAssist.HoverBackground)}"
+                  CornerRadius="{TemplateBinding CornerRadius}" />
+          <Border Name="PART_Pressed" Opacity="0" Background="{TemplateBinding (ui:ButtonAssist.PressedBackground)}"
+                  CornerRadius="{TemplateBinding CornerRadius}" />
+          <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+            <StackPanel Orientation="Horizontal" Spacing="8"
+                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+              <ui:SymbolIcon Name="PART_Icon" Symbol="{TemplateBinding (ui:ButtonAssist.Icon)}"
+                             IsVisible="{TemplateBinding (ui:ButtonAssist.Icon), Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <ContentPresenter Name="PART_ContentPresenter" VerticalAlignment="Center" RecognizesAccessKey="True"
+                                Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+          </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^ /template/ Border#PART_Hover, ^ /template/ Border#PART_Pressed, ^ /template/ Border#PART_Checked">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.083" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="^:pointerover /template/ Border#PART_Hover">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Pressed">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#PART_Checked">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="^:disabled /template/ Panel#PART_Root">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+  </ControlTheme>
+
+  <!-- Default: a secondary action. -->
+  <ControlTheme x:Key="{x:Type Button}" TargetType="Button" BasedOn="{StaticResource Button.Base}">
+    <Setter Property="Background" Value="{DynamicResource Brush.Control}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Brush.StrokeStrong}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+    <Setter Property="ui:ButtonAssist.HoverBackground" Value="{DynamicResource Brush.ControlHover}" />
+    <Setter Property="ui:ButtonAssist.PressedBackground" Value="{DynamicResource Brush.ControlPressed}" />
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ToggleButton}" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="ui:ButtonAssist.CheckedBackground" Value="{DynamicResource Brush.AccentSubtle}" />
+  </ControlTheme>
+
+  <!-- The one main action of a screen. -->
+  <ControlTheme x:Key="Button.Primary" TargetType="Button" BasedOn="{StaticResource Button.Base}">
+    <Setter Property="Background" Value="{DynamicResource Brush.Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccent}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="ui:ButtonAssist.HoverBackground" Value="{DynamicResource Brush.AccentHover}" />
+    <Setter Property="ui:ButtonAssist.PressedBackground" Value="{DynamicResource Brush.AccentPressed}" />
+  </ControlTheme>
+
+  <!-- An action that stops or discards something. -->
+  <ControlTheme x:Key="Button.Destructive" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </ControlTheme>
+
+  <!-- A button that is only an icon, without a fill; a toggle shows that it is on in the accent color. -->
+  <ControlTheme x:Key="Button.Quiet" TargetType="Button" BasedOn="{StaticResource Button.Base}">
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+    <Setter Property="ui:ButtonAssist.HoverBackground" Value="{DynamicResource Brush.ControlHover}" />
+    <Setter Property="ui:ButtonAssist.PressedBackground" Value="{DynamicResource Brush.ControlPressed}" />
+    <Setter Property="ui:ButtonAssist.CheckedBackground" Value="{DynamicResource Brush.AccentSubtle}" />
+    <Style Selector="^:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+    </Style>
+    <Style Selector="^:checked">
+      <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccentSubtle}" />
+      <Style Selector="^ /template/ ui|SymbolIcon#PART_Icon">
+        <Setter Property="IsFilled" Value="True" />
+      </Style>
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

@@ -41,6 +41,11 @@ internal static unsafe partial class NativeMethods
     public const int NIN_SELECT = 0x0400;
     public const int NIN_KEYSELECT = 0x0401;
 
+    // Message boxes
+    public const uint MB_OK = 0x0;
+    public const uint MB_ICONERROR = 0x10;
+    public const uint MB_SETFOREGROUND = 0x10000;
+
     // Window messages and activation across processes
     public const uint MSGFLT_ALLOW = 1;
     public const uint ASFW_ANY = 0xFFFFFFFF;
@@ -121,4 +126,11 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(User32, EntryPoint = "GetWindowLongPtrW")]
     public static partial nint GetWindowLongPtr(nint hWnd, int nIndex);
+
+    [LibraryImport(User32, EntryPoint = "MessageBoxW", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int MessageBox(nint hWnd, string lpText, string lpCaption, uint uType);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetCursorPos(out POINT lpPoint);
 }

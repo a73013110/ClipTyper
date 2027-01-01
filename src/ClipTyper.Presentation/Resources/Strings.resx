@@ -25,8 +25,13 @@
     <value>要輸入的文字</value>
     <comment>Accessible name of the editor.</comment>
   </data>
-  <data name="Editor_Placeholder" xml:space="preserve">
-    <value>在這裡貼上或輸入文字。按「倒數後送出」，再於倒數期間點選目標視窗。</value>
+  <data name="Editor_EmptyHeadline" xml:space="preserve">
+    <value>在這裡貼上或輸入文字</value>
+    <comment>Shown in the empty editor.</comment>
+  </data>
+  <data name="Editor_EmptyHint" xml:space="preserve">
+    <value>按「倒數後送出」，再於倒數期間點選目標視窗。</value>
+    <comment>Under Editor_EmptyHeadline; also the editor's help text for screen readers.</comment>
   </data>
   <data name="Editor_Summary" xml:space="preserve">
     <value>{0:N0} 個字元 · {1:N0} 行</value>

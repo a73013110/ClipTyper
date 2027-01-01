@@ -1,7 +1,7 @@
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using DesktopKit.Core;
 using DesktopKit.Presentation.Resources;
+using DesktopKit.Windows.Desktop;
 using Microsoft.Extensions.Logging;
 
 namespace DesktopKit.App;
@@ -26,7 +26,7 @@ internal sealed class ErrorReporter
         TaskScheduler.UnobservedTaskException += (_, e) => Log(LogLevel.Error, e.Exception);
     }
 
-    public void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    public void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         e.Handled = true;
         Report(e.Exception);
@@ -46,8 +46,7 @@ internal sealed class ErrorReporter
         _isShowing = true;
         try
         {
-            _ = MessageBox.Show(
-                KitStrings.Error_Unexpected.Format(exception.Message, _logFile), _app.Name, MessageBoxButton.OK, MessageBoxImage.Error);
+            ErrorDialog.Show(_app.Name, KitStrings.Error_Unexpected.Format(exception.Message, _logFile));
         }
         finally
         {

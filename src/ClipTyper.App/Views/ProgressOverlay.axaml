@@ -1,0 +1,74 @@
+<ui:OverlayWindow xmlns="https://github.com/avaloniaui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:ui="urn:DesktopKit.UI"
+                  xmlns:res="clr-namespace:ClipTyper.Presentation.Resources;assembly=ClipTyper.Presentation"
+                  xmlns:kitres="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
+                  xmlns:svc="clr-namespace:ClipTyper.Presentation.Services;assembly=ClipTyper.Presentation"
+                  xmlns:vm="clr-namespace:ClipTyper.Presentation.ViewModels;assembly=ClipTyper.Presentation"
+                  x:Class="ClipTyper.App.Views.ProgressOverlay"
+                  x:DataType="vm:ProgressOverlayViewModel"
+                  AutomationProperties.AutomationId="ProgressOverlay"
+                  Title="{x:Static res:Strings.Overlay_Title}"
+                  Width="400"
+                  IsOpen="{Binding IsOpen, Mode=OneWay}">
+  <ui:OverlayWindow.Styles>
+    <!-- The badge says what happens: a countdown, typing, done, or stopped. -->
+    <Style Selector="Border.stage > ui|SymbolIcon">
+      <Setter Property="Symbol" Value="Keyboard" />
+    </Style>
+    <Style Selector="Border.stage.countdown > ui|SymbolIcon">
+      <Setter Property="Symbol" Value="Timer" />
+    </Style>
+    <Style Selector="Border.stage.success > ui|SymbolIcon">
+      <Setter Property="Symbol" Value="Completed" />
+    </Style>
+    <Style Selector="Border.stage.danger > ui|SymbolIcon">
+      <Setter Property="Symbol" Value="Paused" />
+    </Style>
+  </ui:OverlayWindow.Styles>
+
+  <!-- What happens, how far it got, and, after an interruption, how to go on. Its buttons never take the focus, which stays
+       with the program being typed into. -->
+  <ContentControl Theme="{StaticResource Flyout}">
+    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="14">
+      <Border Classes="badge large stage" VerticalAlignment="Top"
+              Classes.countdown="{Binding Typing.Activity.Stage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static svc:TypingStage.Countdown}}"
+              Classes.success="{Binding Typing.Activity.Stage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static svc:TypingStage.Completed}}"
+              Classes.danger="{Binding Typing.Activity.Stage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static svc:TypingStage.Stopped}}">
+        <ui:SymbolIcon />
+      </Border>
+
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+        <TextBlock Classes="group-title" AutomationProperties.AutomationId="OverlayHeadline" TextTrimming="CharacterEllipsis"
+                   ui:LiveRegion.News="{Binding Typing.Activity.Message.Headline}" Text="{Binding Typing.Activity.Message.Headline}" />
+        <TextBlock Classes="caption" AutomationProperties.AutomationId="OverlayDetail" Text="{Binding Typing.Activity.Message.Detail}"
+                   IsVisible="{Binding Typing.Activity.Message.Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+
+      <Button Grid.Column="2" VerticalAlignment="Top" Margin="0,-4,-6,0" Theme="{StaticResource Button.Quiet}"
+              ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Close}" Focusable="False"
+              AutomationProperties.AutomationId="OverlayDismiss" AutomationProperties.Name="{x:Static res:Strings.Overlay_Dismiss}"
+              ToolTip.Tip="{x:Static res:Strings.Overlay_Dismiss}" Command="{Binding DismissCommand}"
+              IsVisible="{Binding Typing.CanResume}" />
+
+      <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2">
+        <ProgressBar Theme="{StaticResource Progress.Thin}" Margin="0,12,0,0" Maximum="1"
+                     Value="{Binding Typing.Activity.Progress, Mode=OneWay}">
+          <ProgressBar.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.Or}">
+              <Binding Path="!!Typing.Activity.Progress" />
+              <Binding Path="Typing.Activity.Stage" Converter="{x:Static ObjectConverters.Equal}"
+                       ConverterParameter="{x:Static svc:TypingStage.Typing}" />
+            </MultiBinding>
+          </ProgressBar.IsVisible>
+        </ProgressBar>
+        <StackPanel Margin="0,14,0,2" Orientation="Horizontal" Spacing="12" IsVisible="{Binding Typing.CanResume}">
+          <Button Theme="{StaticResource Button.Primary}" ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Play}" Focusable="False"
+                  AutomationProperties.AutomationId="OverlayResume" Content="{Binding Typing.ResumeLabel}"
+                  Command="{Binding ResumeCommand}" />
+          <ItemsControl Theme="{StaticResource KeyCaps}" ItemsSource="{Binding ResumeKeys}" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+  </ContentControl>
+</ui:OverlayWindow>

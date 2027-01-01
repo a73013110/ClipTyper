@@ -1,0 +1,50 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Design tokens that do not depend on the theme: type, spacing and shape. Colors live in Palettes.axaml, whose variant
+    ThemeManager chooses; icons in Icons.axaml; motion in Motion/MotionSystem.cs. Control themes read tokens with
+    StaticResource and colors with DynamicResource.
+  -->
+
+  <!-- Type. Latin from Segoe UI Variable (Windows 11) or Segoe UI, Traditional Chinese from Microsoft JhengHei UI. -->
+  <FontFamily x:Key="Font.UI">Segoe UI Variable Text, Segoe UI, Microsoft JhengHei UI</FontFamily>
+  <FontFamily x:Key="Font.Display">Segoe UI Variable Display, Segoe UI, Microsoft JhengHei UI</FontFamily>
+  <FontFamily x:Key="Font.Mono">Cascadia Mono, Consolas, Microsoft JhengHei UI</FontFamily>
+
+  <x:Double x:Key="FontSize.Caption">12</x:Double>
+  <x:Double x:Key="FontSize.Body">14</x:Double>
+  <x:Double x:Key="FontSize.Subtitle">20</x:Double>
+  <x:Double x:Key="FontSize.Title">28</x:Double>
+  <x:Double x:Key="FontSize.Overline">11</x:Double>
+
+  <!-- Icons: drawn on a 20 px grid, shown at 16 px in controls and larger on their own. -->
+  <x:Double x:Key="Size.Icon">16</x:Double>
+  <x:Double x:Key="Size.IconLarge">20</x:Double>
+
+  <!-- Spacing, on a 4 px grid: the distance from an edge to what is inside (Inset), and between neighbors (Gap). -->
+  <Thickness x:Key="Inset.Window">20,0,20,0</Thickness>
+  <Thickness x:Key="Inset.Page">28,8,28,28</Thickness>
+  <Thickness x:Key="Inset.TitleBar">16,0,0,0</Thickness>
+  <Thickness x:Key="Inset.Toolbar">20,4,20,12</Thickness>
+  <Thickness x:Key="Inset.Footer">20,12,20,16</Thickness>
+  <Thickness x:Key="Inset.Row">16,14</Thickness>
+  <Thickness x:Key="Inset.Flyout">16</Thickness>
+  <Thickness x:Key="Gap.Section">0,0,0,28</Thickness>
+
+  <!-- Shape -->
+  <x:Double x:Key="Size.Control">32</x:Double>
+  <x:Double x:Key="Size.TitleBar">48</x:Double>
+  <x:Double x:Key="Size.Column">720</x:Double>
+  <CornerRadius x:Key="Radius.Small">4</CornerRadius>
+  <CornerRadius x:Key="Radius.Control">6</CornerRadius>
+  <CornerRadius x:Key="Radius.Segments">8</CornerRadius>
+  <CornerRadius x:Key="Radius.Ring">9</CornerRadius>
+  <CornerRadius x:Key="Radius.Card">10</CornerRadius>
+  <CornerRadius x:Key="Radius.Badge">8</CornerRadius>
+  <CornerRadius x:Key="Radius.Pill">999</CornerRadius>
+  <Thickness x:Key="Margin.Ring">-3</Thickness>
+
+  <!-- Depth: cards lie almost flat, what floats casts a soft shadow. -->
+  <BoxShadows x:Key="Shadow.Card">0 1 2 0 #0F000000</BoxShadows>
+  <BoxShadows x:Key="Shadow.Raised">0 2 6 0 #1F000000</BoxShadows>
+</ResourceDictionary>

@@ -1,0 +1,127 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="using:DesktopKit.UI.Controls">
+  <!--
+    Choosing values: an on/off switch, and a SegmentedControl.
+  -->
+
+  <!-- An on/off switch. Off, its outline and knob show it; on, the fill does. The knob slides, and grows a little under the
+       pointer. ToggleSwitch moves PART_MovingKnobs itself, from 0 to the width of PART_SwitchKnob. -->
+  <ControlTheme x:Key="{x:Type ToggleSwitch}" TargetType="ToggleSwitch">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="OnContent" Value="{x:Null}" />
+    <Setter Property="OffContent" Value="{x:Null}" />
+    <Setter Property="KnobTransitions">
+      <Transitions>
+        <DoubleTransition Property="Canvas.Left" Duration="0:0:0.167" Easing="QuinticEaseOut" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel Name="PART_Root" Orientation="Horizontal" Spacing="10" Background="{TemplateBinding Background}">
+          <ContentPresenter Name="PART_ContentPresenter" VerticalAlignment="Center" RecognizesAccessKey="True"
+                            Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                            IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Panel Width="40" Height="20" VerticalAlignment="Center" TemplatedControl.IsTemplateFocusTarget="True">
+            <Border Name="PART_TrackOff" CornerRadius="10" Background="{DynamicResource Brush.Field}"
+                    BorderBrush="{DynamicResource Brush.ControlStroke}" BorderThickness="1" />
+            <Border Name="PART_TrackOn" CornerRadius="10" Background="{DynamicResource Brush.Accent}" Opacity="0" />
+            <!-- As wide as the way the knob travels: ToggleSwitch puts the knob at this width when it is on. -->
+            <Canvas Name="PART_SwitchKnob" Width="20" Height="20" HorizontalAlignment="Left">
+              <Panel Name="PART_MovingKnobs" Width="20" Height="20" Background="Transparent">
+                <Panel Name="PART_Knob" Width="12" Height="12" RenderTransformOrigin="50%,50%">
+                  <Ellipse Name="PART_KnobOff" Fill="{DynamicResource Brush.ControlStroke}" />
+                  <Ellipse Name="PART_KnobOn" Fill="{DynamicResource Brush.SwitchKnob}" Opacity="0" />
+                </Panel>
+              </Panel>
+            </Canvas>
+          </Panel>
+          <!-- ToggleSwitch looks for these; there is no text beside the switch, as the setting row says what it is. -->
+          <ContentPresenter Name="PART_OffContentPresenter" IsVisible="False" />
+          <ContentPresenter Name="PART_OnContentPresenter" IsVisible="False" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^ /template/ Border#PART_TrackOn, ^ /template/ Ellipse#PART_KnobOn">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.083" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="^ /template/ Panel#PART_Knob">
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.083" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="^:pointerover /template/ Panel#PART_Knob, ^:pressed /template/ Panel#PART_Knob">
+      <Setter Property="RenderTransform" Value="scale(1.17)" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#PART_TrackOn, ^:checked /template/ Ellipse#PART_KnobOn">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="^:disabled /template/ StackPanel#PART_Root">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="Segment" TargetType="ListBoxItem">
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <!-- Transparent, not empty, so the whole segment can be clicked. -->
+        <ContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                          CornerRadius="{TemplateBinding CornerRadius}"
+                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="Foreground" Value="{DynamicResource Brush.OnSegmentMarker}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+  </ControlTheme>
+
+  <!-- Pick one of a few options. The marker behind the chosen one slides (Controls/SegmentedControl.cs). -->
+  <ControlTheme x:Key="{x:Type ui:SegmentedControl}" TargetType="ui:SegmentedControl">
+    <Setter Property="Background" Value="{DynamicResource Brush.SegmentTrack}" />
+    <Setter Property="Padding" Value="2" />
+    <!-- Every segment is in view; scrolling to the chosen one would scroll the page it is on instead. -->
+    <Setter Property="AutoScrollToSelectedItem" Value="False" />
+    <Setter Property="ItemContainerTheme" Value="{StaticResource Segment}" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <UniformGrid Rows="1" />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="{StaticResource Radius.Segments}">
+          <Panel>
+            <Border Name="PART_Marker" HorizontalAlignment="Left" CornerRadius="{StaticResource Radius.Control}"
+                    Background="{DynamicResource Brush.SegmentMarker}" BorderBrush="{DynamicResource Brush.StrokeStrong}" BorderThickness="1"
+                    BoxShadow="{StaticResource Shadow.Card}" />
+            <ItemsPresenter Name="PART_Segments" ItemsPanel="{TemplateBinding ItemsPanel}" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

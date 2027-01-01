@@ -1,7 +1,8 @@
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Data;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 
 namespace DesktopKit.UI.Controls;
 
@@ -11,46 +12,49 @@ namespace DesktopKit.UI.Controls;
 /// </summary>
 public class SettingRow : HeaderedContentControl
 {
-    public static readonly DependencyProperty DescriptionProperty =
-        DependencyProperty.Register(nameof(Description), typeof(string), typeof(SettingRow), new FrameworkPropertyMetadata(null));
+    public static readonly StyledProperty<string?> DescriptionProperty =
+        AvaloniaProperty.Register<SettingRow, string?>(nameof(Description));
 
     public string? Description
     {
-        get => (string?)GetValue(DescriptionProperty);
+        get => GetValue(DescriptionProperty);
         set => SetValue(DescriptionProperty, value);
     }
 
-    protected override void OnContentChanged(object oldContent, object newContent)
+    /// <summary>Rows made in XAML of their own (e.g. <c>LoginStartupSettingRow</c>) look like every other row.</summary>
+    protected override Type StyleKeyOverride => typeof(SettingRow);
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
-        base.OnContentChanged(oldContent, newContent);
+        base.OnPropertyChanged(change);
 
         // While XAML is read, the control comes before its own properties; OnInitialized looks at it once it is complete.
-        if (IsInitialized)
+        if (change.Property == ContentProperty && IsInitialized)
         {
             DescribeContent();
         }
     }
 
-    protected override void OnInitialized(EventArgs e)
+    protected override void OnInitialized()
     {
-        base.OnInitialized(e);
+        base.OnInitialized();
         DescribeContent();
     }
 
     private void DescribeContent()
     {
-        if (Content is Control control and not ContentControl { HasContent: true })
+        if (Content is Control control and not ContentControl { Content: not null })
         {
-            Describe(control, AutomationProperties.NameProperty, nameof(Header));
-            Describe(control, AutomationProperties.HelpTextProperty, nameof(Description));
+            Describe(control, AutomationProperties.NameProperty, HeaderProperty);
+            Describe(control, AutomationProperties.HelpTextProperty, DescriptionProperty);
         }
     }
 
-    private void Describe(Control control, DependencyProperty property, string source)
+    private void Describe(Control control, AvaloniaProperty target, AvaloniaProperty source)
     {
-        if (control.ReadLocalValue(property) == DependencyProperty.UnsetValue)
+        if (!control.IsSet(target))
         {
-            _ = control.SetBinding(property, new Binding(source) { Source = this, TargetNullValue = string.Empty });
+            control.Bind(target, new Binding(source.Name) { Source = this, TargetNullValue = string.Empty });
         }
     }
 }

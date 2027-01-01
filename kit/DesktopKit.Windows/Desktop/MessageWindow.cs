@@ -10,7 +10,7 @@ public delegate nint WindowMessageHook(uint message, nint wParam, nint lParam, r
 
 /// <summary>
 /// An invisible window that receives messages for desktop features (global hotkeys, the notification-area icon), so they
-/// work whether or not any visible window exists. Messages arrive through the thread's message loop, e.g. WPF's
+/// work whether or not any visible window exists. Messages arrive through the thread's message loop, e.g. Avalonia's
 /// dispatcher; create, use and dispose it on that thread.
 /// </summary>
 /// <remarks>

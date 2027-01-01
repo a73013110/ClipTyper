@@ -1,7 +1,6 @@
-using System.Collections;
-using System.Windows;
-using System.Windows.Interop;
-using System.Windows.Media;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using DesktopKit.UI.Interop;
 using DesktopKit.UI.Motion;
 
@@ -9,117 +8,118 @@ namespace DesktopKit.UI.Controls;
 
 /// <summary>
 /// A small window that floats above all others in the bottom-right corner of the screen and never takes the focus, not
-/// even when clicked, so it can accompany work in another program. Show and hide it with <see cref="IsOpen"/>; it slides in
-/// and out.
+/// even when clicked, so it can accompany work in another program. Show and hide it with <see cref="IsOpen"/>; its content
+/// slides in and out.
 /// </summary>
 /// <remarks>
 /// It goes to the screen of the window the user works in, each time it opens or its content changes size. Its height
-/// follows the content; give it a <see cref="FrameworkElement.Width"/>, and the content a margin to keep it off the edges.
-/// Make its buttons <c>Focusable="False"</c>, because a focused button would want the keyboard. The content is a card of the
-/// style <c>Flyout</c>; its shadow comes with the overlay and lets clicks through (<see cref="OverlayShadow"/>).
+/// follows the content; give it a <c>Width</c>. Windows draws its frame: rounded corners and a shadow that
+/// lies outside the window, so clicks on the shadow reach the program below. Make its buttons <c>Focusable="False"</c>,
+/// because a focused button would want the keyboard.
 /// </remarks>
 public class OverlayWindow : Window
 {
-    public static readonly DependencyProperty IsOpenProperty =
-        DependencyProperty.Register(
-            nameof(IsOpen), typeof(bool), typeof(OverlayWindow), new FrameworkPropertyMetadata(false, OnIsOpenChanged));
+    public static readonly StyledProperty<bool> IsOpenProperty =
+        AvaloniaProperty.Register<OverlayWindow, bool>(nameof(IsOpen));
 
-    private FrameworkElement? _shadow;
+    /// <summary>Stops what moves now, so the overlay can turn back halfway.</summary>
+    private Action? _stopMotion;
 
     public OverlayWindow()
     {
-        WindowStyle = WindowStyle.None;
-        AllowsTransparency = true;
-        Background = Brushes.Transparent;
-        ResizeMode = ResizeMode.NoResize;
+        WindowDecorations = WindowDecorations.BorderOnly;
+        CanResize = false;
+        CanMinimize = false;
+        CanMaximize = false;
         SizeToContent = SizeToContent.Height;
         ShowInTaskbar = false;
         ShowActivated = false;
         Topmost = true;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+
+        // Without activation, not even by a click, and out of Alt+Tab.
+        Win32Properties.AddWindowStylesCallback(
+            this, (style, extendedStyle) => (style, extendedStyle | NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW));
+        Win32Properties.AddWndProcHookCallback(this, WindowProc);
     }
 
     public bool IsOpen
     {
-        get => (bool)GetValue(IsOpenProperty);
+        get => GetValue(IsOpenProperty);
         set => SetValue(IsOpenProperty, value);
     }
 
-    protected override IEnumerator LogicalChildren => new[] { Content, _shadow }.Where(child => child is not null).GetEnumerator();
-
     /// <summary>What moves and fades when the overlay comes and goes.</summary>
-    private IEnumerable<UIElement> Layers => new[] { Content, _shadow }.OfType<UIElement>();
+    private Control? Layer => Presenter;
 
-    protected override void OnSourceInitialized(EventArgs e)
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
-        base.OnSourceInitialized(e);
-        var handle = new WindowInteropHelper(this).Handle;
-        var style = NativeMethods.GetWindowLongPtr(handle, NativeMethods.GWL_EXSTYLE);
-
-        // Without activation, and out of Alt+Tab.
-        _ = NativeMethods.SetWindowLongPtr(
-            handle, NativeMethods.GWL_EXSTYLE, style | NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW);
-        var source = HwndSource.FromHwnd(handle);
-        source.AddHook(WindowProc);
-
-        _shadow = OverlayShadow.Attach(this, source);
-        AddLogicalChild(_shadow);
-    }
-
-    private static void OnIsOpenChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        var window = (OverlayWindow)d;
-        if (e.NewValue is true)
+        base.OnPropertyChanged(change);
+        if (change.Property == IsOpenProperty)
         {
-            window.Open();
-        }
-        else
-        {
-            window.Leave();
+            if (change.NewValue is true)
+            {
+                Open();
+            }
+            else
+            {
+                Leave();
+            }
         }
     }
 
     private void Open()
     {
-        var wasHidden = !IsVisible; // Otherwise it was on its way out, and only has to turn back.
-        foreach (var layer in Layers)
+        var motion = Restart();
+        if (!IsVisible)
         {
-            MotionSystem.Reset(layer);
-            layer.IsHitTestVisible = true;
-        }
-
-        Show();
-        MoveToCorner(); // Its size may be the same as last time, but the user may be on another screen.
-        if (wasHidden && MotionSystem.IsEnabled)
-        {
-            foreach (var layer in Layers)
+            // Show() on a window that is already shown would activate it.
+            Show();
+            MoveToCorner();
+            if (Layer is { } layer)
             {
-                MotionSystem.Enter(layer);
+                _ = MotionSystem.EnterAsync(layer, motion);
             }
         }
+        else
+        {
+            // It was there, or on its way out, and only has to turn back. The user may be on another screen by now.
+            MoveToCorner();
+            if (Layer is { } layer)
+            {
+                MotionSystem.Reset(layer);
+            }
+        }
+
+        Layer?.IsHitTestVisible = true;
     }
 
-    private void Leave()
+    private async void Leave()
     {
-        if (!IsVisible || !MotionSystem.IsEnabled)
+        var motion = Restart();
+        if (!IsVisible || Layer is not { } layer)
         {
             Hide();
             return;
         }
 
-        foreach (var layer in Layers)
+        layer.IsHitTestVisible = false; // What is on its way out does nothing any more.
+        await MotionSystem.LeaveAsync(layer, motion);
+        if (!motion.IsCancellationRequested && !IsOpen)
         {
-            layer.IsHitTestVisible = false; // What is on its way out does nothing any more.
-            MotionSystem.Leave(layer, () =>
-            {
-                if (!IsOpen)
-                {
-                    Hide();
-                }
-            });
+            Hide();
         }
     }
 
-    private nint WindowProc(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
+    private CancellationToken Restart()
+    {
+        _stopMotion?.Invoke();
+        var motion = new CancellationTokenSource();
+        _stopMotion = motion.Cancel;
+        return motion.Token;
+    }
+
+    private nint WindowProc(nint hwnd, uint message, nint wParam, nint lParam, ref bool handled)
     {
         switch (message)
         {
@@ -127,18 +127,18 @@ public class OverlayWindow : Window
                 handled = true;
                 return NativeMethods.MA_NOACTIVATE;
             case NativeMethods.WM_SIZE:
-                MoveToCorner(); // Other content, or a screen with different scaling.
+                Dispatcher.UIThread.Post(MoveToCorner); // Other content, or a screen with different scaling.
                 break;
         }
 
         return 0;
     }
 
-    /// <summary>In screen pixels rather than WPF units, whose size differs between screens with different scaling.</summary>
+    /// <summary>In screen pixels, on the screen of the window in the foreground, which is where the user looks.</summary>
     private unsafe void MoveToCorner()
     {
-        var handle = new WindowInteropHelper(this).Handle;
-        if (handle == 0 || !NativeMethods.GetWindowRect(handle, out var window))
+        if (!OperatingSystem.IsWindows() || TryGetPlatformHandle()?.Handle is not { } handle || handle == 0
+            || !NativeMethods.GetWindowRect(handle, out var window))
         {
             return;
         }
@@ -150,12 +150,13 @@ public class OverlayWindow : Window
             return;
         }
 
-        // Also puts the window back above other topmost windows that came later.
+        // A little off the edges, as Windows places its own notifications; also puts the window back above other topmost ones.
+        var margin = (int)Math.Round(12 * DesktopScaling);
         _ = NativeMethods.SetWindowPos(
             handle,
             NativeMethods.HWND_TOPMOST,
-            info.WorkArea.Right - (window.Right - window.Left),
-            info.WorkArea.Bottom - (window.Bottom - window.Top),
+            info.WorkArea.Right - (window.Right - window.Left) - margin,
+            info.WorkArea.Bottom - (window.Bottom - window.Top) - margin,
             0,
             0,
             NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);

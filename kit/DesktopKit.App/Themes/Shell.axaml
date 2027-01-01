@@ -1,0 +1,53 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="urn:DesktopKit.UI"
+                    xmlns:vm="clr-namespace:DesktopKit.Presentation.ViewModels;assembly=DesktopKit.Presentation">
+  <!--
+    The parts of a main window, drawn from a PageNavigator: its pages and the buttons that open them.
+  -->
+
+  <!-- ItemsSource: PageNavigator.Pages. Every page stays alive while another is open, so an editor keeps its text, caret and
+       undo history. The view comes from the data template of the page's view model; a page that opens slides in. -->
+  <ControlTheme x:Key="Shell.Pages" TargetType="ItemsControl">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <Panel />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="ItemContainerTheme">
+      <ControlTheme TargetType="ContentPresenter">
+        <Setter Property="IsVisible" Value="{Binding IsOpen, x:DataType=vm:PageViewModel}" />
+        <Setter Property="ui:MotionSystem.Enters" Value="True" />
+      </ControlTheme>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <!-- ItemsSource: PageNavigator.Others. A button opens its page; pressed again, it goes back to the home page. The buttons
+       sit in the title bar, so they say they are not part of the area that moves the window. -->
+  <ControlTheme x:Key="Shell.PageButtons" TargetType="ItemsControl">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Orientation="Horizontal" Spacing="4" />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="ItemTemplate">
+      <DataTemplate x:DataType="vm:PageViewModel">
+        <ToggleButton Theme="{StaticResource Button.Quiet}" MinWidth="40" MinHeight="36" ui:ButtonAssist.Icon="{Binding Icon}"
+                      AutomationProperties.AutomationId="{Binding Id, StringFormat={}{0}Toggle}"
+                      AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding Title}" IsChecked="{Binding IsOpen}" />
+      </DataTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

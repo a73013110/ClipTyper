@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="urn:DesktopKit.UI"
+             xmlns:res="clr-namespace:ClipTyper.Presentation.Resources;assembly=ClipTyper.Presentation"
+             xmlns:kitres="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
+             xmlns:vm="clr-namespace:ClipTyper.Presentation.ViewModels;assembly=ClipTyper.Presentation"
+             x:Class="ClipTyper.App.Views.EditorView"
+             x:DataType="vm:EditorViewModel"
+             Focusable="False">
+  <!-- The text to type on one card. Empty, it says what to do; with text, its size shows underneath. -->
+  <Border Classes="card" Margin="24,12,24,8">
+    <Grid RowDefinitions="*,Auto">
+      <TextBox AutomationProperties.AutomationId="Editor" AutomationProperties.Name="{x:Static res:Strings.Editor_Name}"
+               AutomationProperties.HelpText="{x:Static res:Strings.Editor_EmptyHint}"
+               Theme="{StaticResource TextBox.Editor}" Text="{Binding Text}" />
+
+      <StackPanel Classes="empty-state" IsHitTestVisible="False"
+                  IsVisible="{Binding !Text.Length}">
+        <Border Classes="badge large">
+          <ui:SymbolIcon Symbol="{x:Static kitres:Glyphs.TextInput}" />
+        </Border>
+        <TextBlock Classes="subtitle" Text="{x:Static res:Strings.Editor_EmptyHeadline}" />
+        <TextBlock Classes="caption" Text="{x:Static res:Strings.Editor_EmptyHint}" />
+      </StackPanel>
+
+      <Border Grid.Row="1" Classes="card-footer" IsVisible="{Binding !!Summary.Length}">
+        <TextBlock Classes="caption" Text="{Binding Summary}" />
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>

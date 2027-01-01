@@ -1,5 +1,6 @@
 using System.ComponentModel;
-using System.Windows;
+using Avalonia;
+using Avalonia.Controls;
 using DesktopKit.Presentation.ViewModels;
 using DesktopKit.Windows.Desktop;
 
@@ -22,6 +23,7 @@ internal sealed class TrayController : IDisposable
     private readonly NotifyIcon _icon;
     private readonly string _appName;
     private WindowState _restoreState = WindowState.Normal;
+    private TrayMenu? _menu;
     private bool _disposed;
 
     public TrayController(Window window, IShellViewModel shell, MessageWindow messages, string appName)
@@ -35,7 +37,7 @@ internal sealed class TrayController : IDisposable
         _icon.Selected += OnIconSelected;
         _icon.ContextMenuRequested += OnContextMenuRequested;
         shell.PropertyChanged += OnShellPropertyChanged;
-        window.StateChanged += OnWindowStateChanged;
+        window.PropertyChanged += OnWindowPropertyChanged;
         window.Closed += OnWindowClosed;
     }
 
@@ -47,13 +49,14 @@ internal sealed class TrayController : IDisposable
             return;
         }
 
-        _window.Show();
-        if (_window.WindowState == WindowState.Minimized)
+        // A hidden window takes the state to show in; minimized, it would come back to the taskbar only.
+        if (_window.WindowState == WindowState.Minimized || !_window.IsVisible)
         {
             _window.WindowState = _restoreState;
         }
 
-        _ = _window.Activate();
+        _window.Show();
+        _window.Activate();
     }
 
     public void Dispose()
@@ -65,8 +68,9 @@ internal sealed class TrayController : IDisposable
 
         _disposed = true;
         _shell.PropertyChanged -= OnShellPropertyChanged;
-        _window.StateChanged -= OnWindowStateChanged;
+        _window.PropertyChanged -= OnWindowPropertyChanged;
         _window.Closed -= OnWindowClosed;
+        _menu?.Close();
         _icon.Dispose();
     }
 
@@ -74,14 +78,22 @@ internal sealed class TrayController : IDisposable
 
     private void OnContextMenuRequested(object? sender, EventArgs e)
     {
-        // A new menu each time: it belongs to no window, so one kept from before would not follow a theme change.
-        var menu = new TrayMenu(_appName);
+        // A new menu each time, where the pointer is, in the theme of the moment.
+        _menu?.Close();
+        var menu = _menu = new TrayMenu(_appName);
         menu.OpenRequested += (_, _) => ShowWindow();
         menu.ExitRequested += (_, _) => _window.Close();
+        menu.Closed += (_, _) =>
+        {
+            if (_menu == menu)
+            {
+                _menu = null;
+            }
+        };
 
-        // The menu closes when focus leaves it only if its process owns the foreground window.
+        // The menu closes when the user clicks elsewhere only if its process owns the foreground window.
         _messages.Activate();
-        menu.IsOpen = true;
+        menu.ShowAt(PointerPosition.Get() is var (x, y) ? new PixelPoint(x, y) : default);
     }
 
     private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -92,8 +104,13 @@ internal sealed class TrayController : IDisposable
         }
     }
 
-    private void OnWindowStateChanged(object? sender, EventArgs e)
+    private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
+        if (e.Property != Window.WindowStateProperty || !_window.IsVisible)
+        {
+            return;
+        }
+
         if (_window.WindowState == WindowState.Minimized)
         {
             _window.Hide(); // Off the taskbar; the icon and the global hotkey stay.

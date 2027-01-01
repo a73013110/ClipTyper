@@ -1,37 +1,44 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Threading;
-using DesktopKit.UI.Interop;
-using Microsoft.Win32;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using DesktopKit.UI.Motion;
 
 namespace DesktopKit.UI.Theming;
 
 /// <summary>
-/// Keeps an app in the theme the user wants, by default the one Windows uses: loads the matching palette (light, dark or
-/// high contrast) into the given resources and gives each tracked window the matching title bar and backdrop. Follows
-/// changes while the app runs, as long as it tracks at least one window.
+/// Keeps an app in the theme the user wants, by default the one Windows uses: picks the palette (light, dark or high contrast)
+/// of the design system and gives each tracked window the matching backdrop, Mica where Windows offers it. Follows changes in
+/// Windows while the app runs.
 /// </summary>
 public sealed class ThemeManager
 {
-    private const string PersonalizeKey = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    /// <summary>The variants of a contrast theme, one for each of the Fluent theme's palettes that the controls Avalonia draws use.</summary>
+    public static ThemeVariant HighContrastDark { get; } = new("HighContrastDark", ThemeVariant.Dark);
 
-    private static readonly string PaletteBase =
-        $"pack://application:,,,/{typeof(ThemeManager).Assembly.GetName().Name};component/Themes/Palettes/";
+    public static ThemeVariant HighContrastLight { get; } = new("HighContrastLight", ThemeVariant.Light);
 
-    private readonly ResourceDictionary _resources;
+    private readonly Application _app;
     private readonly List<Window> _windows = [];
-    private ResourceDictionary? _palette;
+    private readonly Dictionary<Window, IDisposable> _backgrounds = [];
     private AppTheme? _requested;
     private bool _refreshQueued;
 
-    /// <param name="resources">Usually <c>Application.Current.Resources</c>; the palette goes in front of its merged dictionaries.</param>
+    /// <param name="app">Its resources get the contrast palette; its variant is the theme.</param>
     /// <param name="requested">The initial <see cref="RequestedTheme"/>.</param>
-    public ThemeManager(ResourceDictionary resources, AppTheme? requested = null)
+    public ThemeManager(Application app, AppTheme? requested = null)
     {
-        _resources = resources ?? throw new ArgumentNullException(nameof(resources));
+        _app = app ?? throw new ArgumentNullException(nameof(app));
         _requested = requested;
+        if (!MotionSystem.IsEnabled)
+        {
+            app.Styles.Add(MotionSystem.StillStyles);
+        }
+
+        app.PlatformSettings?.ColorValuesChanged += (_, _) => QueueRefresh();
         Refresh();
     }
 
@@ -53,21 +60,29 @@ public sealed class ThemeManager
     public AppTheme Theme { get; private set; }
 
     /// <summary>The theme Windows asks apps to use now.</summary>
-    public static AppTheme DetectSystemTheme() =>
-        SystemParameters.HighContrast ? AppTheme.HighContrast
-        : Registry.GetValue(PersonalizeKey, "AppsUseLightTheme", null) is 0 ? AppTheme.Dark
-        : AppTheme.Light;
+    public AppTheme DetectSystemTheme() => _app.PlatformSettings?.GetColorValues() switch
+    {
+        { ContrastPreference: ColorContrastPreference.High } => AppTheme.HighContrast,
+        { ThemeVariant: PlatformThemeVariant.Dark } => AppTheme.Dark,
+        _ => AppTheme.Light,
+    };
 
-    /// <summary>
-    /// Applies the theme to a window's frame and background now and whenever it changes, and listens through the window for
-    /// changes in Windows. Creates the window's handle, so this also works for a window that is not shown yet.
-    /// </summary>
+    /// <summary>Gives a window the backdrop of the theme now and whenever it changes.</summary>
     public void Track(Window window)
     {
         ArgumentNullException.ThrowIfNull(window);
-        var handle = new WindowInteropHelper(window).EnsureHandle();
-        HwndSource.FromHwnd(handle).AddHook(WindowProc);
-        window.Closed += (_, _) => _windows.Remove(window);
+        window.Closed += (_, _) =>
+        {
+            _windows.Remove(window);
+            _backgrounds.Remove(window);
+        };
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TopLevel.ActualTransparencyLevelProperty)
+            {
+                ApplyBackground(window);
+            }
+        };
         _windows.Add(window);
         ApplyTo(window);
     }
@@ -76,29 +91,38 @@ public sealed class ThemeManager
     internal static AppTheme Resolve(AppTheme? requested, AppTheme system) =>
         system == AppTheme.HighContrast ? system : requested ?? system;
 
-    private void Refresh()
+    private void QueueRefresh()
     {
-        var theme = Resolve(_requested, DetectSystemTheme());
-
-        // High contrast colors can change without the theme changing, so that palette is always reloaded.
-        if (_palette is not null && theme == Theme && theme != AppTheme.HighContrast)
+        // Windows sends several notices for one change; refresh once, after the burst.
+        if (_refreshQueued)
         {
             return;
         }
 
-        var palette = new ResourceDictionary { Source = new Uri($"{PaletteBase}{theme}.xaml", UriKind.Absolute) };
-        var index = _palette is null ? -1 : _resources.MergedDictionaries.IndexOf(_palette);
-        if (index < 0)
+        _refreshQueued = true;
+        Dispatcher.UIThread.Post(() =>
         {
-            _resources.MergedDictionaries.Insert(0, palette);
+            _refreshQueued = false;
+            Refresh();
+        }, DispatcherPriority.Background);
+    }
+
+    private void Refresh()
+    {
+        Theme = Resolve(_requested, DetectSystemTheme());
+        if (Theme == AppTheme.HighContrast)
+        {
+            // Contrast colors can change without the theme changing, so that palette is always made anew.
+            var colors = HighContrastPalette.Current;
+            var variant = HighContrastPalette.IsDark(colors) ? HighContrastDark : HighContrastLight;
+            _app.Resources.ThemeDictionaries[variant] = HighContrastPalette.Create(colors);
+            _app.RequestedThemeVariant = variant;
         }
         else
         {
-            _resources.MergedDictionaries[index] = palette;
+            _app.RequestedThemeVariant = Theme == AppTheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
         }
 
-        _palette = palette;
-        Theme = theme;
         _windows.ForEach(ApplyTo);
     }
 
@@ -108,38 +132,24 @@ public sealed class ThemeManager
     /// </summary>
     private void ApplyTo(Window window)
     {
-        var source = HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);
-        var usesPalette = Theme != AppTheme.HighContrast;
-        var hasBackdrop = WindowFrame.SetBackdrop(source.Handle, usesPalette);
-        Color? caption = usesPalette && !hasBackdrop && _palette?["Brush.Window"] is SolidColorBrush brush ? brush.Color : null;
-        WindowFrame.SetTitleBar(source.Handle, darkMode: Theme == AppTheme.Dark, caption);
-
-        source.CompositionTarget!.BackgroundColor = hasBackdrop ? Colors.Transparent : SystemColors.WindowColor;
-        if (hasBackdrop)
-        {
-            window.Background = Brushes.Transparent;
-        }
-        else
-        {
-            window.ClearValue(Control.BackgroundProperty); // Back to the color its style gives it.
-        }
+        window.TransparencyLevelHint = Theme == AppTheme.HighContrast ? [WindowTransparencyLevel.None] : [WindowTransparencyLevel.Mica];
+        ApplyBackground(window);
     }
 
-    private nint WindowProc(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
+    private void ApplyBackground(Window window)
     {
-        // Windows broadcasts several of these for one change; WPF also updates SystemParameters from them, so refresh
-        // once, after the burst, rather than in the middle of it.
-        if (message is NativeMethods.WM_SETTINGCHANGE or NativeMethods.WM_SYSCOLORCHANGE or NativeMethods.WM_THEMECHANGED
-            && !_refreshQueued)
+        if (window.ActualTransparencyLevel == WindowTransparencyLevel.Mica)
         {
-            _refreshQueued = true;
-            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            if (_backgrounds.Remove(window, out var binding))
             {
-                _refreshQueued = false;
-                Refresh();
-            });
-        }
+                binding.Dispose();
+            }
 
-        return 0;
+            window.Background = Brushes.Transparent;
+        }
+        else if (!_backgrounds.ContainsKey(window))
+        {
+            _backgrounds[window] = window.Bind(TemplatedControl.BackgroundProperty, window.GetResourceObservable("Brush.Window"));
+        }
     }
 }

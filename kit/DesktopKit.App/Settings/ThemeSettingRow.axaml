@@ -1,0 +1,12 @@
+<ui:SettingRow xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:ui="urn:DesktopKit.UI"
+               xmlns:res="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
+               x:Class="DesktopKit.App.Settings.ThemeSettingRow"
+               x:CompileBindings="False"
+               Header="{x:Static res:KitStrings.Settings_Theme}"
+               Description="{x:Static res:KitStrings.Settings_ThemeDescription}">
+  <!-- Binds to SettingsPageViewModel<T>, which is generic, so compiled bindings cannot name it. -->
+  <ui:SegmentedControl AutomationProperties.AutomationId="ThemeChoice" ItemsSource="{Binding Themes}" DisplayMemberBinding="{Binding Title}"
+                       SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Theme}" />
+</ui:SettingRow>

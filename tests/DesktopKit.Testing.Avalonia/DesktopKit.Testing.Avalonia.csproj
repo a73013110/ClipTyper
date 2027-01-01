@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Runs tests on Avalonia's headless platform, which needs no screen, so they run anywhere, and opens an app's window in a
+    test to look for what is wrong with it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(KitRoot)DesktopKit.App\DesktopKit.App.csproj" />
+    <ProjectReference Include="..\DesktopKit.Testing\DesktopKit.Testing.csproj" />
+  </ItemGroup>
+</Project>

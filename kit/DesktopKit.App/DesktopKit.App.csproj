@@ -1,13 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The host of a WPF desktop app: starting and ending it, one running copy, errors and their log, the theme, the
-    notification area, and the views of what every app has (about page, common settings, hotkey fields).
+    The host of an Avalonia desktop app on Windows: starting and ending it, one running copy, errors and their log, the theme,
+    the notification area, and the views of what every app has (about page, common settings, hotkey fields).
   -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.HarfBuzz" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Avalonia.Win32" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
   </ItemGroup>

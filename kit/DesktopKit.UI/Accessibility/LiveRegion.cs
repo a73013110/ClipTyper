@@ -1,6 +1,6 @@
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Automation.Peers;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
 
 namespace DesktopKit.UI.Accessibility;
 
@@ -8,29 +8,23 @@ namespace DesktopKit.UI.Accessibility;
 public static class LiveRegion
 {
     /// <summary>
-    /// The news. The element is read out whenever this changes, so bind it to what is worth interrupting the user for; what
-    /// the element shows can change far more often, like the progress of something.
+    /// The news. It becomes the element's name for screen readers, which read it out whenever it changes, so bind it to what
+    /// is worth interrupting the user for; what the element shows can change far more often, like the progress of something.
     /// </summary>
-    public static readonly DependencyProperty NewsProperty =
-        DependencyProperty.RegisterAttached("News", typeof(string), typeof(LiveRegion), new PropertyMetadata(null, OnNewsChanged));
+    public static readonly AttachedProperty<string?> NewsProperty =
+        AvaloniaProperty.RegisterAttached<Control, string?>("News", typeof(LiveRegion));
 
-    public static string? GetNews(DependencyObject element) => (string?)element.GetValue(NewsProperty);
-
-    public static void SetNews(DependencyObject element, string? value) => element.SetValue(NewsProperty, value);
-
-    private static void OnNewsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    static LiveRegion()
     {
-        if (d is not UIElement element)
+        NewsProperty.Changed.AddClassHandler<Control>((element, e) =>
         {
-            return;
-        }
-
-        AutomationProperties.SetLiveSetting(element, AutomationLiveSetting.Polite);
-
-        // Nobody listens unless a screen reader or a test runs; then the element has a peer that can tell them.
-        if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
-        {
-            UIElementAutomationPeer.CreatePeerForElement(element)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
-        }
+            // A live element that gets a new name is read out (AutomationPeer raises LiveRegionChanged).
+            AutomationProperties.SetLiveSetting(element, AutomationLiveSetting.Polite);
+            AutomationProperties.SetName(element, e.NewValue as string);
+        });
     }
+
+    public static string? GetNews(Control element) => element.GetValue(NewsProperty);
+
+    public static void SetNews(Control element, string? value) => element.SetValue(NewsProperty, value);
 }
