@@ -37,7 +37,6 @@ public sealed class OverlayWindowTests
             WindowStyle = WindowStyle.None,
             WindowState = WindowState.Maximized,
             Background = Brushes.White,
-            ShowActivated = false,
             Topmost = true, // Above whatever else is on the screen; the overlay goes on top of it.
         };
         behind.Show();

@@ -44,7 +44,7 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 - **新的頁面**：寫 ViewModel 與畫面，在 `App.xaml` 加 DataTemplate，用 `AddPage<T>()` 註冊。工具列的按鈕、切換與「返回」都會自己出現；第一個註冊的是首頁。
 - **新的設定**：在設定模型加屬性（在 `Sanitized()` 修正超出範圍的值），在設定頁的 ViewModel 加屬性，在畫面加一列 `ui:SettingRow`。讀螢幕軟體需要的名稱由 `SettingRow` 帶給裡面的控制項。
 - **新的全域快捷鍵**：`HotkeyManager.Bind(動作)` 得到一個繫結，設定它的 `Hotkey` 就生效，設成 `null` 就停用。要讓使用者能改，用 `SettingsPageViewModel.AddHotkey` 加上畫面上的 `kit:ShortcutRecorder`。
-- **浮在其他視窗上的提示**：繼承 `ui:OverlayWindow`，繫結 `IsOpen`。它永遠不會取得焦點。
+- **浮在其他視窗上的提示**：繼承 `ui:OverlayWindow`，繫結 `IsOpen`，內容用 `Flyout`。它永遠不會取得焦點，外圍的陰影也不會擋住底下程式的點擊。
 - **要使用者知道的訊息**：呼叫 `StatusService.Report`；畫面把 `ui:LiveRegion.News` 繫結到 `News`，讀螢幕軟體就會唸出來。有進度的訊息用第二個參數給不變的部分，才不會每一步都唸。
 - **錯誤紀錄**：注入 `ILogger<T>`。紀錄寫在 `%LOCALAPPDATA%\<程式名稱>\logs\app.log`，沒有人處理的例外也在裡面。
 
