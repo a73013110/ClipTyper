@@ -7,7 +7,7 @@ public enum TypingOutcome
     /// <summary>Stopped on request (Esc, the hotkey again, the Stop button or the caller's token).</summary>
     Cancelled,
 
-    /// <summary>Stopped because the user pressed a key or clicked a mouse button while typing.</summary>
+    /// <summary>Stopped because the user pressed a key or clicked a mouse button while typing. A click may take the focus away too.</summary>
     InterruptedByInput,
 
     /// <summary>
