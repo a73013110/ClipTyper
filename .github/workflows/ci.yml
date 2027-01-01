@@ -34,6 +34,9 @@ jobs:
           $exe = Get-ChildItem publish/*.exe -Exclude *-framework-dependent.exe
           ./tests/Desktop/Test-Desktop.ps1 -Exe $exe.FullName -OutDir screenshots
 
+      - name: Size, startup and memory
+        run: ./eng/Measure-Startup.ps1 -Path (Get-ChildItem publish/*.exe) | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
