@@ -29,9 +29,11 @@ public sealed class ThemeManagerTests
         Assert.Equal(ThemeVariant.Dark, window.ActualThemeVariant);
         Assert.Equal(Color.Parse("#1B1B1E"), ((ISolidColorBrush)window.Background!).Color); // No Mica here.
 
+        // The user's contrast colors on Windows, whichever contrast theme is chosen there; a black one elsewhere.
         themes.RequestedTheme = AppTheme.HighContrast;
-        Assert.Equal(ThemeManager.HighContrastDark, window.ActualThemeVariant);
-        Assert.Equal(HighContrastPalette.BlackTheme.Window, ((ISolidColorBrush)window.Background!).Color);
+        var colors = HighContrastPalette.Current;
+        Assert.Equal(HighContrastPalette.IsDark(colors) ? ThemeManager.HighContrastDark : ThemeManager.HighContrastLight, window.ActualThemeVariant);
+        Assert.Equal(colors.Window, ((ISolidColorBrush)window.Background!).Color);
 
         themes.RequestedTheme = AppTheme.Light;
         Assert.Equal(ThemeVariant.Light, window.ActualThemeVariant);
