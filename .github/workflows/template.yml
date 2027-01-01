@@ -4,7 +4,7 @@ name: Template
 # fall behind the code it is made of. The new app does not get this workflow.
 on:
   push:
-    branches: [main, claude/project-thread-nkkpla] # the branch only until this is merged
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
