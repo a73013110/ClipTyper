@@ -15,8 +15,8 @@
        many times larger than the app; a single-file exe cannot take them in, so they would lie next to it. -->
   <Target Name="LeaveOutNativeSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
-      <_NativeSymbols Include="@(ResolvedFileToPublish)"
-                      Condition="'%(ResolvedFileToPublish.AssetType)' == 'native' and '%(ResolvedFileToPublish.Extension)' == '.pdb'" />
+      <!-- Without a Condition, which dotnet new would evaluate as a template's own and drop. -->
+      <_NativeSymbols Include="@(ResolvedFileToPublish->WithMetadataValue('AssetType', 'native')->WithMetadataValue('Extension', '.pdb'))" />
       <ResolvedFileToPublish Remove="@(_NativeSymbols)" />
     </ItemGroup>
   </Target>
