@@ -17,15 +17,21 @@ internal static unsafe partial class NativeMethods
 
     public const int WM_SIZE = 0x0005;
     public const int WM_MOUSEACTIVATE = 0x0021;
+    public const int WM_WINDOWPOSCHANGED = 0x0047;
     public const nint MA_NOACTIVATE = 3;
 
+    public const int WS_POPUP = unchecked((int)0x80000000);
     public const int GWL_EXSTYLE = -20;
+    public const nint WS_EX_TOPMOST = 0x00000008;
+    public const nint WS_EX_TRANSPARENT = 0x00000020;
     public const nint WS_EX_TOOLWINDOW = 0x00000080;
     public const nint WS_EX_NOACTIVATE = 0x08000000;
 
     public const nint HWND_TOPMOST = -1;
     public const uint SWP_NOSIZE = 0x0001;
     public const uint SWP_NOACTIVATE = 0x0010;
+    public const uint SWP_SHOWWINDOW = 0x0040;
+    public const uint SWP_HIDEWINDOW = 0x0080;
 
     public const uint MONITOR_DEFAULTTOPRIMARY = 1;
 
@@ -54,6 +60,10 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetWindowRect(nint hwnd, out RECT rect);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool IsWindowVisible(nint hwnd);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
