@@ -81,23 +81,38 @@ public sealed class TypingServiceTests
     public void Typing_reports_its_progress_and_result() => UiContext.Run(async () =>
     {
         var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "abcd" } };
-        var activities = new List<TypingActivity>();
+        using var progressShown = new ManualResetEventSlim();
+        app.Platform.Sender.AfterSend = _ => progressShown.Wait(TimeSpan.FromSeconds(10)); // Types no faster than it is shown.
+        var stages = new List<TypingStage>();
         app.Typing.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(TypingService.Activity))
             {
-                activities.Add(app.Typing.Activity);
+                stages.Add(app.Typing.Activity.Stage);
+                if (app.Typing.Activity.Stage == TypingStage.Typing)
+                {
+                    progressShown.Set();
+                }
             }
         };
 
         await app.Typing.ToggleClipboardTypingAsync();
 
-        Assert.Equal(
-            [TypingStage.WaitingForKeyRelease, TypingStage.Typing, TypingStage.Completed],
-            activities.Select(activity => activity.Stage).Distinct());
+        Assert.Equal([TypingStage.WaitingForKeyRelease, TypingStage.Typing, TypingStage.Completed], stages.Distinct());
         Assert.Equal(1, app.Typing.Activity.Progress);
         Assert.Equal(Strings.Outcome_Completed.Format(4), app.Status.Message);
         Assert.False(app.Typing.CanResume);
+    });
+
+    [Fact]
+    public void The_result_has_the_last_word_over_progress_that_arrives_late() => UiContext.Run(async () =>
+    {
+        var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "a" } };
+
+        await app.Typing.ToggleClipboardTypingAsync();
+        await Task.Yield();
+
+        Assert.Equal(TypingStage.Completed, app.Typing.Activity.Stage);
     });
 
     [Fact]
