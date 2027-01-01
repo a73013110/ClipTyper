@@ -83,7 +83,7 @@ jobs:
           sparse-checkout: .github/release-notes.md
           sparse-checkout-cone-mode: false
 
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: ClipTyper-win-x64
           path: dist

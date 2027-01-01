@@ -133,6 +133,37 @@ public sealed class TypingServiceTests
         Assert.False(app.Typing.CanResume);
     });
 
+    [Theory]
+    [InlineData("SELECT a FROM b", 7, "SELECT␣")]
+    [InlineData("ab\ncd", 3, "ab↵")]
+    public void Losing_the_focus_shows_where_to_check_the_last_character(string text, int typed, string tail) => UiContext.Run(async () =>
+    {
+        var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = text } };
+        app.Platform.Sender.AfterSend = count =>
+        {
+            if (count == typed)
+            {
+                app.Platform.Foreground = null;
+            }
+        };
+
+        await app.Typing.ToggleClipboardTypingAsync();
+
+        Assert.Equal(Strings.Outcome_FocusChanged, app.Typing.Activity.Message.Headline);
+        Assert.EndsWith(Strings.Outcome_CheckLastCharacterHint.Format(tail), app.Typing.Activity.Message.Detail);
+    });
+
+    [Fact]
+    public void A_click_shows_where_to_check_the_last_character_as_it_may_take_the_focus_away() => UiContext.Run(async () =>
+    {
+        var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "abcdef" } };
+        app.InterruptAfter(2);
+
+        await app.Typing.ToggleClipboardTypingAsync();
+
+        Assert.EndsWith(Strings.Outcome_CheckLastCharacterHint.Format("ab"), app.Typing.Activity.Message.Detail);
+    });
+
     [Fact]
     public void Another_text_takes_the_place_of_the_interrupted_one() => UiContext.Run(async () =>
     {

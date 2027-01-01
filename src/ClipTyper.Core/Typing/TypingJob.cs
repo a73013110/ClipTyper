@@ -13,9 +13,14 @@ namespace ClipTyper.Core.Typing;
 /// </remarks>
 public sealed record TypingJob
 {
-    private TypingJob(string text, int typed, int total)
+    private readonly string _wholeText;
+    private readonly int _offset;
+
+    private TypingJob(string wholeText, int offset, int typed, int total)
     {
-        Text = text;
+        _wholeText = wholeText;
+        _offset = offset;
+        Text = wholeText[offset..];
         Typed = typed;
         Total = total;
     }
@@ -32,6 +37,19 @@ public sealed record TypingJob
     /// <summary>Characters left to type.</summary>
     public int Left => Total - Typed;
 
+    /// <summary>The end of what has been typed, at most <paramref name="maxLength"/> UTF-16 code units, to recognise the place by.</summary>
+    public string GetTypedTail(int maxLength)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(maxLength);
+        var start = Math.Max(0, _offset - maxLength);
+        if (start > 0 && start < _offset && char.IsLowSurrogate(_wholeText[start]))
+        {
+            start++; // Not half a character.
+        }
+
+        return _wholeText[start.._offset];
+    }
+
     /// <param name="text">Text from <see cref="Core.Text.TextNormalizer"/>.</param>
     internal static TypingJob Create(string text)
     {
@@ -41,7 +59,7 @@ public sealed record TypingJob
             total++;
         }
 
-        return new TypingJob(text, 0, total);
+        return new TypingJob(text, 0, 0, total);
     }
 
     /// <summary>The job after typing the next <paramref name="count"/> characters.</summary>
@@ -62,6 +80,6 @@ public sealed record TypingJob
             offset += length;
         }
 
-        return new TypingJob(Text[offset..], Typed + count, Total);
+        return new TypingJob(_wholeText, _offset + offset, Typed + count, Total);
     }
 }
