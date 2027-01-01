@@ -1,3 +1,5 @@
+using ClipTyper.Core.Input;
+
 namespace ClipTyper.Core.Typing;
 
 /// <summary>
@@ -26,6 +28,26 @@ public sealed record PacingOptions
 
     /// <summary>How long to wait for the user to release the keys still held (e.g. the hotkey) before giving up.</summary>
     public int KeyReleaseTimeoutMs { get; set; } = 5_000;
+
+    /// <summary>The wait after a keystroke that is not the last one.</summary>
+    /// <param name="keystroke">The keystroke just sent.</param>
+    /// <param name="typed">How many keystrokes the session has sent, this one included.</param>
+    internal int DelayAfter(in Keystroke keystroke, int typed) =>
+        (keystroke.IsNewline ? Math.Max(CharDelayMs, NewlineDelayMs) : CharDelayMs)
+        + (ChunkSize > 0 && typed % ChunkSize == 0 ? ChunkPauseMs : 0);
+
+    /// <summary>How long a session that types all of <paramref name="keystrokes"/> waits in total.</summary>
+    internal TimeSpan DurationOf(IReadOnlyList<Keystroke> keystrokes)
+    {
+        ArgumentNullException.ThrowIfNull(keystrokes);
+        var milliseconds = 0L;
+        for (var typed = 1; typed < keystrokes.Count; typed++)
+        {
+            milliseconds += DelayAfter(keystrokes[typed - 1], typed);
+        }
+
+        return TimeSpan.FromMilliseconds(milliseconds);
+    }
 
     public PacingOptions Sanitized()
     {

@@ -29,10 +29,12 @@ public enum TypingOutcome
 }
 
 /// <param name="Outcome">How the session ended.</param>
-/// <param name="Typed">Number of characters typed.</param>
-/// <param name="Total">Number of characters that were to be typed.</param>
+/// <param name="Typed">Number of characters typed, including those of earlier sessions when the job was resumed.</param>
+/// <param name="Total">Number of characters of the whole text.</param>
 /// <param name="Detail">Extra information for the user (offending characters, text length, ...).</param>
-public readonly record struct TypingResult(TypingOutcome Outcome, int Typed = 0, int Total = 0, string? Detail = null)
+/// <param name="Unfinished">The rest of a text that was typed only in part; <see langword="null"/> when there is nothing to resume.</param>
+public readonly record struct TypingResult(
+    TypingOutcome Outcome, int Typed = 0, int Total = 0, string? Detail = null, TypingJob? Unfinished = null)
 {
     public bool IsCompleted => Outcome == TypingOutcome.Completed;
 }
@@ -44,4 +46,5 @@ public enum TypingPhase
     Typing,
 }
 
-public readonly record struct TypingProgress(TypingPhase Phase, int Typed, int Total, string? TargetTitle);
+/// <param name="TimeLeft">Roughly how long the rest takes; <see langword="null"/> before typing starts.</param>
+public readonly record struct TypingProgress(TypingPhase Phase, int Typed, int Total, TimeSpan? TimeLeft = null, string? TargetTitle = null);

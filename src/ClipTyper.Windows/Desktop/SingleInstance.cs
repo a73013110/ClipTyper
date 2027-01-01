@@ -14,11 +14,12 @@ public sealed class SingleInstance : IDisposable
     private SingleInstance(EventWaitHandle activation) => _activation = activation;
 
     /// <summary>
-    /// Returns the claim when this is the first copy. Otherwise asks the running copy to come forward and returns
-    /// <see langword="null"/>.
+    /// Returns the claim when this is the first copy. Otherwise asks the running copy to come forward, if
+    /// <paramref name="activateRunning"/>, and returns <see langword="null"/>.
     /// </summary>
     /// <param name="name">The event's name, e.g. <c>Local\MyApp.Instance</c> for one copy per session.</param>
-    public static SingleInstance? Claim(string name)
+    /// <param name="activateRunning"><see langword="false"/> when the user did not start this copy, so no window should pop up.</param>
+    public static SingleInstance? Claim(string name, bool activateRunning = true)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
 
@@ -28,9 +29,13 @@ public sealed class SingleInstance : IDisposable
             return new SingleInstance(activation);
         }
 
-        // Only an app the user just started may take the foreground; let the running copy take it from this one.
-        _ = NativeMethods.AllowSetForegroundWindow(NativeMethods.ASFW_ANY);
-        activation.Set();
+        if (activateRunning)
+        {
+            // Only an app the user just started may take the foreground; let the running copy take it from this one.
+            _ = NativeMethods.AllowSetForegroundWindow(NativeMethods.ASFW_ANY);
+            activation.Set();
+        }
+
         activation.Dispose();
         return null;
     }

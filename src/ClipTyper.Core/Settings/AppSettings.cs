@@ -13,15 +13,31 @@ public sealed record AppSettings
 
     public Hotkey Hotkey { get; set; } = Hotkey.Default;
 
+    /// <summary>Types the rest of an interrupted text. Always differs from <see cref="Hotkey"/>.</summary>
+    public Hotkey ResumeHotkey { get; set; } = Hotkey.DefaultResume;
+
+    public ThemePreference Theme { get; set; }
+
+    /// <summary>Show progress and the reason for a stop in a small window that floats above the others.</summary>
+    public bool ShowProgressOverlay { get; set; } = true;
+
     /// <summary>Seconds between "send" in the editor and the first character, to switch to the target window.</summary>
     public int CountdownSeconds { get; set; } = 3;
 
     public TypingOptions Typing { get; set; } = new();
 
-    public AppSettings Sanitized() => this with
+    public AppSettings Sanitized()
     {
-        Hotkey = Hotkey.IsValid ? Hotkey : Hotkey.Default,
-        CountdownSeconds = Math.Clamp(CountdownSeconds, 0, MaxCountdownSeconds),
-        Typing = (Typing ?? new()).Sanitized(),
-    };
+        var hotkey = Hotkey.IsValid ? Hotkey : Hotkey.Default;
+        return this with
+        {
+            Hotkey = hotkey,
+            ResumeHotkey = ResumeHotkey.IsValid && ResumeHotkey != hotkey ? ResumeHotkey
+                : hotkey != Hotkey.DefaultResume ? Hotkey.DefaultResume
+                : Hotkey.Default,
+            Theme = Enum.IsDefined(Theme) ? Theme : ThemePreference.System,
+            CountdownSeconds = Math.Clamp(CountdownSeconds, 0, MaxCountdownSeconds),
+            Typing = (Typing ?? new()).Sanitized(),
+        };
+    }
 }

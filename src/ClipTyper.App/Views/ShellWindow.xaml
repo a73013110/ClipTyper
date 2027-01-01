@@ -58,8 +58,8 @@
 
     <!-- Progress of the current countdown or typing. -->
     <ProgressBar Grid.Row="2" Margin="24,14,24,0" Style="{StaticResource Progress.Thin}"
-                 Value="{Binding Typing.ProgressValue, Mode=OneWay}" Maximum="{Binding Typing.ProgressMaximum, Mode=OneWay}"
-                 Visibility="{Binding Typing.IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
+                 Value="{Binding Typing.Activity.Progress, Mode=OneWay}" Maximum="1"
+                 Visibility="{Binding Typing.Activity.IsRunning, Converter={StaticResource VisibleWhenTrue}}" />
 
     <Grid Grid.Row="3" Margin="24,12,24,18" MinHeight="{StaticResource Size.Control}">
       <Grid.ColumnDefinitions>
@@ -81,24 +81,29 @@
       </Ellipse>
       <TextBlock Grid.Column="1" Margin="0,0,16,0" VerticalAlignment="Center" AutomationProperties.AutomationId="Status"
                  Style="{StaticResource Text.Secondary}" Text="{Binding Status.Message}" ToolTip="{Binding Status.Message}" />
-      <Button Grid.Column="2" Style="{StaticResource Button.Destructive}" Content="{x:Static res:Strings.Shell_Stop}"
-              ui:ButtonAssist.Icon="{StaticResource Icon.Stop}" Command="{Binding StopCommand}"
-              Visibility="{Binding Typing.IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
-      <Button Grid.Column="2" AutomationProperties.AutomationId="SendButton" Content="{x:Static res:Strings.Shell_Send}"
-              ui:ButtonAssist.Icon="{StaticResource Icon.Send}" Command="{Binding Editor.SendCommand}">
-        <Button.Style>
-          <Style TargetType="Button" BasedOn="{StaticResource Button.Primary}">
-            <Style.Triggers>
-              <DataTrigger Binding="{Binding Typing.IsBusy}" Value="True">
-                <Setter Property="Visibility" Value="Collapsed" />
-              </DataTrigger>
-              <DataTrigger Binding="{Binding IsSettingsOpen}" Value="True">
-                <Setter Property="Visibility" Value="Collapsed" />
-              </DataTrigger>
-            </Style.Triggers>
-          </Style>
-        </Button.Style>
-      </Button>
+      <StackPanel Grid.Column="2" Orientation="Horizontal">
+        <Button Style="{StaticResource Button.Destructive}" Content="{x:Static res:Strings.Shell_Stop}"
+                ui:ButtonAssist.Icon="{StaticResource Icon.Stop}" Command="{Binding StopCommand}"
+                Visibility="{Binding Typing.IsBusy, Converter={StaticResource VisibleWhenTrue}}" />
+        <Button AutomationProperties.AutomationId="ResumeButton" Content="{Binding Typing.ResumeLabel}"
+                ui:ButtonAssist.Icon="{StaticResource Icon.Resume}" Command="{Binding ResumeCommand}"
+                Visibility="{Binding Typing.CanResume, Converter={StaticResource VisibleWhenTrue}}" />
+        <Button AutomationProperties.AutomationId="SendButton" Margin="8,0,0,0" Content="{x:Static res:Strings.Shell_Send}"
+                ui:ButtonAssist.Icon="{StaticResource Icon.Send}" Command="{Binding Editor.SendCommand}">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource Button.Primary}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Typing.IsBusy}" Value="True">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSettingsOpen}" Value="True">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+        </Button>
+      </StackPanel>
     </Grid>
   </Grid>
 </Window>

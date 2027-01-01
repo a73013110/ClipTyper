@@ -33,25 +33,43 @@ internal sealed class FakeClipboard : IClipboard
     public Task<string?> GetTextAsync(CancellationToken cancellationToken = default) => Task.FromResult(Text);
 }
 
-internal sealed class FakeGlobalHotkey : IGlobalHotkey
+internal sealed class FakeGlobalHotkeys : IGlobalHotkeys
 {
-    public event EventHandler? Pressed;
-
-    public Hotkey? Current { get; private set; }
+    private readonly Dictionary<Hotkey, Action> _active = [];
 
     /// <summary>Combinations another program holds: registering them fails.</summary>
     public HashSet<Hotkey> Taken { get; } = [];
 
+    /// <summary>Every attempt to register, in order.</summary>
     public List<Hotkey> Registrations { get; } = [];
 
-    public bool Register(Hotkey hotkey)
+    /// <summary>The combinations registered now.</summary>
+    public IReadOnlyCollection<Hotkey> Active => _active.Keys;
+
+    public IDisposable? Register(Hotkey hotkey, Action pressed)
     {
         Registrations.Add(hotkey);
-        Current = Taken.Contains(hotkey) ? null : hotkey;
-        return Current is not null;
+        return !Taken.Contains(hotkey) && _active.TryAdd(hotkey, pressed) ? new Registration(this, hotkey) : null;
     }
 
-    public void Unregister() => Current = null;
+    /// <summary>Presses a combination, which does nothing unless it is registered.</summary>
+    public void Press(Hotkey hotkey) => _active.GetValueOrDefault(hotkey)?.Invoke();
 
-    public void Press() => Pressed?.Invoke(this, EventArgs.Empty);
+    private sealed class Registration(FakeGlobalHotkeys owner, Hotkey hotkey) : IDisposable
+    {
+        public void Dispose() => owner._active.Remove(hotkey);
+    }
+}
+
+internal sealed class FakeLoginStartup : ILoginStartup
+{
+    public bool IsEnabled { get; set; }
+
+    public Exception? Failure { get; set; }
+
+    public void SetEnabled(bool enabled) => IsEnabled = Failure is null ? enabled : throw Failure;
+
+    public void Repair()
+    {
+    }
 }

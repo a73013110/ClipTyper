@@ -8,8 +8,9 @@ using Microsoft.Win32;
 namespace ClipTyper.UI.Theming;
 
 /// <summary>
-/// Keeps an app in the Windows theme: loads the matching palette (light, dark or high contrast) into the given
-/// resources and draws each tracked window's title bar to match. Follows changes while the app runs.
+/// Keeps an app in the theme the user wants, by default the one Windows uses: loads the matching palette (light, dark or
+/// high contrast) into the given resources and draws each tracked window's title bar to match. Follows changes while the
+/// app runs, as long as it tracks at least one window.
 /// </summary>
 public sealed class ThemeManager
 {
@@ -19,20 +20,35 @@ public sealed class ThemeManager
         $"pack://application:,,,/{typeof(ThemeManager).Assembly.GetName().Name};component/Themes/Palettes/";
 
     private readonly ResourceDictionary _resources;
-    private readonly List<Window> _windows = [];
+    private readonly List<nint> _windows = [];
     private ResourceDictionary? _palette;
+    private AppTheme? _requested;
     private bool _refreshQueued;
 
     /// <param name="resources">Usually <c>Application.Current.Resources</c>; the palette goes in front of its merged dictionaries.</param>
-    public ThemeManager(ResourceDictionary resources)
+    /// <param name="requested">The initial <see cref="RequestedTheme"/>.</param>
+    public ThemeManager(ResourceDictionary resources, AppTheme? requested = null)
     {
         _resources = resources ?? throw new ArgumentNullException(nameof(resources));
+        _requested = requested;
         Refresh();
     }
 
-    /// <summary>Raised after the palette changed with the Windows theme.</summary>
-    public event EventHandler? ThemeChanged;
+    /// <summary>The theme to use whatever Windows uses; <see langword="null"/> follows Windows.</summary>
+    public AppTheme? RequestedTheme
+    {
+        get => _requested;
+        set
+        {
+            if (value != _requested)
+            {
+                _requested = value;
+                Refresh();
+            }
+        }
+    }
 
+    /// <summary>The theme in use.</summary>
     public AppTheme Theme { get; private set; }
 
     /// <summary>The theme Windows asks apps to use now.</summary>
@@ -41,23 +57,27 @@ public sealed class ThemeManager
         : Registry.GetValue(PersonalizeKey, "AppsUseLightTheme", null) is 0 ? AppTheme.Dark
         : AppTheme.Light;
 
-    /// <summary>Applies the theme to a window's title bar now and whenever the Windows theme changes.</summary>
+    /// <summary>
+    /// Applies the theme to a window's title bar now and whenever it changes, and listens through the window for changes
+    /// in Windows. Creates the window's handle, so this also works for a window that is not shown yet.
+    /// </summary>
     public void Track(Window window)
     {
         ArgumentNullException.ThrowIfNull(window);
-        window.SourceInitialized += (_, _) =>
-        {
-            var handle = new WindowInteropHelper(window).Handle;
-            HwndSource.FromHwnd(handle).AddHook(WindowProc);
-            ApplyFrame(handle);
-        };
-        window.Closed += (_, _) => _windows.Remove(window);
-        _windows.Add(window);
+        var handle = new WindowInteropHelper(window).EnsureHandle();
+        HwndSource.FromHwnd(handle).AddHook(WindowProc);
+        window.Closed += (_, _) => _windows.Remove(handle);
+        _windows.Add(handle);
+        ApplyFrame(handle);
     }
+
+    /// <summary>The user's contrast theme is there for readability, so it beats any other choice.</summary>
+    internal static AppTheme Resolve(AppTheme? requested, AppTheme system) =>
+        system == AppTheme.HighContrast ? system : requested ?? system;
 
     private void Refresh()
     {
-        var theme = DetectSystemTheme();
+        var theme = Resolve(_requested, DetectSystemTheme());
 
         // High contrast colors can change without the theme changing, so that palette is always reloaded.
         if (_palette is not null && theme == Theme && theme != AppTheme.HighContrast)
@@ -76,22 +96,9 @@ public sealed class ThemeManager
             _resources.MergedDictionaries[index] = palette;
         }
 
-        var changed = _palette is not null;
         _palette = palette;
         Theme = theme;
-        foreach (var window in _windows)
-        {
-            var handle = new WindowInteropHelper(window).Handle;
-            if (handle != 0)
-            {
-                ApplyFrame(handle);
-            }
-        }
-
-        if (changed)
-        {
-            ThemeChanged?.Invoke(this, EventArgs.Empty);
-        }
+        _windows.ForEach(ApplyFrame);
     }
 
     private void ApplyFrame(nint handle)
