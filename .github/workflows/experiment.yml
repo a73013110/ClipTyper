@@ -6,57 +6,39 @@ on:
 permissions:
   contents: read
 jobs:
-  extend:
+  perf:
     runs-on: windows-latest
     defaults:
       run:
         shell: pwsh
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
       - run: |
-          $app = "$env:RUNNER_TEMP/Notes"
-          dotnet new install . --force; dotnet new desktopkit --name Notes --output $app --owner me
-          cd $app; git init -q; git add -A; git -c user.name=x -c user.email=x@x commit -qm start
-          @'
-          using DesktopKit.Presentation.Resources;
-          using DesktopKit.Presentation.ViewModels;
-          namespace Notes.Presentation.ViewModels;
-          public sealed class HistoryViewModel : PageViewModel
-          {
-              public override string Id => "History";
-              public override string Title => "History";
-              public override string Icon => Glyphs.Info;
+          New-Item out -ItemType Directory | Out-Null
+          function Publish($name, $root, $profiles, $options) {
+            Push-Location $root
+            dotnet publish src/ClipTyper.App/ClipTyper.App.csproj "-p:PublishProfileFullPath=$((Get-Item "$profiles/win-x64.pubxml").FullName)" -o "$env:GITHUB_WORKSPACE/stage/$name" @options
+            if ($LASTEXITCODE) { throw $name }
+            Pop-Location
+            Move-Item "stage/$name/ClipTyper.exe" "out/$name.exe"
           }
-          '@ | Set-Content src/Notes.Presentation/ViewModels/HistoryViewModel.cs
-          @'
-          <UserControl x:Class="Notes.App.Views.HistoryView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:kit="urn:DesktopKit.App" Focusable="False">
-            <StackPanel Style="{StaticResource Page.Column}"><kit:PageHeader /></StackPanel>
-          </UserControl>
-          '@ | Set-Content src/Notes.App/Views/HistoryView.xaml
-          @'
-          using System.Windows.Controls;
-          namespace Notes.App.Views;
-          public partial class HistoryView : UserControl { public HistoryView() => InitializeComponent(); }
-          '@ | Set-Content src/Notes.App/Views/HistoryView.xaml.cs
-          function Edit($file, $old, $new) { $t = Get-Content $file -Raw; if (-not $t.Contains($old)) { throw "$file lacks $old" }; $t.Replace($old, $new) | Set-Content $file -NoNewline }
-          $template = "<DataTemplate DataType=""{x:Type vm:HistoryViewModel}""><views:HistoryView /></DataTemplate>"
-          Edit src/Notes.Presentation/ServiceCollectionExtensions.cs '.AddPage<AboutViewModel>()' ".AddPage<HistoryViewModel>()`n            .AddPage<AboutViewModel>()"
-          Edit src/Notes.App/App.xaml '      <!-- Each page' "      $template`n      <!-- Each page"
-          Edit src/Notes.Core/Settings/AppSettings.cs '    public string UserName' "    public bool KeepsHistory { get; set; } = true;`n`n    public string UserName"
-          Edit src/Notes.Presentation/ViewModels/SettingsViewModel.cs '    public string UserName' "    public bool KeepsHistory { get => Current.KeepsHistory; set => Update(s => s with { KeepsHistory = value }); }`n`n    public string UserName"
-          Edit src/Notes.App/Views/SettingsView.xaml '        <kit:ThemeSettingRow />' "        <kit:ThemeSettingRow />`n        <ui:SettingRow Header=""History""><CheckBox IsChecked=""{Binding KeepsHistory}"" /></ui:SettingRow>"
-          "##### A page and a setting"; git add -A; git diff --cached --stat
-          dotnet test -c Release; "##### with both: exit $LASTEXITCODE (0 expected)"; if ($LASTEXITCODE) { exit 1 }
-          function Mutate($what, $file, $old, $new) {
-            Edit $file $old $new; dotnet test -c Release --project tests/Notes.App.Tests/Notes.App.Tests.csproj 2>&1 | Select-String 'History|Settings|name for|Binding|BindingExpression|Error' | Select-Object -First 6
-            "##### $what : exit $LASTEXITCODE (failure expected)"; git checkout -q -- $file }
-          git -c user.name=x -c user.email=x@x commit -qm added
-          Mutate 'no view for the page' src/Notes.App/App.xaml $template ''
-          Mutate 'a misspelled binding' src/Notes.App/Views/SettingsView.xaml '{Binding KeepsHistory}' '{Binding KeepHistory}'
-          Mutate 'a control without a name' src/Notes.App/Views/HistoryView.xaml '<kit:PageHeader />' '<kit:PageHeader /><CheckBox />'
-          exit 0
-# 2
+          git worktree add old 2af6924; git worktree add merged 569cd03
+          Publish 'a-before-refactor' old 'src/ClipTyper.App/Properties/PublishProfiles' @()
+          Publish 'b-merged' merged 'eng/PublishProfiles' @()
+          Publish 'c-review' . 'eng/PublishProfiles' @()
+          Publish 'd-review-no-pgo' . 'eng/PublishProfiles' @('-p:TieredPGO=false')
+          ./eng/Measure-Startup.ps1 -Path (Get-ChildItem out/*.exe) -Count 20
+          foreach ($exe in 'out/a-before-refactor.exe', 'out/c-review.exe') {
+            foreach ($arguments in '', '--background') {
+              $p = if ($arguments) { Start-Process $exe $arguments -PassThru } else { Start-Process $exe -PassThru }
+              Start-Sleep 15; $p.Refresh(); $before = $p.TotalProcessorTime
+              Start-Sleep 30; $p.Refresh()
+              "| idle | $exe $arguments | CPU ms in 30 s: $(($p.TotalProcessorTime - $before).TotalMilliseconds) | threads $($p.Threads.Count) | handles $($p.HandleCount) | private MiB $([int]($p.PrivateMemorySize64/1MB)) |"
+              $p.Kill(); $p.WaitForExit()
+            }
+          }
