@@ -10,7 +10,7 @@ namespace DesktopKit.UI.Motion;
 /// <summary>
 /// How things move: short, and only in opacity and position, which cost no layout. The durations are those of Windows 11.
 /// Nothing moves for a user who has turned animation effects off in Windows (Settings, Accessibility, Visual effects): the
-/// control themes' transitions are switched off (<see cref="StillStyles"/>), and what plays here goes straight to its end.
+/// control themes' transitions are switched off (<see cref="CreateStillStyles"/>), and what plays here goes straight to its end.
 /// </summary>
 public static class MotionSystem
 {
@@ -49,9 +49,10 @@ public static class MotionSystem
 
     /// <summary>
     /// Switches off every transition of the control themes: added to an app's styles while <see cref="IsEnabled"/> is
-    /// <see langword="false"/>. Styles win over control themes, inside templates too.
+    /// <see langword="false"/>. Styles win over control themes, inside templates too. New each time, as styles belong to one
+    /// app.
     /// </summary>
-    public static Styles StillStyles { get; } =
+    public static Styles CreateStillStyles() =>
     [
         new Style(selector => selector.Is<StyledElement>()) { Setters = { new Setter(Animatable.TransitionsProperty, null) } },
         new Style(selector => selector.Is<Avalonia.Controls.Primitives.TemplatedControl>().Template().Is<StyledElement>())

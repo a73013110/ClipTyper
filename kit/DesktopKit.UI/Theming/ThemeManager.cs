@@ -35,7 +35,7 @@ public sealed class ThemeManager
         _requested = requested;
         if (!MotionSystem.IsEnabled)
         {
-            app.Styles.Add(MotionSystem.StillStyles);
+            app.Styles.Add(MotionSystem.CreateStillStyles());
         }
 
         app.PlatformSettings?.ColorValuesChanged += (_, _) => QueueRefresh();
