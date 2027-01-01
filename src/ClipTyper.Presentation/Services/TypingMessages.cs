@@ -6,12 +6,17 @@ namespace ClipTyper.Presentation.Services;
 /// <summary>User-facing text for typing progress and results.</summary>
 public static class TypingMessages
 {
+    private const int TailLength = 12;
+
     public static TypingMessage Describe(TypingResult result) => result.Outcome switch
     {
         TypingOutcome.Completed => new(Strings.Outcome_Completed.Format(result.Total)),
         TypingOutcome.Cancelled => Stopped(result, Strings.Outcome_Cancelled),
         TypingOutcome.InterruptedByInput => Stopped(result, Strings.Outcome_InterruptedByInput),
-        TypingOutcome.FocusChanged => Stopped(result, Strings.Outcome_FocusChanged),
+        TypingOutcome.FocusChanged => Stopped(
+            result,
+            Strings.Outcome_FocusChanged,
+            result.Unfinished is { } job ? Strings.Outcome_FocusChangedHint.Format(MakeVisible(job.GetTypedTail(TailLength))) : null),
         TypingOutcome.InputBlocked => Stopped(result, Strings.Outcome_InputBlocked, Strings.Outcome_InputBlockedHint),
         TypingOutcome.KeysStillHeld => Stopped(result, Strings.Outcome_KeysStillHeld, Strings.Outcome_KeysStillHeldHint),
         TypingOutcome.Busy => new(Strings.Outcome_Busy),
@@ -39,6 +44,13 @@ public static class TypingMessages
         return rounded.TotalHours >= 1 ? Strings.Duration_Hours.Format((int)rounded.TotalHours, rounded.Minutes)
             : rounded.TotalMinutes >= 1 ? Strings.Duration_Minutes.Format(rounded.Minutes, rounded.Seconds)
             : Strings.Duration_Seconds.Format(rounded.Seconds);
+    }
+
+    /// <summary>Shows line breaks and tabs, and a space at the end, which is the character to look for.</summary>
+    private static string MakeVisible(string tail)
+    {
+        var visible = tail.Replace('\n', '↵').Replace('\t', '→');
+        return visible.EndsWith(' ') ? $"{visible[..^1]}␣" : visible;
     }
 
     /// <summary>A stop, with how far typing got when it had begun.</summary>

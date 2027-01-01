@@ -264,6 +264,21 @@ public class TypingCoordinatorTests
     public Task An_unpaired_surrogate_counts_as_one_character_when_resuming() => // Attributes cannot hold one.
         An_interrupted_text_resumes_where_it_stopped_and_leaves_nothing_out("a" + (char)0xD83D + "b", 2);
 
+    [Theory]
+    [InlineData(2, "de")]
+    [InlineData(10, "ab😀de")]
+    [InlineData(3, "de")] // Would start in the middle of the emoji.
+    public async Task The_unfinished_text_knows_what_was_typed_last(int maxLength, string expected)
+    {
+        var platform = new FakePlatform();
+        InterruptAfter(platform, 5);
+
+        var stopped = await new TypingCoordinator(platform, TimeProvider.System).TypeAsync(
+            "ab😀defgh", Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, stopped.Unfinished!.GetTypedTail(maxLength));
+    }
+
     [Fact]
     public async Task A_resumed_text_can_be_interrupted_and_resumed_again()
     {

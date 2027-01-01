@@ -10,7 +10,10 @@ public enum TypingOutcome
     /// <summary>Stopped because the user pressed a key or clicked a mouse button while typing.</summary>
     InterruptedByInput,
 
-    /// <summary>Stopped because another window became the foreground window.</summary>
+    /// <summary>
+    /// Stopped because the target lost the focus. Whether it still took the last character is unknown: input waits in the
+    /// target's queue, and is dropped there when the focus goes before the target gets to it.
+    /// </summary>
     FocusChanged,
 
     /// <summary>Windows refused the injected input, typically because the target runs elevated.</summary>
