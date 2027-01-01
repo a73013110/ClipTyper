@@ -189,7 +189,7 @@ public sealed partial class TypingService : ObservableObject
     private void Publish(TypingActivity activity)
     {
         Activity = activity;
-        _status.Report(activity.Message.ToString());
+        _status.Report(activity.Message.ToString(), news: activity.IsRunning ? activity.Message.Headline : null);
     }
 
     private Task RunTypingAsync(Func<CancellationToken, Task> operation) =>

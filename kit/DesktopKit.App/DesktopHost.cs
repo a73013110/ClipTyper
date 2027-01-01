@@ -1,12 +1,10 @@
 using System.Windows;
-using System.Windows.Threading;
 using DesktopKit.App.Tray;
 using DesktopKit.Core;
 using DesktopKit.Core.Desktop;
 using DesktopKit.Core.Logging;
 using DesktopKit.Core.Settings;
 using DesktopKit.Presentation;
-using DesktopKit.Presentation.Resources;
 using DesktopKit.Presentation.Services;
 using DesktopKit.Presentation.ViewModels;
 using DesktopKit.UI.Theming;

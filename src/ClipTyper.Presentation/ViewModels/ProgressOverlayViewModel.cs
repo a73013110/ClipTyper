@@ -22,7 +22,9 @@ public sealed partial class ProgressOverlayViewModel : ObservableObject
     private readonly HotkeyService _hotkeys;
     private readonly SettingsService<AppSettings> _settings;
     private readonly TimeProvider _time;
-    private CancellationTokenSource? _closing;
+
+    /// <summary>Counts what has been on show, so that closing late never closes something newer.</summary>
+    private int _shown;
 
     public ProgressOverlayViewModel(TypingService typing, HotkeyService hotkeys, SettingsService<AppSettings> settings, TimeProvider timeProvider)
     {
@@ -53,7 +55,7 @@ public sealed partial class ProgressOverlayViewModel : ObservableObject
     private void Dismiss()
     {
         Typing.DiscardUnfinished();
-        Close();
+        IsOpen = false;
     }
 
     private void OnTypingPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -76,7 +78,7 @@ public sealed partial class ProgressOverlayViewModel : ObservableObject
     {
         if (!_settings.Current.ShowProgressOverlay)
         {
-            Close();
+            IsOpen = false;
         }
     }
 
@@ -87,34 +89,21 @@ public sealed partial class ProgressOverlayViewModel : ObservableObject
             return;
         }
 
-        _closing?.Cancel();
-        _closing = null;
+        _shown++;
         IsOpen = true;
         if (Typing.Activity.IsFinished && Typing.Unfinished is null)
         {
-            _closing = new CancellationTokenSource();
-            _ = CloseAfterAsync(
-                Typing.Activity.Stage == TypingStage.Completed ? CompletedDuration : StoppedDuration, _closing.Token);
+            _ = CloseAfterAsync(Typing.Activity.Stage == TypingStage.Completed ? CompletedDuration : StoppedDuration);
         }
     }
 
-    private async Task CloseAfterAsync(TimeSpan delay, CancellationToken cancellationToken)
+    private async Task CloseAfterAsync(TimeSpan delay)
     {
-        try
+        var shown = _shown;
+        await Task.Delay(delay, _time);
+        if (shown == _shown)
         {
-            await Task.Delay(delay, _time, cancellationToken);
-            Close();
+            IsOpen = false;
         }
-        catch (OperationCanceledException)
-        {
-            // Something newer is on show, or the overlay is closed already.
-        }
-    }
-
-    private void Close()
-    {
-        _closing?.Cancel();
-        _closing = null;
-        IsOpen = false;
     }
 }

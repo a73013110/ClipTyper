@@ -1,35 +1,36 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
-using System.Windows.Controls;
 
 namespace DesktopKit.UI.Accessibility;
 
-/// <summary>Has screen readers say the text of a <see cref="TextBlock"/> whenever it changes, without moving there.</summary>
+/// <summary>Has screen readers read an element out, without moving there, when it has news.</summary>
 public static class LiveRegion
 {
-    /// <summary>The text to show and announce; bind it in place of <see cref="TextBlock.Text"/>.</summary>
-    public static readonly DependencyProperty TextProperty =
-        DependencyProperty.RegisterAttached("Text", typeof(string), typeof(LiveRegion), new PropertyMetadata(null, OnTextChanged));
+    /// <summary>
+    /// The news. The element is read out whenever this changes, so bind it to what is worth interrupting the user for; what
+    /// the element shows can change far more often, like the progress of something.
+    /// </summary>
+    public static readonly DependencyProperty NewsProperty =
+        DependencyProperty.RegisterAttached("News", typeof(string), typeof(LiveRegion), new PropertyMetadata(null, OnNewsChanged));
 
-    public static string? GetText(DependencyObject element) => (string?)element.GetValue(TextProperty);
+    public static string? GetNews(DependencyObject element) => (string?)element.GetValue(NewsProperty);
 
-    public static void SetText(DependencyObject element, string? value) => element.SetValue(TextProperty, value);
+    public static void SetNews(DependencyObject element, string? value) => element.SetValue(NewsProperty, value);
 
-    private static void OnTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    private static void OnNewsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is not TextBlock block)
+        if (d is not UIElement element)
         {
             return;
         }
 
-        block.Text = (string?)e.NewValue ?? string.Empty;
-        AutomationProperties.SetLiveSetting(block, AutomationLiveSetting.Polite);
+        AutomationProperties.SetLiveSetting(element, AutomationLiveSetting.Polite);
 
-        // Nobody listens unless a screen reader or a test runs; then the text has a peer that can tell them.
+        // Nobody listens unless a screen reader or a test runs; then the element has a peer that can tell them.
         if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
         {
-            UIElementAutomationPeer.CreatePeerForElement(block)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            UIElementAutomationPeer.CreatePeerForElement(element)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         }
     }
 }

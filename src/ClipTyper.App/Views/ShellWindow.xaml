@@ -67,7 +67,7 @@
         </Ellipse.Style>
       </Ellipse>
       <TextBlock Grid.Column="1" Margin="0,0,16,0" VerticalAlignment="Center" AutomationProperties.AutomationId="Status"
-                 Style="{StaticResource Text.Secondary}" ui:LiveRegion.Text="{Binding Status.Message}" ToolTip="{Binding Status.Message}" />
+                 Style="{StaticResource Text.Secondary}" ui:LiveRegion.News="{Binding Status.News}" Text="{Binding Status.Message}" ToolTip="{Binding Status.Message}" />
       <StackPanel Grid.Column="2" Orientation="Horizontal">
         <Button Style="{StaticResource Button.Destructive}" Content="{x:Static res:Strings.Shell_Stop}"
                 ui:ButtonAssist.Icon="{x:Static kitres:Glyphs.Stop}" Command="{Binding StopCommand}"

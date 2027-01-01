@@ -7,6 +7,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- The rules the .NET team recommends; .editorconfig adds a few and says which do not fit here. -->
+    <AnalysisMode>Recommended</AnalysisMode>
+    <!-- Has the compiler check the documentation comments, which finding unused using lines depends on. Not everything needs
+         one (CS1591), nor every parameter of what has one (CS1573). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
     <!-- Lets the Windows-only projects build (not run) on Linux/macOS, e.g. in containers. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Deterministic>true</Deterministic>
@@ -27,6 +34,14 @@
   <!-- Every project exposes its internals to its own test project (MyApp.Core -> MyApp.Core.Tests). -->
   <ItemGroup Condition="'$(IsTestProject)' != 'true'">
     <InternalsVisibleTo Include="$(MSBuildProjectName).Tests" />
+  </ItemGroup>
+
+  <!-- Loads the system's own libraries from its folder only, never one of that name that lies next to the exe, say in Downloads. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.InteropServices.DefaultDllImportSearchPathsAttribute">
+      <_Parameter1>System.Runtime.InteropServices.DllImportSearchPath.System32</_Parameter1>
+      <_Parameter1_IsLiteral>true</_Parameter1_IsLiteral>
+    </AssemblyAttribute>
   </ItemGroup>
 
   <!-- The SDK writes the repository address by itself, but not the license. -->

@@ -3,21 +3,7 @@
     The program: what it is made of (Composition) and the app's views, bound to the Presentation view models.
     DesktopKit.App runs it.
   -->
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
-    <AssemblyName>StarterApp</AssemblyName>
-    <RootNamespace>StarterApp.App</RootNamespace>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- Also the window and taskbar icon: a WPF window without an Icon takes the large and small icons from the exe. -->
-    <ApplicationIcon>StarterApp.ico</ApplicationIcon>
-  </PropertyGroup>
-  <ItemGroup>
-    <!-- Program.Main is the entry point (it composes the services first), so App.xaml is a plain page. -->
-    <ApplicationDefinition Remove="App.xaml" />
-    <Page Include="App.xaml" />
-  </ItemGroup>
+  <Import Project="$(KitRoot)DesktopApp.props" />
   <ItemGroup>
     <ProjectReference Include="..\StarterApp.Core\StarterApp.Core.csproj" />
     <ProjectReference Include="..\StarterApp.Presentation\StarterApp.Presentation.csproj" />

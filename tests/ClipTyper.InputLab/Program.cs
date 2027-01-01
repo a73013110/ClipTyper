@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -52,7 +53,7 @@ internal static partial class Program
     }
 
     internal static string LayoutOf(nint window) =>
-        ClipTyper.Windows.Native.NativeMethods.GetKeyboardLayout(ClipTyper.Windows.Native.NativeMethods.GetWindowThreadProcessId(window, out _)).ToString("x8");
+        ClipTyper.Windows.Native.NativeMethods.GetKeyboardLayout(ClipTyper.Windows.Native.NativeMethods.GetWindowThreadProcessId(window, out _)).ToString("x8", CultureInfo.InvariantCulture);
 
     internal static partial class Native
     {
@@ -110,7 +111,7 @@ internal static class Target
         var lastChange = DateTime.MaxValue;
         var written = true;
         var trace = new StringBuilder();
-        Ime.Trace(box, line => trace.AppendLine($"{DateTime.UtcNow:HH:mm:ss.fff} {line}"));
+        Ime.Trace(box, line => trace.AppendLine(CultureInfo.InvariantCulture, $"{DateTime.UtcNow:HH:mm:ss.fff} {line}"));
         box.TextChanged += (_, _) =>
         {
             lastChange = DateTime.UtcNow;

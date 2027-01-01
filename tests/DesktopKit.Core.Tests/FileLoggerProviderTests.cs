@@ -37,15 +37,29 @@ public sealed class FileLoggerProviderTests : IDisposable
     [Fact]
     public void A_long_file_makes_room_for_a_new_one_and_is_kept_once()
     {
-        foreach (var run in (string[])["first", "second", "third"])
+        foreach (var run in (string[])["first", "second"])
         {
             using var provider = new FileLoggerProvider(LogPath, _time, maxLength: 10);
             provider.CreateLogger("App").LogWarning("The {Run} run.", run);
         }
 
+        Assert.Contains("second", Read());
+        Assert.DoesNotContain("first", Read());
+        Assert.Contains("first", ReadOld());
+    }
+
+    [Fact]
+    public void It_makes_room_while_the_app_runs_too()
+    {
+        using var provider = new FileLoggerProvider(LogPath, _time, maxLength: 10);
+        var logger = provider.CreateLogger("App");
+        logger.LogWarning("The first.");
+        logger.LogWarning("The second.");
+        logger.LogWarning("The third.");
+
         Assert.Contains("third", Read());
         Assert.DoesNotContain("second", Read());
-        Assert.Contains("second", File.ReadAllText(Path.Combine(_directory, "logs", "app.old.log")));
+        Assert.Contains("second", ReadOld());
     }
 
     [Fact]
@@ -58,6 +72,8 @@ public sealed class FileLoggerProviderTests : IDisposable
     }
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
+
+    private string ReadOld() => File.ReadAllText(Path.Combine(_directory, "logs", "app.old.log"));
 
     private string Read()
     {

@@ -16,7 +16,7 @@ public sealed record KeystrokePlan(IReadOnlyList<Keystroke> Keystrokes, IReadOnl
 /// </summary>
 /// <remarks>
 /// Code editors (SQL Server Management Studio, Visual Studio, VS Code) take Enter and Tab to accept an open
-/// completion list instead of breaking the line or indenting. With <paramref name="closeCompletionLists"/>, Esc is
+/// completion list instead of breaking the line or indenting. When asked to close those, Esc is
 /// pressed just before each Enter and Tab, which closes such a list and does nothing in an editor that has none.
 /// </remarks>
 public static class KeystrokePlanner

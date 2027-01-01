@@ -33,6 +33,6 @@
     <ItemsControl Grid.Row="1" Style="{StaticResource Shell.Pages}" ItemsSource="{Binding Navigator.Pages}" />
 
     <TextBlock Grid.Row="2" Margin="{StaticResource Inset.Footer}" AutomationProperties.AutomationId="Status"
-               Style="{StaticResource Text.Secondary}" ui:LiveRegion.Text="{Binding Status.Message}" ToolTip="{Binding Status.Message}" />
+               Style="{StaticResource Text.Secondary}" ui:LiveRegion.News="{Binding Status.News}" Text="{Binding Status.Message}" ToolTip="{Binding Status.Message}" />
   </Grid>
 </Window>

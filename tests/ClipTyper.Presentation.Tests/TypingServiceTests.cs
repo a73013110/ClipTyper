@@ -231,4 +231,26 @@ public sealed class TypingServiceTests
 
         Assert.Equal("abc", app.TypedText);
     });
+
+    [Fact]
+    public void Progress_is_shown_but_is_no_news() => UiContext.Run(async () =>
+    {
+        var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = new string('a', 200) } };
+        var shown = new HashSet<string>();
+        var news = new List<string>();
+        app.Status.PropertyChanged += (_, e) =>
+        {
+            shown.Add(app.Status.Message);
+            if (e.PropertyName == nameof(app.Status.News))
+            {
+                news.Add(app.Status.News);
+            }
+        };
+
+        await app.Typing.ToggleClipboardTypingAsync();
+
+        Assert.True(shown.Count > news.Count, $"{shown.Count} messages, {news.Count} of them news.");
+        Assert.Equal(news.Distinct(), news);
+        Assert.Equal(Strings.Outcome_Completed.Format(200), news[^1]);
+    });
 }
