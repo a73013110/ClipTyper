@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace ClipTyper.Presentation.ViewModels;
 
 /// <summary>The editor page: text to type, filled from the clipboard or by hand, and sent after a countdown.</summary>
-public sealed partial class EditorViewModel : ObservableObject
+public sealed partial class EditorViewModel : PageViewModel
 {
     private readonly TypingService _typing;
 

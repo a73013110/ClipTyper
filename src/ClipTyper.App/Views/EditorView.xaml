@@ -10,7 +10,7 @@
              d:DataContext="{d:DesignInstance Type=vm:EditorViewModel}"
              Focusable="False">
   <!-- The text to type on one card, with its size underneath once there is text. -->
-  <Border Style="{StaticResource Card}">
+  <Border Style="{StaticResource Card}" Margin="{StaticResource Inset.Window}">
     <Grid>
       <Grid.RowDefinitions>
         <RowDefinition Height="*" />

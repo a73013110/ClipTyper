@@ -13,12 +13,6 @@ public sealed class ProgressOverlayViewModelTests
         return (app, overlay);
     }
 
-    private static async Task Advance(TestApp app, TimeSpan time)
-    {
-        app.Time.Advance(time);
-        await Task.Yield();
-    }
-
     [Fact]
     public void Opens_while_typing_and_closes_a_moment_after_it_is_done() => UiContext.Run(async () =>
     {
@@ -28,7 +22,7 @@ public sealed class ProgressOverlayViewModelTests
         await app.Typing.ToggleClipboardTypingAsync();
         Assert.True(overlay.IsOpen);
 
-        await Advance(app, ProgressOverlayViewModel.CompletedDuration);
+        await app.AdvanceAsync(ProgressOverlayViewModel.CompletedDuration);
         Assert.False(overlay.IsOpen);
     });
 
@@ -40,10 +34,10 @@ public sealed class ProgressOverlayViewModelTests
         for (var i = 0; i < 2; i++)
         {
             await app.Typing.ToggleClipboardTypingAsync();
-            await Advance(app, ProgressOverlayViewModel.CompletedDuration);
+            await app.AdvanceAsync(ProgressOverlayViewModel.CompletedDuration);
             Assert.True(overlay.IsOpen);
 
-            await Advance(app, ProgressOverlayViewModel.StoppedDuration);
+            await app.AdvanceAsync(ProgressOverlayViewModel.StoppedDuration);
             Assert.False(overlay.IsOpen);
         }
     });
@@ -55,7 +49,7 @@ public sealed class ProgressOverlayViewModelTests
         app.InterruptAfter(1);
         await app.Typing.ToggleClipboardTypingAsync();
 
-        await Advance(app, TimeSpan.FromHours(1));
+        await app.AdvanceAsync(TimeSpan.FromHours(1));
         Assert.True(overlay.IsOpen);
         Assert.Equal(Hotkey.DefaultResume.GetKeyLabels(), overlay.ResumeKeys);
 
@@ -63,7 +57,7 @@ public sealed class ProgressOverlayViewModelTests
         Assert.Equal("abcd", app.TypedText);
         Assert.Empty(overlay.ResumeKeys);
 
-        await Advance(app, ProgressOverlayViewModel.CompletedDuration);
+        await app.AdvanceAsync(ProgressOverlayViewModel.CompletedDuration);
         Assert.False(overlay.IsOpen);
     });
 
@@ -86,10 +80,10 @@ public sealed class ProgressOverlayViewModelTests
     {
         var (app, overlay) = Create("abc");
         await app.Typing.ToggleClipboardTypingAsync();
-        await Advance(app, ProgressOverlayViewModel.CompletedDuration / 2);
+        await app.AdvanceAsync(ProgressOverlayViewModel.CompletedDuration / 2);
 
         await app.Typing.ToggleClipboardTypingAsync();
-        await Advance(app, ProgressOverlayViewModel.CompletedDuration / 2);
+        await app.AdvanceAsync(ProgressOverlayViewModel.CompletedDuration / 2);
 
         Assert.True(overlay.IsOpen);
     });

@@ -7,7 +7,6 @@ using ClipTyper.Core.Text;
 using ClipTyper.Core.Typing;
 using ClipTyper.Presentation.Resources;
 using ClipTyper.Presentation.Services;
-using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ClipTyper.Presentation.ViewModels;
 
@@ -15,7 +14,7 @@ namespace ClipTyper.Presentation.ViewModels;
 /// The settings page. Each property reads from and writes to <see cref="SettingsService"/>, which sanitizes and saves
 /// the change, so the page never holds a copy of the settings that could drift from the saved ones.
 /// </summary>
-public sealed partial class SettingsViewModel : ObservableObject
+public sealed partial class SettingsViewModel : PageViewModel
 {
     private readonly SettingsService _settings;
     private readonly ILoginStartup _loginStartup;
@@ -176,8 +175,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => UpdateText(t => t with { ConvertFullWidthToHalfWidth = value });
     }
 
-    /// <summary>Reads every field again. Call when the page is shown: the user can change starting at login in Windows too.</summary>
-    public void Refresh() => OnPropertyChanged(string.Empty);
+    /// <summary>The user can change starting at login in Windows too, so the fields are read again each time.</summary>
+    protected override void OnOpening() => Refresh();
+
+    private void Refresh() => OnPropertyChanged(string.Empty);
 
     private AppSettings Current => _settings.Current;
 

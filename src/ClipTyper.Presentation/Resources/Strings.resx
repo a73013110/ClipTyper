@@ -16,6 +16,10 @@
     <value>設定</value>
     <comment>Toolbar toggle and the settings page title.</comment>
   </data>
+  <data name="Shell_About" xml:space="preserve">
+    <value>關於</value>
+    <comment>Toolbar toggle and the about page title.</comment>
+  </data>
   <data name="Shell_Stop" xml:space="preserve">
     <value>停止</value>
   </data>
@@ -203,6 +207,31 @@
   <data name="Settings_SavedNote" xml:space="preserve">
     <value>設定變更後會立即儲存。</value>
   </data>
+  <data name="About_Tagline" xml:space="preserve">
+    <value>把剪貼簿的文字逐字打進目前的視窗。</value>
+  </data>
+  <data name="About_ProjectGroup" xml:space="preserve">
+    <value>專案資訊</value>
+  </data>
+  <data name="About_Version" xml:space="preserve">
+    <value>版本</value>
+  </data>
+  <data name="About_Commit" xml:space="preserve">
+    <value>建置自 commit {0}</value>
+    <comment>Under the version; {0} is the abbreviated git commit.</comment>
+  </data>
+  <data name="About_Repository" xml:space="preserve">
+    <value>原始碼</value>
+  </data>
+  <data name="About_OpenRepository" xml:space="preserve">
+    <value>開啟 GitHub</value>
+  </data>
+  <data name="About_License" xml:space="preserve">
+    <value>授權</value>
+  </data>
+  <data name="About_OpenLicense" xml:space="preserve">
+    <value>檢視條款</value>
+  </data>
   <data name="Unit_Seconds" xml:space="preserve">
     <value>秒</value>
   </data>
@@ -264,6 +293,10 @@
   </data>
   <data name="Status_LoginStartupNotChanged" xml:space="preserve">
     <value>無法變更自動啟動：{0}</value>
+  </data>
+  <data name="Status_BrowserUnavailable" xml:space="preserve">
+    <value>無法開啟瀏覽器，請自行前往 {0}</value>
+    <comment>{0} is a web address.</comment>
   </data>
   <data name="Status_WaitingForKeyRelease" xml:space="preserve">
     <value>請放開所有按鍵…</value>
