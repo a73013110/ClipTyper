@@ -2,12 +2,14 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using DesktopKit.UI.Interop;
+using DesktopKit.UI.Motion;
 
 namespace DesktopKit.UI.Controls;
 
 /// <summary>
 /// A small window that floats above all others in the bottom-right corner of the screen and never takes the focus, not
-/// even when clicked, so it can accompany work in another program. Show and hide it with <see cref="IsOpen"/>.
+/// even when clicked, so it can accompany work in another program. Show and hide it with <see cref="IsOpen"/>; it slides in
+/// and out.
 /// </summary>
 /// <remarks>
 /// It goes to the screen of the window the user works in, each time it opens or its content changes size. Its height
@@ -55,13 +57,48 @@ public class OverlayWindow : Window
         var window = (OverlayWindow)d;
         if (e.NewValue is true)
         {
-            window.Show();
-            window.MoveToCorner(); // Its size may be the same as last time, but the user may be on another screen.
+            window.Open();
         }
         else
         {
-            window.Hide();
+            window.Leave();
         }
+    }
+
+    private void Open()
+    {
+        var wasHidden = !IsVisible; // Otherwise it was on its way out, and only has to turn back.
+        var content = Content as UIElement;
+        if (content is not null)
+        {
+            MotionSystem.Reset(content);
+            content.IsHitTestVisible = true;
+        }
+
+        Show();
+        MoveToCorner(); // Its size may be the same as last time, but the user may be on another screen.
+        if (wasHidden && content is not null && MotionSystem.IsEnabled)
+        {
+            MotionSystem.Enter(content);
+        }
+    }
+
+    private void Leave()
+    {
+        if (!IsVisible || !MotionSystem.IsEnabled || Content is not UIElement content)
+        {
+            Hide();
+            return;
+        }
+
+        content.IsHitTestVisible = false; // What is on its way out does nothing any more.
+        MotionSystem.Leave(content, () =>
+        {
+            if (!IsOpen)
+            {
+                Hide();
+            }
+        });
     }
 
     private nint WindowProc(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)

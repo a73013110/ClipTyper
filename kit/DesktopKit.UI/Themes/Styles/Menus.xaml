@@ -9,7 +9,7 @@
 
   <!-- Context menus, such as the notification-area icon's. Items are plain commands: no submenus or check marks. -->
   <Style TargetType="ContextMenu">
-    <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+    <Setter Property="Background" Value="{DynamicResource Brush.Flyout}" />
     <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Brush.StrokeStrong}" />
     <Setter Property="FontFamily" Value="{StaticResource Font.UI}" />
@@ -30,7 +30,7 @@
     </Setter>
   </Style>
 
-  <!-- The item under the pointer or keyboard is filled with the accent; a shortcut, if any, sits on the right. -->
+  <!-- The item under the pointer or keyboard is filled; a shortcut, if any, sits on the right. -->
   <Style TargetType="MenuItem">
     <Setter Property="MinHeight" Value="{StaticResource Size.Control}" />
     <Setter Property="Padding" Value="10,0" />
@@ -57,9 +57,9 @@
               <Setter TargetName="Gesture" Property="Visibility" Value="Collapsed" />
             </Trigger>
             <Trigger Property="IsHighlighted" Value="True">
-              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush.Accent}" />
-              <Setter TargetName="Gesture" Property="Foreground" Value="{DynamicResource Brush.OnAccent}" />
-              <Setter Property="Foreground" Value="{DynamicResource Brush.OnAccent}" />
+              <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush.MenuHighlight}" />
+              <Setter TargetName="Gesture" Property="Foreground" Value="{DynamicResource Brush.OnMenuHighlight}" />
+              <Setter Property="Foreground" Value="{DynamicResource Brush.OnMenuHighlight}" />
             </Trigger>
             <!-- After the highlight, so a disabled item stays unfilled even under the pointer. -->
             <Trigger Property="IsEnabled" Value="False">

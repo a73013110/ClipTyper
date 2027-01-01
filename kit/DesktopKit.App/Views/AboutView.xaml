@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ui="urn:DesktopKit.UI"
+             xmlns:controls="clr-namespace:DesktopKit.App.Controls"
              xmlns:res="clr-namespace:DesktopKit.Presentation.Resources;assembly=DesktopKit.Presentation"
              xmlns:vm="clr-namespace:DesktopKit.Presentation.ViewModels;assembly=DesktopKit.Presentation"
              mc:Ignorable="d"
@@ -12,7 +13,7 @@
   <!-- What this program is (the app provides its picture as the resource AppIcon), which version, and where its source code and license are. -->
   <ScrollViewer Style="{StaticResource Page.Scroll}">
     <StackPanel Style="{StaticResource Page.Column}">
-      <TextBlock Style="{StaticResource Page.Title}" Text="{Binding Title}" />
+      <controls:PageHeader />
 
       <StackPanel Orientation="Horizontal" Margin="{StaticResource Gap.Section}">
         <Image Width="56" Height="56" Source="{DynamicResource AppIcon}" />

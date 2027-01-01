@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace DesktopKit.Presentation.ViewModels;
 
@@ -24,6 +25,10 @@ public abstract partial class PageViewModel : ObservableObject
     protected virtual void OnOpening()
     {
     }
+
+    /// <summary>Goes back to the first page.</summary>
+    [RelayCommand]
+    private void Close() => IsOpen = false;
 
     partial void OnIsOpenChanged(bool value)
     {

@@ -1,0 +1,28 @@
+<Solution>
+  <Folder Name="/kit/">
+    <Project Path="kit/DesktopKit.Core/DesktopKit.Core.csproj" />
+    <Project Path="kit/DesktopKit.Windows/DesktopKit.Windows.csproj" />
+    <Project Path="kit/DesktopKit.Presentation/DesktopKit.Presentation.csproj" />
+    <Project Path="kit/DesktopKit.UI/DesktopKit.UI.csproj" />
+    <Project Path="kit/DesktopKit.App/DesktopKit.App.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/StarterApp.Core/StarterApp.Core.csproj" />
+    <Project Path="src/StarterApp.Presentation/StarterApp.Presentation.csproj" />
+    <Project Path="src/StarterApp.App/StarterApp.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/StarterApp.Presentation.Tests/StarterApp.Presentation.Tests.csproj" />
+    <Project Path="tests/StarterApp.App.Tests/StarterApp.App.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/kit/">
+    <Project Path="tests/DesktopKit.Testing/DesktopKit.Testing.csproj" />
+    <Project Path="tests/DesktopKit.Testing.Wpf/DesktopKit.Testing.Wpf.csproj" />
+    <Project Path="tests/DesktopKit.Architecture.Tests/DesktopKit.Architecture.Tests.csproj" />
+    <Project Path="tests/DesktopKit.Core.Tests/DesktopKit.Core.Tests.csproj" />
+    <Project Path="tests/DesktopKit.Presentation.Tests/DesktopKit.Presentation.Tests.csproj" />
+    <Project Path="tests/DesktopKit.UI.Tests/DesktopKit.UI.Tests.csproj" />
+    <Project Path="tests/DesktopKit.Windows.Tests/DesktopKit.Windows.Tests.csproj" />
+  </Folder>
+</Solution>

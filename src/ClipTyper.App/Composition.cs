@@ -16,7 +16,6 @@ internal static class Composition
         .AddSingleton<ITypingPlatform, Win32TypingPlatform>()
         .AddPresentation()
         .AddSingleton<IShellViewModel>(provider => provider.GetRequiredService<ShellViewModel>())
-        .AddSingleton<ShellWindow>()
         .AddSingleton<ProgressOverlay>();
 
     public static void Start(IServiceProvider services)

@@ -6,6 +6,7 @@ namespace DesktopKit.Presentation.Resources;
 /// </summary>
 public static class Glyphs
 {
+    public const string Back = "\uE72B";
     public const string Settings = "\uE713";
     public const string Info = "\uE946";
     public const string Home = "\uE80F";

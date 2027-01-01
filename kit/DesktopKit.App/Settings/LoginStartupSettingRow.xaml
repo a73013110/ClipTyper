@@ -7,6 +7,5 @@
                Header="{x:Static res:KitStrings.Settings_StartsAtLogin}"
                Description="{x:Static res:KitStrings.Settings_StartsAtLoginDescription}">
   <!-- Binds to SettingsPageViewModel. -->
-  <CheckBox AutomationProperties.AutomationId="StartsAtLogin"
-            AutomationProperties.Name="{x:Static res:KitStrings.Settings_StartsAtLogin}" IsChecked="{Binding StartsAtLogin}" />
+  <CheckBox AutomationProperties.AutomationId="StartsAtLogin" IsChecked="{Binding StartsAtLogin}" />
 </ui:SettingRow>
