@@ -26,6 +26,8 @@ public static class Shot {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string windowName);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, System.Text.StringBuilder lParam);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extraInfo);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
@@ -225,19 +227,35 @@ function Save-Overlay([int] $processId, [string] $name) {
   Start-Sleep -Milliseconds 400 # Past the fade-in.
   $bounds = (Find-Overlay $processId).Current.BoundingRectangle
   Save-Rect $bounds.Left $bounds.Top $bounds.Right $bounds.Bottom $name
+
+  # Everything it shows lies within it, and it lies within the work area.
+  $screen = [System.Windows.Forms.Screen]::FromPoint((New-Object System.Drawing.Point ([int]$bounds.Left), ([int]$bounds.Top))).WorkingArea
+  if (-not $screen.Contains([System.Drawing.Rectangle]::FromLTRB($bounds.Left, $bounds.Top, $bounds.Right, $bounds.Bottom))) {
+    throw "The overlay ($bounds) leaves the work area ($screen)."
+  }
+  foreach ($id in 'OverlayHeadline', 'OverlayDetail', 'OverlayResume', 'OverlayDismiss') {
+    $element = Find-Overlay $processId $id
+    if ($element) {
+      Write-Host "  $id '$($element.Current.Name)' $($element.Current.BoundingRectangle)"
+      if (-not $bounds.Contains($element.Current.BoundingRectangle)) { throw "$id does not fit in the overlay ($bounds)." }
+    }
+  }
 }
 
 function Set-WindowState($window, [string] $state) {
   $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState($state)
 }
 
-function Get-EditorText($editor) {
-  $condition = New-Object System.Windows.Automation.OrCondition(
-    (New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::Document)),
-    (New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)))
-  $text = $editor.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
-  $pattern = $text.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
-  return ($pattern.DocumentRange.GetText(-1) -replace "`r`n?", "`n").TrimEnd("`n")
+# The edit control of Notepad: a direct child in the classic one, one level deeper in the one from the Store.
+function Get-EditorText([IntPtr] $notepad) {
+  $none = [IntPtr]::Zero
+  $parent = [Shot]::FindWindowEx($notepad, $none, 'NotepadTextBox', [NullString]::Value)
+  $edit = if ($parent -ne $none) { [Shot]::FindWindowEx($parent, $none, 'RichEditD2DPT', [NullString]::Value) }
+    else { [Shot]::FindWindowEx($notepad, $none, 'Edit', [NullString]::Value) }
+  if ($edit -eq $none) { throw 'Notepad has no edit control that this script knows.' }
+  $text = New-Object System.Text.StringBuilder 65536
+  [Shot]::SendMessage($edit, 0x000D, [IntPtr]$text.Capacity, $text) | Out-Null # WM_GETTEXT
+  return ($text.ToString() -replace "`r`n?", "`n").TrimEnd("`n")
 }
 
 # Types a text into Notepad, takes the focus away in the middle, and resumes it with a real click on the overlay or with
@@ -267,7 +285,7 @@ function Test-Resume($process, [string] $theme, [switch] $Click) {
     Set-WindowState $editor 'Normal'
     [Shot]::SetForegroundWindow($target) | Out-Null
     Wait-Until $hasFocus 'Notepad did not come back to the foreground.'
-    $typed = Get-EditorText $editor
+    $typed = Get-EditorText $target
     if ($typed.Length -eq 0 -or $typed -eq $text) { throw "Typing was not stopped in the middle ($($typed.Length) characters)." }
     Save-Overlay $process.Id "$theme-7-overlay-stopped"
 
@@ -283,8 +301,8 @@ function Test-Resume($process, [string] $theme, [switch] $Click) {
     Start-Sleep -Milliseconds 500
     if (-not (& $hasFocus)) { throw 'Resuming took the focus away from Notepad.' }
 
-    for ($i = 0; $i -lt 80 -and (Get-EditorText $editor) -ne $text; $i++) { Start-Sleep -Milliseconds 500 }
-    $received = Get-EditorText $editor
+    for ($i = 0; $i -lt 80 -and (Get-EditorText $target) -ne $text; $i++) { Start-Sleep -Milliseconds 500 }
+    $received = Get-EditorText $target
     if ($received -ne $text) { throw "Notepad received something else after resuming:`n$received" }
     Save-Overlay $process.Id "$theme-8-overlay-done"
     Wait-Until { -not (Find-Overlay $process.Id) } 'The overlay did not close after typing was done.'
