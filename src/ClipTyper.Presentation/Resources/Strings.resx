@@ -301,7 +301,7 @@
   <data name="Outcome_FocusChanged" xml:space="preserve">
     <value>焦點視窗已改變，已中斷。</value>
   </data>
-  <data name="Outcome_FocusChangedHint" xml:space="preserve">
+  <data name="Outcome_CheckLastCharacterHint" xml:space="preserve">
     <value>停在「{0}」，續打前請確認最後一個字有打進去。</value>
     <comment>{0} is the end of the typed text. The target may have dropped the last character as it lost the focus.</comment>
   </data>

@@ -150,7 +150,18 @@ public sealed class TypingServiceTests
         await app.Typing.ToggleClipboardTypingAsync();
 
         Assert.Equal(Strings.Outcome_FocusChanged, app.Typing.Activity.Message.Headline);
-        Assert.EndsWith(Strings.Outcome_FocusChangedHint.Format(tail), app.Typing.Activity.Message.Detail);
+        Assert.EndsWith(Strings.Outcome_CheckLastCharacterHint.Format(tail), app.Typing.Activity.Message.Detail);
+    });
+
+    [Fact]
+    public void A_click_shows_where_to_check_the_last_character_as_it_may_take_the_focus_away() => UiContext.Run(async () =>
+    {
+        var app = new TestApp(TestApp.NoStartDelay) { Clipboard = { Text = "abcdef" } };
+        app.InterruptAfter(2);
+
+        await app.Typing.ToggleClipboardTypingAsync();
+
+        Assert.EndsWith(Strings.Outcome_CheckLastCharacterHint.Format("ab"), app.Typing.Activity.Message.Detail);
     });
 
     [Fact]
