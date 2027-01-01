@@ -21,7 +21,7 @@ public class TypingCoordinatorTests
         Assert.False(platform.MonitorActive);
         Assert.True(platform.Pacer!.Disposed);
         Assert.Equal(TypingPhase.WaitingForKeyRelease, progress[0].Phase);
-        Assert.Equal(new TypingProgress(TypingPhase.Typing, 3, 3, FakePlatform.Editor.Title), progress[^1]);
+        Assert.Equal(new TypingProgress(TypingPhase.Typing, 3, 3, TimeSpan.Zero, FakePlatform.Editor.Title), progress[^1]);
     }
 
     [Fact]
@@ -56,13 +56,7 @@ public class TypingCoordinatorTests
     public async Task Turns_the_input_method_back_on_when_typing_is_interrupted()
     {
         var platform = new FakePlatform();
-        platform.Sender.AfterSend = count =>
-        {
-            if (count == 2)
-            {
-                platform.Interrupt!(TypingOutcome.InterruptedByInput);
-            }
-        };
+        InterruptAfter(platform, 2);
 
         var result = await new TypingCoordinator(platform, TimeProvider.System).TypeAsync("abcdef", Fast, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -151,17 +145,11 @@ public class TypingCoordinatorTests
     public async Task User_input_interrupts_typing()
     {
         var platform = new FakePlatform();
-        platform.Sender.AfterSend = count =>
-        {
-            if (count == 2)
-            {
-                platform.Interrupt!(TypingOutcome.InterruptedByInput);
-            }
-        };
+        InterruptAfter(platform, 2);
 
         var result = await new TypingCoordinator(platform, TimeProvider.System).TypeAsync("abcdef", Fast, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(new TypingResult(TypingOutcome.InterruptedByInput, 2, 6), result);
+        AssertStopped(TypingOutcome.InterruptedByInput, 2, 6, result);
         Assert.False(platform.MonitorActive);
     }
 
@@ -179,7 +167,7 @@ public class TypingCoordinatorTests
 
         var result = await new TypingCoordinator(platform, TimeProvider.System).TypeAsync("abcdef", Fast, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(new TypingResult(TypingOutcome.FocusChanged, 4, 6), result);
+        AssertStopped(TypingOutcome.FocusChanged, 4, 6, result);
     }
 
     [Fact]
@@ -197,7 +185,7 @@ public class TypingCoordinatorTests
 
         var result = await coordinator.TypeAsync("abc", Fast, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(new TypingResult(TypingOutcome.Cancelled, 1, 3), result);
+        AssertStopped(TypingOutcome.Cancelled, 1, 3, result);
         Assert.False(coordinator.IsBusy);
     }
 
@@ -250,6 +238,110 @@ public class TypingCoordinatorTests
         Assert.True(result.IsCompleted);
         Assert.Equal(TypingOutcome.Busy, nested?.Outcome);
     }
+
+    [Theory]
+    [InlineData("ab\r\ncd", 3)] // The line break is one character.
+    [InlineData("a😀b中c", 2)] // So is a surrogate pair.
+    public async Task An_interrupted_text_resumes_where_it_stopped_and_leaves_nothing_out(string text, int stopAfter)
+    {
+        var platform = new FakePlatform();
+        var coordinator = new TypingCoordinator(platform, TimeProvider.System);
+        InterruptAfter(platform, stopAfter);
+        var stopped = await coordinator.TypeAsync(text, Fast, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(stopAfter, platform.Sender.Sent.Count);
+
+        var progress = new List<TypingProgress>();
+        var resumed = await coordinator.ResumeAsync(stopped.Unfinished!, Fast, new SyncProgress(progress), TestContext.Current.CancellationToken);
+
+        Assert.Equal(new TypingResult(TypingOutcome.Completed, stopped.Total, stopped.Total), resumed);
+        Assert.Equal(
+            TypedText(await TypeAll(text)),
+            TypedText(platform));
+        Assert.All(progress, report => Assert.InRange(report.Typed, stopAfter, stopped.Total));
+    }
+
+    [Fact]
+    public Task An_unpaired_surrogate_counts_as_one_character_when_resuming() => // Attributes cannot hold one.
+        An_interrupted_text_resumes_where_it_stopped_and_leaves_nothing_out("a" + (char)0xD83D + "b", 2);
+
+    [Fact]
+    public async Task A_resumed_text_can_be_interrupted_and_resumed_again()
+    {
+        var platform = new FakePlatform();
+        var coordinator = new TypingCoordinator(platform, TimeProvider.System);
+        InterruptAfter(platform, 2, 4);
+
+        var first = await coordinator.TypeAsync("abcdef", Fast, cancellationToken: TestContext.Current.CancellationToken);
+        var second = await coordinator.ResumeAsync(first.Unfinished!, Fast, cancellationToken: TestContext.Current.CancellationToken);
+        var third = await coordinator.ResumeAsync(second.Unfinished!, Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        AssertStopped(TypingOutcome.InterruptedByInput, 4, 6, second);
+        Assert.True(third.IsCompleted);
+        Assert.Null(third.Unfinished);
+        Assert.Equal("abcdef", TypedText(platform));
+    }
+
+    [Fact]
+    public async Task Resuming_uses_the_options_given_then_but_keeps_the_text_as_it_was_prepared()
+    {
+        var platform = new FakePlatform();
+        var coordinator = new TypingCoordinator(platform, TimeProvider.System);
+        InterruptAfter(platform, 1);
+        var stopped = await coordinator.TypeAsync("a\tb", Fast, cancellationToken: TestContext.Current.CancellationToken);
+        var changed = Fast with { Mode = InputMode.Keyboard, Text = new() { ConvertTabsToSpaces = true } };
+
+        _ = await coordinator.ResumeAsync(stopped.Unfinished!, changed, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal("a\tb", TypedText(platform));
+        Assert.Equal(KeystrokeKind.Key, platform.Sender.Sent[^1].Kind);
+    }
+
+    [Fact]
+    public async Task A_resume_that_cannot_start_can_be_tried_again()
+    {
+        var platform = new FakePlatform();
+        var coordinator = new TypingCoordinator(platform, TimeProvider.System);
+        InterruptAfter(platform, 2);
+        var stopped = await coordinator.TypeAsync("abcd", Fast, cancellationToken: TestContext.Current.CancellationToken);
+        platform.Foreground = null;
+
+        var failed = await coordinator.ResumeAsync(stopped.Unfinished!, Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        AssertStopped(TypingOutcome.NoTargetWindow, 2, 4, failed);
+    }
+
+    [Fact]
+    public async Task A_text_that_never_began_leaves_nothing_to_resume()
+    {
+        var platform = new FakePlatform { KeysReleased = false };
+
+        var result = await new TypingCoordinator(platform, TimeProvider.System).TypeAsync("abc", Fast, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Null(result.Unfinished);
+    }
+
+    private static void AssertStopped(TypingOutcome outcome, int typed, int total, TypingResult result)
+    {
+        Assert.Equal((outcome, typed, total), (result.Outcome, result.Typed, result.Total));
+        Assert.Equal((typed, total), (result.Unfinished!.Typed, result.Unfinished.Total));
+    }
+
+    private static void InterruptAfter(FakePlatform platform, params int[] counts) => platform.Sender.AfterSend = count =>
+    {
+        if (counts.Contains(count))
+        {
+            platform.Interrupt!(TypingOutcome.InterruptedByInput);
+        }
+    };
+
+    private static async Task<FakePlatform> TypeAll(string text)
+    {
+        var platform = new FakePlatform();
+        _ = await new TypingCoordinator(platform, TimeProvider.System).TypeAsync(text, Fast);
+        return platform;
+    }
+
+    private static string TypedText(FakePlatform platform) => string.Concat(platform.Sender.Sent.Select(k => k.Character.ToString()));
 
     private sealed class SyncProgress(List<TypingProgress> reports) : IProgress<TypingProgress>
     {

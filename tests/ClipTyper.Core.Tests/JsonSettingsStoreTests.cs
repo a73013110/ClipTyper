@@ -21,6 +21,8 @@ public sealed class JsonSettingsStoreTests : IDisposable
         var settings = new AppSettings
         {
             Hotkey = hotkey,
+            Theme = ThemePreference.Dark,
+            ShowProgressOverlay = false,
             CountdownSeconds = 5,
             Typing = new TypingOptions
             {
@@ -77,6 +79,35 @@ public sealed class JsonSettingsStoreTests : IDisposable
 
         Assert.Equal(expected, loaded.Typing.Mode);
         Assert.Equal(7, loaded.CountdownSeconds);
+    }
+
+    [Theory]
+    [InlineData("\"dark\"", ThemePreference.Dark)]
+    [InlineData("\"Sepia\"", ThemePreference.System)]
+    [InlineData("3", ThemePreference.System)]
+    public void A_theme_this_version_does_not_know_follows_the_system_and_keeps_the_other_settings(string saved, ThemePreference expected)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, $$"""{ "countdownSeconds": 7, "theme": {{saved}} }""");
+
+        var loaded = new JsonSettingsStore(SettingsPath).Load();
+
+        Assert.Equal(expected, loaded.Theme);
+        Assert.Equal(7, loaded.CountdownSeconds);
+    }
+
+    [Theory]
+    [InlineData("Ctrl+Shift+V", "Ctrl+Alt+V")]
+    [InlineData("Ctrl+Alt+V", "Ctrl+Shift+V")] // Settings from before there was a resume hotkey may already use its default.
+    public void The_resume_hotkey_never_equals_the_other_one(string hotkey, string expected)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, $$"""{ "hotkey": "{{hotkey}}", "resumeHotkey": "{{hotkey}}" }""");
+
+        var loaded = new JsonSettingsStore(SettingsPath).Load();
+
+        Assert.Equal(hotkey, loaded.Hotkey.ToString());
+        Assert.Equal(expected, loaded.ResumeHotkey.ToString());
     }
 
     [Fact]

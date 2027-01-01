@@ -2,11 +2,21 @@ using ClipTyper.Core.Input;
 
 namespace ClipTyper.Core.Typing;
 
+/// <param name="Typed">Keystrokes sent so far.</param>
+/// <param name="TimeLeft">The waits still ahead: how long the rest takes, give or take the time the system needs to accept input.</param>
+public readonly record struct TypingEngineProgress(int Typed, TimeSpan TimeLeft);
+
 /// <summary>The paced typing loop. Synchronous by design: it runs on a dedicated thread.</summary>
 public static class TypingEngine
 {
-    /// <summary>Progress is reported every this many characters (and at the end) to keep the UI thread idle.</summary>
-    internal const int ProgressInterval = 8;
+    /// <summary>
+    /// Progress is reported at the start, at the end, and after every 100 ms of waiting: often enough to look live at any
+    /// pace, without keeping the UI thread busy.
+    /// </summary>
+    internal static readonly TimeSpan ProgressInterval = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>Also reported every this many keystrokes, for a pace with (almost) no waits.</summary>
+    internal const int ProgressKeystrokes = 64;
 
     /// <summary>Types the keystrokes until done, stopped, focus moves away or input is refused.</summary>
     /// <returns>How many keystrokes were typed. When fewer than all, <see cref="StopSignal.Reason"/> says why.</returns>
@@ -17,7 +27,7 @@ public static class TypingEngine
         IPacer pacer,
         Func<bool> isTargetFocused,
         StopSignal stop,
-        IProgress<int>? progress = null)
+        IProgress<TypingEngineProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(keystrokes);
         ArgumentNullException.ThrowIfNull(pacing);
@@ -27,8 +37,10 @@ public static class TypingEngine
         ArgumentNullException.ThrowIfNull(stop);
 
         var total = keystrokes.Count;
-        var newlineDelay = Math.Max(pacing.CharDelayMs, pacing.NewlineDelayMs);
-        var inChunk = 0;
+        var timeLeft = pacing.DurationOf(keystrokes);
+        var reportedTyped = 0;
+        var reportedTimeLeft = timeLeft;
+        progress?.Report(new TypingEngineProgress(0, timeLeft));
 
         for (var i = 0; i < total; i++)
         {
@@ -53,26 +65,24 @@ public static class TypingEngine
             var typed = i + 1;
             if (typed == total)
             {
-                progress?.Report(typed);
+                progress?.Report(new TypingEngineProgress(typed, TimeSpan.Zero));
                 return typed;
             }
 
-            if (typed % ProgressInterval == 0)
+            if (reportedTimeLeft - timeLeft >= ProgressInterval || typed - reportedTyped >= ProgressKeystrokes)
             {
-                progress?.Report(typed);
+                progress?.Report(new TypingEngineProgress(typed, timeLeft));
+                reportedTyped = typed;
+                reportedTimeLeft = timeLeft;
             }
 
-            var delay = keystroke.IsNewline ? newlineDelay : pacing.CharDelayMs;
-            if (pacing.ChunkSize > 0 && ++inChunk == pacing.ChunkSize)
-            {
-                inChunk = 0;
-                delay += pacing.ChunkPauseMs;
-            }
-
+            var delay = pacing.DelayAfter(keystroke, typed);
             if (!pacer.Wait(delay))
             {
                 return typed;
             }
+
+            timeLeft -= TimeSpan.FromMilliseconds(delay);
         }
 
         return total;

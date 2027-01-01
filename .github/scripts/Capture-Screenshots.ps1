@@ -1,10 +1,13 @@
 <#
 .SYNOPSIS
   Opens ClipTyper, drives it through UI Automation and saves screenshots of its pages in the light and dark themes.
-  Then checks the notification area: minimizing hides the window there, the icon and a second start bring it back,
-  the icon's menu exits, and closing the window exits too. Used by CI so a change to the interface can be looked at
-  without running it. Switches the current user's app theme while it runs, so run it on a build machine, not on your
-  own desktop.
+  Then checks what only a real desktop can show:
+  - typing into Notepad, stopping and resuming it, with the progress overlay never taking the focus;
+  - the theme choice, and starting at sign-in;
+  - the notification area: minimizing hides the window there, the icon and a second start bring it back, the icon's menu
+    exits, and closing the window exits too.
+  Used by CI so a change to the interface can be looked at without running it. Switches the current user's app theme and
+  what starts at sign-in while it runs, so run it on a build machine, not on your own desktop.
 #>
 param(
   [Parameter(Mandatory)] [string] $Exe,
@@ -22,6 +25,11 @@ public static class Shot {
   [StructLayout(LayoutKind.Sequential)] public struct NOTIFYICONIDENTIFIER { public uint cbSize; public IntPtr hWnd; public uint uID; public Guid guidItem; }
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string windowName);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, System.Text.StringBuilder lParam);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extraInfo);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
@@ -198,6 +206,180 @@ function Test-Tray($process, [IntPtr] $hwnd, $root) {
   Write-Host 'Notification area checks passed.'
 }
 
+# What Windows sends ClipTyper's message window when a global hotkey is pressed. Hotkey 1 types the clipboard; 2 resumes,
+# and exists only while there is something to resume.
+function Send-Hotkey([int] $id) {
+  [Shot]::PostMessage((Get-TrayWindow), 0x0312, [IntPtr]$id, [IntPtr]::Zero) | Out-Null
+}
+
+# The overlay, or an element in it; nothing while it is not shown.
+function Find-Overlay([int] $processId, [string] $automationId) {
+  $condition = New-Object System.Windows.Automation.AndCondition(
+    (New-Object System.Windows.Automation.PropertyCondition($ae::ProcessIdProperty, $processId)),
+    (New-Object System.Windows.Automation.PropertyCondition($ae::AutomationIdProperty, 'ProgressOverlay')))
+  $overlay = $ae::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
+  if (-not $overlay -or -not $automationId) { return $overlay }
+  return $overlay.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+    (New-Object System.Windows.Automation.PropertyCondition($ae::AutomationIdProperty, $automationId)))
+}
+
+function Save-Overlay([int] $processId, [string] $name) {
+  Start-Sleep -Milliseconds 400 # Past the fade-in.
+  $bounds = (Find-Overlay $processId).Current.BoundingRectangle
+  Save-Rect $bounds.Left $bounds.Top $bounds.Right $bounds.Bottom $name
+
+  # Everything it shows lies within it, and it lies within the work area.
+  $screen = [System.Windows.Forms.Screen]::FromPoint((New-Object System.Drawing.Point ([int]$bounds.Left), ([int]$bounds.Top))).WorkingArea
+  if (-not $screen.Contains([System.Drawing.Rectangle]::FromLTRB($bounds.Left, $bounds.Top, $bounds.Right, $bounds.Bottom))) {
+    throw "The overlay ($bounds) leaves the work area ($screen)."
+  }
+  foreach ($id in 'OverlayHeadline', 'OverlayDetail', 'OverlayResume', 'OverlayDismiss') {
+    $element = Find-Overlay $processId $id
+    if ($element) {
+      Write-Host "  $id '$($element.Current.Name)' $($element.Current.BoundingRectangle)"
+      if (-not $bounds.Contains($element.Current.BoundingRectangle)) { throw "$id does not fit in the overlay ($bounds)." }
+    }
+  }
+}
+
+function Set-WindowState($window, [string] $state) {
+  $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState($state)
+}
+
+# The edit control of Notepad: a direct child in the classic one, one level deeper in the one from the Store.
+function Get-EditorText([IntPtr] $notepad) {
+  $none = [IntPtr]::Zero
+  $parent = [Shot]::FindWindowEx($notepad, $none, 'NotepadTextBox', [NullString]::Value)
+  $edit = if ($parent -ne $none) { [Shot]::FindWindowEx($parent, $none, 'RichEditD2DPT', [NullString]::Value) }
+    else { [Shot]::FindWindowEx($notepad, $none, 'Edit', [NullString]::Value) }
+  if ($edit -eq $none) { throw 'Notepad has no edit control that this script knows.' }
+  $text = New-Object System.Text.StringBuilder 65536
+  [Shot]::SendMessage($edit, 0x000D, [IntPtr]$text.Capacity, $text) | Out-Null # WM_GETTEXT
+  return ($text.ToString() -replace "`r`n?", "`n").TrimEnd("`n")
+}
+
+# Types a text into Notepad, takes the focus away in the middle several times, and resumes it with a real click on the
+# overlay or with the hotkey. What arrives must be the whole text, and Notepad must keep the focus while the overlay is
+# on show.
+function Test-Resume($process, [string] $theme, [switch] $Click) {
+  $text = (1..30 | ForEach-Object { "Line $_, 第 $_ 行：SELECT a.Id FROM T;" }) -join "`n"
+  Set-Clipboard -Value $text
+  $file = Join-Path ([IO.Path]::GetTempPath()) "cliptyper-$theme.txt"
+  Set-Content $file '' -NoNewline
+  $notepad = Start-Process notepad.exe $file -PassThru
+  Wait-Until { $notepad.Refresh(); $notepad.MainWindowHandle -ne [IntPtr]::Zero } 'Notepad did not open.'
+  $target = $notepad.MainWindowHandle
+  $editor = $ae::FromHandle($target)
+  $hasFocus = { [Shot]::GetForegroundWindow() -eq $target }
+
+  try {
+    [Shot]::SetForegroundWindow($target) | Out-Null
+    Wait-Until $hasFocus 'Notepad did not come to the foreground.'
+    Send-Hotkey 1
+    Start-Sleep -Seconds 4
+    Save-Overlay $process.Id "$theme-6-overlay-typing"
+    if (-not (& $hasFocus)) { throw 'The overlay took the focus while typing.' }
+
+    $typed = 0
+    for ($stop = 1; $stop -le 5; $stop++) {
+      # Notepad goes away: typing stops, and the overlay says why and offers to resume.
+      Set-WindowState $editor 'Minimized'
+      Wait-Until { Find-Overlay $process.Id 'OverlayResume' } "The overlay does not offer to resume (stop $stop)."
+      Set-WindowState $editor 'Normal'
+      [Shot]::SetForegroundWindow($target) | Out-Null
+      Wait-Until $hasFocus 'Notepad did not come back to the foreground.'
+      $received = Get-EditorText $target
+      if ($received.Length -le $typed -or $received -eq $text) { throw "Typing did not go on and stop in the middle ($($received.Length) characters at stop $stop)." }
+      $typed = $received.Length
+      if ($stop -eq 1) { Save-Overlay $process.Id "$theme-7-overlay-stopped" }
+
+      if ($Click) {
+        $button = (Find-Overlay $process.Id 'OverlayResume').Current.BoundingRectangle
+        [Shot]::SetCursorPos([int]($button.Left + $button.Width / 2), [int]($button.Top + $button.Height / 2)) | Out-Null
+        [Shot]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero) # MOUSEEVENTF_LEFTDOWN
+        [Shot]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero) # MOUSEEVENTF_LEFTUP
+      }
+      else {
+        Send-Hotkey 2
+      }
+      Start-Sleep -Milliseconds (1400 + 7 * $stop) # Long enough to type on, and at another point of the pace each time.
+      if (-not (& $hasFocus)) { throw 'Resuming took the focus away from Notepad.' }
+    }
+
+    for ($i = 0; $i -lt 80 -and (Get-EditorText $target) -ne $text; $i++) { Start-Sleep -Milliseconds 500 }
+    $received = Get-EditorText $target
+    if ($received -ne $text) {
+      $at = 0; while ($at -lt $text.Length -and $at -lt $received.Length -and $text[$at] -eq $received[$at]) { $at++ }
+      throw "Notepad received $($received.Length) of $($text.Length) characters; they differ from character $at on: '$($received.Substring([Math]::Max(0, $at - 20), [Math]::Min(40, $received.Length - [Math]::Max(0, $at - 20))))'."
+    }
+    Save-Overlay $process.Id "$theme-8-overlay-done"
+    Wait-Until { -not (Find-Overlay $process.Id) } 'The overlay did not close after typing was done.'
+    Write-Host "Resuming ($theme) passed: $($text.Length) characters, stopped 5 times."
+  }
+  catch {
+    $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    Save-Rect $screen.Left $screen.Top $screen.Right $screen.Bottom "failure-resume-$theme"
+    throw
+  }
+  finally {
+    Stop-Process $notepad -ErrorAction SilentlyContinue
+  }
+}
+
+# The app is set to dark while Windows stays light, and back to following Windows.
+function Test-ThemeChoice([IntPtr] $hwnd, $root) {
+  Set-SettingsPage $root $true
+  Set-SettingsScroll $root 0
+  $choices = (Find-Element $root 'ThemeChoice').FindAll([System.Windows.Automation.TreeScope]::Children,
+    [System.Windows.Automation.Condition]::TrueCondition)
+  $choices[2].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+  Save-Window $hwnd 'dark-app-in-light-windows'
+  $choices[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+  Set-SettingsPage $root $false
+}
+
+function Get-LoginCommand {
+  return [Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run', 'ClipTyper', $null)
+}
+
+function Switch-StartsAtLogin($root) {
+  Set-SettingsPage $root $true
+  (Find-Element $root 'StartsAtLogin').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+  Set-SettingsPage $root $false
+}
+
+# Turns starting at sign-in on, starts ClipTyper with the command Windows would run, and turns it off again there.
+# Returns that process, whose window is shown by then.
+function Test-LoginStart($process, $root) {
+  if (Get-LoginCommand) { throw 'Starting at sign-in is on by default.' }
+  Switch-StartsAtLogin $root
+  $command = Get-LoginCommand
+  if ($command -notmatch '^"(?<exe>.+)" (?<arguments>.+)$') { throw "Unexpected sign-in command '$command'." }
+  $program = $Matches.exe; $arguments = $Matches.arguments
+  $root.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+  Wait-Until { $process.HasExited } 'Closing the window did not exit ClipTyper.'
+
+  $started = Start-Process $program $arguments -PassThru
+  $hasWindow = { $started.Refresh(); $started.MainWindowHandle -ne [IntPtr]::Zero }
+  Wait-Until { [Shot]::FindWindow('ClipTyper.MessageWindow', [NullString]::Value) -ne [IntPtr]::Zero } 'ClipTyper did not start in the background.'
+  Start-Sleep -Seconds 3
+  if (& $hasWindow) { throw 'Starting at sign-in opened a window.' }
+  Get-TrayIconRect (Get-TrayWindow) | Out-Null
+
+  # Another start of that kind leaves it alone; a start by the user shows the window.
+  $second = Start-Process $program $arguments -PassThru
+  Wait-Until { $second.HasExited } 'A second ClipTyper kept running.'
+  Start-Sleep -Seconds 1
+  if (& $hasWindow) { throw 'A second start at sign-in opened the window.' }
+  Start-Process $program
+  Wait-Until $hasWindow 'Starting ClipTyper did not show the window of the one in the background.'
+  Start-Sleep -Seconds 1
+  Switch-StartsAtLogin ($ae::FromHandle($started.MainWindowHandle))
+  if (Get-LoginCommand) { throw 'Turning off starting at sign-in left its entry.' }
+  Write-Host "Starting at sign-in passed: $command"
+  return $started
+}
+
 function Start-ClipTyper {
   $started = Start-Process $Exe -PassThru
   $deadline = (Get-Date).AddSeconds(60)
@@ -226,6 +408,10 @@ try {
   Save-Window $hwnd 'light-3-settings'
   Set-SettingsScroll $root 100
   Save-Window $hwnd 'light-4-settings-end'
+  Test-ThemeChoice $hwnd $root
+  Test-Resume $process 'light' -Click
+  Set-SettingsPage $root $true
+  Set-SettingsScroll $root 100
 
   # Switch while the app runs, to check that it follows the Windows theme live.
   Set-AppTheme $false
@@ -234,6 +420,11 @@ try {
   Save-Window $hwnd 'dark-3-settings'
   Set-SettingsPage $root $false
   Save-Window $hwnd 'dark-2-editor'
+  Test-Resume $process 'dark'
+
+  $process = Test-LoginStart $process $root
+  $hwnd = $process.MainWindowHandle
+  $root = $ae::FromHandle($hwnd)
 
   Test-Tray $process $hwnd $root
 

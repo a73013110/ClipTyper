@@ -6,8 +6,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace ClipTyper.Presentation.Services;
 
 /// <summary>
-/// Runs the user's operations one at a time (read the clipboard, count down, type) and reports their progress and
-/// outcome. <see cref="Stop"/> cancels whichever is running.
+/// Runs the user's operations one at a time (read the clipboard, count down, type, resume) and reports their progress
+/// and outcome. <see cref="Stop"/> cancels whichever is running; a text that was typed in part can be resumed.
 /// </summary>
 /// <remarks>Use from the UI thread; progress is reported back on it.</remarks>
 public sealed partial class TypingService : ObservableObject
@@ -36,26 +36,37 @@ public sealed partial class TypingService : ObservableObject
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanResume))]
     public partial bool IsBusy { get; private set; }
 
+    /// <summary>What typing is doing, or how it last ended. Changes after <see cref="Unfinished"/>, which belongs to it.</summary>
     [ObservableProperty]
-    public partial int ProgressValue { get; private set; }
+    public partial TypingActivity Activity { get; private set; } = TypingActivity.None;
 
+    /// <summary>
+    /// The rest of the last text that was typed only in part. It lasts until it is typed or discarded, or another text
+    /// takes its place by being typed; a new text that never begins leaves it alone.
+    /// </summary>
     [ObservableProperty]
-    public partial int ProgressMaximum { get; private set; } = 1;
+    [NotifyPropertyChangedFor(nameof(CanResume), nameof(ResumeLabel))]
+    public partial TypingJob? Unfinished { get; private set; }
+
+    public bool CanResume => Unfinished is not null && !IsBusy;
+
+    /// <summary>Label for a button that resumes, with how much is left; empty when there is nothing to resume.</summary>
+    public string ResumeLabel => Unfinished is { } job ? Strings.Resume_Action.Format(job.Left) : string.Empty;
 
     /// <summary>Reads the clipboard's text, reporting when there is none.</summary>
     public async Task<string?> ReadClipboardAsync()
     {
         string? text = null;
-        await RunExclusiveAsync(async cancellationToken =>
-        {
-            text = await ReadClipboardCoreAsync(cancellationToken);
-            if (text is not null)
+        await RunExclusiveAsync(
+            async cancellationToken =>
             {
-                _status.Report(Strings.Status_ClipboardLoaded.Format(text.Length));
-            }
-        });
+                text = await _clipboard.GetTextAsync(cancellationToken);
+                _status.Report(text is null ? Strings.Status_ClipboardEmpty : Strings.Status_ClipboardLoaded.Format(text.Length));
+            },
+            failure => _status.Report(failure.ToString()));
         return text;
     }
 
@@ -63,15 +74,10 @@ public sealed partial class TypingService : ObservableObject
     public Task TypeAfterCountdownAsync(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        return RunExclusiveAsync(async cancellationToken =>
+        return RunTypingAsync(async cancellationToken =>
         {
-            for (var remaining = _settings.Current.CountdownSeconds; remaining > 0; remaining--)
-            {
-                _status.Report(Strings.Status_Countdown.Format(remaining, _settings.Current.Hotkey));
-                await Task.Delay(CountdownStep, _time, cancellationToken);
-            }
-
-            await TypeCoreAsync(text, cancellationToken);
+            await CountDownAsync(cancellationToken);
+            await TypeAsync(text, cancellationToken);
         });
     }
 
@@ -84,43 +90,106 @@ public sealed partial class TypingService : ObservableObject
             return Task.CompletedTask;
         }
 
-        return RunExclusiveAsync(async cancellationToken =>
+        return RunTypingAsync(async cancellationToken =>
         {
-            if (await ReadClipboardCoreAsync(cancellationToken) is { } text)
+            if (await _clipboard.GetTextAsync(cancellationToken) is { } text)
             {
-                await TypeCoreAsync(text, cancellationToken);
+                await TypeAsync(text, cancellationToken);
+            }
+            else
+            {
+                Publish(new TypingActivity(TypingStage.Stopped, new TypingMessage(Strings.Status_ClipboardEmpty)));
             }
         });
     }
 
+    /// <summary>Types the rest of the unfinished text into the focused window. Does nothing when there is none.</summary>
+    public Task ResumeAsync() => Unfinished is { } job
+        ? RunTypingAsync(cancellationToken => ResumeAsync(job, cancellationToken))
+        : Task.CompletedTask;
+
+    /// <summary>Like <see cref="ResumeAsync()"/>, after a countdown to switch to the target window.</summary>
+    public Task ResumeAfterCountdownAsync() => Unfinished is { } job
+        ? RunTypingAsync(async cancellationToken =>
+        {
+            await CountDownAsync(cancellationToken);
+            await ResumeAsync(job, cancellationToken);
+        })
+        : Task.CompletedTask;
+
+    /// <summary>Gives up the unfinished text, if any.</summary>
+    public void DiscardUnfinished() => Unfinished = null;
+
     public void Stop() => _operation?.Cancel();
 
-    private async Task<string?> ReadClipboardCoreAsync(CancellationToken cancellationToken)
+    private async Task CountDownAsync(CancellationToken cancellationToken)
     {
-        var text = await _clipboard.GetTextAsync(cancellationToken);
-        if (text is null)
+        var hint = Strings.Status_CountdownHint.Format(_settings.Current.Hotkey);
+        for (var remaining = _settings.Current.CountdownSeconds; remaining > 0; remaining--)
         {
-            _status.Report(Strings.Status_ClipboardEmpty);
+            Publish(new TypingActivity(TypingStage.Countdown, new TypingMessage(Strings.Status_Countdown.Format(remaining), hint)));
+            await Task.Delay(CountdownStep, _time, cancellationToken);
         }
-
-        return text;
     }
 
-    private async Task TypeCoreAsync(string text, CancellationToken cancellationToken)
+    private Task TypeAsync(string text, CancellationToken cancellationToken) =>
+        ReportAsync(progress => _coordinator.TypeAsync(text, _settings.Current.Typing, progress, cancellationToken));
+
+    private Task ResumeAsync(TypingJob job, CancellationToken cancellationToken) =>
+        ReportAsync(progress => _coordinator.ResumeAsync(job, _settings.Current.Typing, progress, cancellationToken));
+
+    /// <summary>Runs a typing session and publishes its progress, its result and what it leaves to resume.</summary>
+    private async Task ReportAsync(Func<IProgress<TypingProgress>, Task<TypingResult>> session)
     {
+        var isOver = false;
         var progress = new Progress<TypingProgress>(report =>
         {
-            ProgressMaximum = Math.Max(report.Total, 1);
-            ProgressValue = report.Typed;
-            _status.Report(TypingMessages.Describe(report));
+            // Reports are posted, so one of a very short session can arrive after the result, which must have the last word.
+            if (!isOver)
+            {
+                Publish(new TypingActivity(
+                    report.Phase == TypingPhase.WaitingForKeyRelease ? TypingStage.WaitingForKeyRelease : TypingStage.Typing,
+                    TypingMessages.Describe(report),
+                    report.Typed,
+                    report.Total));
+            }
         });
 
-        var result = await _coordinator.TypeAsync(text, _settings.Current.Typing, progress, cancellationToken);
-        _status.Report(TypingMessages.Describe(result));
+        TypingResult result;
+        try
+        {
+            result = await session(progress);
+        }
+        catch
+        {
+            Unfinished = null; // How far it got is unknown, and resuming from the wrong place would repeat text.
+            throw;
+        }
+        finally
+        {
+            isOver = true;
+        }
+
+        if (result.IsCompleted || result.Unfinished is not null)
+        {
+            Unfinished = result.Unfinished;
+        }
+
+        Publish(new TypingActivity(
+            result.IsCompleted ? TypingStage.Completed : TypingStage.Stopped, TypingMessages.Describe(result), result.Typed, result.Total));
     }
 
+    private void Publish(TypingActivity activity)
+    {
+        Activity = activity;
+        _status.Report(activity.Message.ToString());
+    }
+
+    private Task RunTypingAsync(Func<CancellationToken, Task> operation) =>
+        RunExclusiveAsync(operation, failure => Publish(new TypingActivity(TypingStage.Stopped, failure)));
+
     /// <summary>Runs one operation at a time; a request while another runs is ignored.</summary>
-    private async Task RunExclusiveAsync(Func<CancellationToken, Task> operation)
+    private async Task RunExclusiveAsync(Func<CancellationToken, Task> operation, Action<TypingMessage> reportFailure)
     {
         if (_operation is not null)
         {
@@ -130,19 +199,18 @@ public sealed partial class TypingService : ObservableObject
         using var cancellation = new CancellationTokenSource();
         _operation = cancellation;
         IsBusy = true;
-        ProgressValue = 0;
         try
         {
             await operation(cancellation.Token);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            _status.Report(Strings.Status_Cancelled);
+            reportFailure(new TypingMessage(Strings.Outcome_Cancelled));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // The hotkey path has no caller to observe failures, so every operation reports them here.
-            _status.Report(Strings.Status_Error.Format(ex.Message));
+            reportFailure(new TypingMessage(Strings.Status_Error.Format(ex.Message)));
         }
         finally
         {

@@ -37,7 +37,11 @@ public readonly record struct Hotkey
         VirtualKey = virtualKey;
     }
 
+    /// <summary>Types the clipboard, unless the user picks another combination.</summary>
     public static Hotkey Default { get; } = new(KeyModifiers.Control | KeyModifiers.Shift, 'V');
+
+    /// <summary>Resumes an interrupted text, unless the user picks another combination.</summary>
+    public static Hotkey DefaultResume { get; } = new(KeyModifiers.Control | KeyModifiers.Alt, 'V');
 
     public KeyModifiers Modifiers { get; }
 

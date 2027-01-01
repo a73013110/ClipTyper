@@ -5,9 +5,9 @@ using ClipTyper.Core.Text;
 namespace ClipTyper.Core.Typing;
 
 /// <summary>
-/// Runs one typing session at a time: normalise, wait for the hotkey to be released, lock onto the foreground
-/// window, plan the keystrokes for its keyboard layout, then type on a dedicated thread with the window's input
-/// method turned off, while watching for user input and focus changes.
+/// Runs one typing session at a time, for a new text or the rest of an interrupted one: normalise a new text, wait for
+/// the hotkey to be released, lock onto the foreground window, plan the keystrokes for its keyboard layout, then type on
+/// a dedicated thread with the window's input method turned off, while watching for user input and focus changes.
 /// </summary>
 /// <remarks>
 /// Call from the UI thread: the steps before typing resume on the caller's context on purpose, because Windows
@@ -25,7 +25,8 @@ public sealed class TypingCoordinator(ITypingPlatform platform, TimeProvider tim
     /// <summary>Stops the running session, if any.</summary>
     public void Stop() => Volatile.Read(ref _active)?.Request(TypingOutcome.Cancelled);
 
-    public async Task<TypingResult> TypeAsync(
+    /// <summary>Types <paramref name="text"/>, cleaned up as the options say, into the foreground window.</summary>
+    public Task<TypingResult> TypeAsync(
         string text,
         TypingOptions options,
         IProgress<TypingProgress>? progress = null,
@@ -34,16 +35,46 @@ public sealed class TypingCoordinator(ITypingPlatform platform, TimeProvider tim
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(options);
 
+        options = options.Sanitized();
+        if (text.Length > options.MaxLength)
+        {
+            return Task.FromResult(new TypingResult(TypingOutcome.TooLong, Detail: $"{text.Length}/{options.MaxLength}"));
+        }
+
+        var normalized = TextNormalizer.Normalize(text, options.Text);
+        return normalized.Length == 0
+            ? Task.FromResult(new TypingResult(TypingOutcome.EmptyText))
+            : RunExclusiveAsync(TypingJob.Create(normalized), options, progress, cancellationToken);
+    }
+
+    /// <summary>
+    /// Types the rest of an interrupted text (<see cref="TypingResult.Unfinished"/>) into the foreground window. The text
+    /// stays as it was prepared; the input mode, the pacing and the other typing options are the ones given here.
+    /// </summary>
+    public Task<TypingResult> ResumeAsync(
+        TypingJob job,
+        TypingOptions options,
+        IProgress<TypingProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(options);
+        return RunExclusiveAsync(job, options.Sanitized(), progress, cancellationToken);
+    }
+
+    private async Task<TypingResult> RunExclusiveAsync(
+        TypingJob job, TypingOptions options, IProgress<TypingProgress>? progress, CancellationToken cancellationToken)
+    {
         if (Interlocked.Exchange(ref _busy, 1) != 0)
         {
-            return new TypingResult(TypingOutcome.Busy);
+            return End(TypingOutcome.Busy, job);
         }
 
         using var stop = new StopSignal(cancellationToken);
         Volatile.Write(ref _active, stop);
         try
         {
-            return await RunAsync(text, options.Sanitized(), stop, progress);
+            return await RunAsync(job, options, stop, progress);
         }
         finally
         {
@@ -52,80 +83,72 @@ public sealed class TypingCoordinator(ITypingPlatform platform, TimeProvider tim
         }
     }
 
-    private async Task<TypingResult> RunAsync(string text, TypingOptions options, StopSignal stop, IProgress<TypingProgress>? progress)
+    private async Task<TypingResult> RunAsync(TypingJob job, TypingOptions options, StopSignal stop, IProgress<TypingProgress>? progress)
     {
-        if (text.Length > options.MaxLength)
-        {
-            return new TypingResult(TypingOutcome.TooLong, Detail: $"{text.Length}/{options.MaxLength}");
-        }
-
-        var normalized = TextNormalizer.Normalize(text, options.Text);
-        if (normalized.Length == 0)
-        {
-            return new TypingResult(TypingOutcome.EmptyText);
-        }
-
-        progress?.Report(new TypingProgress(TypingPhase.WaitingForKeyRelease, 0, 0, null));
+        progress?.Report(new TypingProgress(TypingPhase.WaitingForKeyRelease, job.Typed, job.Total));
         try
         {
             var released = await _platform.WaitForKeysReleasedAsync(
                 TimeSpan.FromMilliseconds(options.Pacing.KeyReleaseTimeoutMs), stop.Token);
             if (!released)
             {
-                return new TypingResult(TypingOutcome.KeysStillHeld);
+                return End(TypingOutcome.KeysStillHeld, job);
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(options.Pacing.StartDelayMs), _time, stop.Token);
         }
         catch (OperationCanceledException) when (stop.IsStopRequested)
         {
-            return new TypingResult(stop.Reason ?? TypingOutcome.Cancelled);
+            return End(stop.Reason ?? TypingOutcome.Cancelled, job);
         }
 
         var target = _platform.GetForegroundWindow();
         if (target is null)
         {
-            return new TypingResult(TypingOutcome.NoTargetWindow);
+            return End(TypingOutcome.NoTargetWindow, job);
         }
 
         if (target.IsOwnProcess)
         {
-            return new TypingResult(TypingOutcome.TargetIsSelf);
+            return End(TypingOutcome.TargetIsSelf, job);
         }
 
-        var plan = KeystrokePlanner.Create(normalized, options.Mode, _platform.GetKeyboardLayout(target), options.CloseCompletionLists);
+        var plan = KeystrokePlanner.Create(job.Text, options.Mode, _platform.GetKeyboardLayout(target), options.CloseCompletionLists);
         if (!plan.IsSuccess)
         {
-            return new TypingResult(TypingOutcome.UnsupportedCharacters, Detail: Describe(plan.UnsupportedCharacters));
+            return End(TypingOutcome.UnsupportedCharacters, job, Describe(plan.UnsupportedCharacters));
         }
 
-        var keystrokes = plan.Keystrokes;
-        var total = keystrokes.Count;
-        progress?.Report(new TypingProgress(TypingPhase.Typing, 0, total, target.Title));
         var engineProgress = progress is null
             ? null
-            : new InlineProgress<int>(typed => progress.Report(new TypingProgress(TypingPhase.Typing, typed, total, target.Title)));
+            : new InlineProgress<TypingEngineProgress>(report => progress.Report(
+                new TypingProgress(TypingPhase.Typing, job.Typed + report.Typed, job.Total, report.TimeLeft, target.Title)));
 
         int typed;
         using (_platform.SuspendInputMethod(target))
-        using (_platform.MonitorUserInput(stop.Request))
+        await using (_platform.MonitorUserInput(stop.Request))
         using (var pacer = _platform.CreatePacer(stop.Token))
         {
             typed = await Task.Factory.StartNew(
                 () =>
                 {
                     Thread.CurrentThread.Priority = ThreadPriority.AboveNormal;
-                    return TypingEngine.Run(keystrokes, options.Pacing, _platform.KeySender, pacer, () => _platform.IsForeground(target), stop, engineProgress);
+                    return TypingEngine.Run(
+                        plan.Keystrokes, options.Pacing, _platform.KeySender, pacer, () => _platform.HasFocus(target), stop, engineProgress);
                 },
                 CancellationToken.None,
                 TaskCreationOptions.LongRunning,
                 TaskScheduler.Default);
         }
 
-        return typed == total
-            ? new TypingResult(TypingOutcome.Completed, typed, total)
-            : new TypingResult(stop.Reason ?? TypingOutcome.Cancelled, typed, total);
+        return typed == plan.Keystrokes.Count
+            ? End(TypingOutcome.Completed, job.Advance(typed))
+            : End(stop.Reason ?? TypingOutcome.Cancelled, job.Advance(typed));
     }
+
+    /// <summary>The result of a session that ends with <paramref name="job"/> typed so far. A text not begun is not worth resuming.</summary>
+    private static TypingResult End(TypingOutcome outcome, TypingJob job, string? detail = null) =>
+        new(outcome, job.Typed, job.Total, detail, Unfinished: job is { Typed: > 0, Left: > 0 } ? job : null);
 
     private static string Describe(IReadOnlyList<Rune> characters)
     {

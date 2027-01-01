@@ -109,7 +109,7 @@ internal sealed class FakePlatform : ITypingPlatform
 
     public TargetWindow? GetForegroundWindow() => Foreground;
 
-    public bool IsForeground(TargetWindow target) => Foreground == target;
+    public bool HasFocus(TargetWindow target) => Foreground == target;
 
     public IKeyboardLayout GetKeyboardLayout(TargetWindow target) => new FakeUsLayout();
 
@@ -128,15 +128,21 @@ internal sealed class FakePlatform : ITypingPlatform
         return new Release(() => InputMethodSuspended = false);
     }
 
-    public IDisposable MonitorUserInput(Action<TypingOutcome> onInterrupt)
+    public IAsyncDisposable MonitorUserInput(Action<TypingOutcome> onInterrupt)
     {
         Interrupt = onInterrupt;
         MonitorActive = true;
         return new Release(() => MonitorActive = false);
     }
 
-    private sealed class Release(Action release) : IDisposable
+    private sealed class Release(Action release) : IDisposable, IAsyncDisposable
     {
         public void Dispose() => release();
+
+        public ValueTask DisposeAsync()
+        {
+            release();
+            return ValueTask.CompletedTask;
+        }
     }
 }
