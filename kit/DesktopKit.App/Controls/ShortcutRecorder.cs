@@ -201,7 +201,7 @@ public sealed partial class ShortcutRecorder : Control
         {
             if (!IsEnabled())
             {
-                throw new COMException("The field is turned off.", ElementNotEnabled);
+                Marshal.ThrowExceptionForHR(ElementNotEnabled); // What UI Automation reports for a control that is turned off.
             }
 
             // Answer first: recording moves the focus.
