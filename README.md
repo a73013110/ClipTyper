@@ -9,7 +9,7 @@
 - **全域快捷鍵**（預設 `Ctrl+Shift+V`）：在任何視窗按下，就把剪貼簿文字打進目前的焦點視窗。
 - **編輯後倒數送出**：在 ClipTyper 視窗裡貼上或修改文字，按「倒數後送出」，在倒數期間點選目標視窗即可。
 - **在背景執行**：視窗縮到最小時會收進右下角的通知區域（系統匣），全域快捷鍵照常可用；按視窗右上角的 X 則是結束程式。
-- **隨時中斷**：輸入中按 `Esc`、任何按鍵、點滑鼠、切換視窗，或再按一次快捷鍵，都會立即停止。中斷時按下的按鍵會被攔下，不會混進目標視窗。
+- **隨時中斷**：輸入中按 `Esc`、任何按鍵、點滑鼠、切換視窗，或再按一次快捷鍵，都會立即停止。中斷時按下的按鍵會被攔下，直到全部放開，不會混進目標視窗。
 - **從中斷處續打**：誤碰滑鼠或按鍵而中斷時，不必整段重來。按 `Ctrl+Alt+V` 或浮動提示上的「續打」，就從停下的那個字接著打。
 - **浮動進度提示**：輸入時在螢幕右下角顯示進度、剩餘時間與停止的原因，不會搶走目標視窗的焦點。
 - **淺色／深色**：可以跟隨 Windows，也可以固定其中一種。
@@ -164,7 +164,7 @@ src/
       Serialization/ System.Text.Json 原始碼產生器（不靠反射，啟動快、可 AOT）與轉換器
   ClipTyper.Windows
     Typing/          Win32TypingPlatform、Win32KeySender、Win32KeyboardLayout、InputMethodSuspension、
-                     UserInputMonitor、WaitableTimerPacer
+                     UserInputMonitor（攔下中斷時按的鍵，直到全部放開）、WaitableTimerPacer
     Desktop/         MessageWindow（隱藏的訊息視窗，承載快捷鍵與通知圖示）、GlobalHotkeys、NotifyIcon、
                      Win32Clipboard、RunKeyLoginStartup（登入時啟動）、SingleInstance
     Native/          P/Invoke 宣告與結構（結構大小有測試把關）

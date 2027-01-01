@@ -45,8 +45,9 @@ public interface ITypingPlatform
     IDisposable SuspendInputMethod(TargetWindow target);
 
     /// <summary>
-    /// Watches the user's real keyboard and mouse until disposed and reports any key press or click.
-    /// Injected input is ignored. Key presses are kept away from the target window.
+    /// Watches the user's real keyboard and mouse until disposed and reports any key press or click. Injected input is
+    /// ignored. Key presses are kept away from the target window; disposing waits until the keys kept away so far are
+    /// released, so the rest of a combination or a repeating key does not slip through once typing has stopped.
     /// </summary>
-    IDisposable MonitorUserInput(Action<TypingOutcome> onInterrupt);
+    IAsyncDisposable MonitorUserInput(Action<TypingOutcome> onInterrupt);
 }

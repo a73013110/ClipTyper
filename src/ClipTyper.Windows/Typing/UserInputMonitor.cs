@@ -9,19 +9,24 @@ namespace ClipTyper.Windows.Typing;
 /// <summary>
 /// Low-level keyboard and mouse hooks on a dedicated thread, active only while typing. Real (non-injected) key
 /// presses stop the session and are swallowed, so they never mix into the typed text; Esc means "cancel".
-/// Mouse clicks stop the session but pass through.
+/// Mouse clicks stop the session but pass through. Disposing waits until the swallowed keys are released: pressing
+/// Ctrl+Shift+V stops the session at Ctrl already, and the V that follows must not reach the target either.
 /// </summary>
 /// <remarks>
 /// The hooks live on their own message loop so they stay responsive regardless of the UI thread; Windows
 /// silently removes low-level hooks that do not answer in time.
 /// </remarks>
-internal sealed unsafe class UserInputMonitor : IDisposable
+internal sealed class UserInputMonitor : IAsyncDisposable
 {
+    /// <summary>A release can go unseen, e.g. on the lock screen; then the monitor ends anyway.</summary>
+    private static readonly TimeSpan ReleaseTimeout = TimeSpan.FromSeconds(2);
+
     private static UserInputMonitor? s_active;
 
     private readonly Action<TypingOutcome> _onInterrupt;
     private readonly Thread _thread;
     private readonly ManualResetEventSlim _started = new();
+    private readonly SwallowedKeys _swallowed = new();
     private uint _threadId;
     private int _startError;
 
@@ -46,8 +51,17 @@ internal sealed unsafe class UserInputMonitor : IDisposable
         }
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
+        try
+        {
+            await _swallowed.WaitForReleaseAsync().WaitAsync(ReleaseTimeout);
+        }
+        catch (TimeoutException)
+        {
+            // See ReleaseTimeout.
+        }
+
         if (Interlocked.CompareExchange(ref s_active, null, this) != this)
         {
             return;
@@ -57,7 +71,7 @@ internal sealed unsafe class UserInputMonitor : IDisposable
         _thread.Join();
     }
 
-    private void Run()
+    private unsafe void Run()
     {
         _threadId = NativeMethods.GetCurrentThreadId();
         var module = NativeMethods.GetModuleHandle(null);
@@ -91,15 +105,21 @@ internal sealed unsafe class UserInputMonitor : IDisposable
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
-    private static nint KeyboardProc(int code, nint message, nint data)
+    private static unsafe nint KeyboardProc(int code, nint message, nint data)
     {
-        if (code >= 0 && message is NativeMethods.WM_KEYDOWN or NativeMethods.WM_SYSKEYDOWN)
+        var info = (KBDLLHOOKSTRUCT*)data;
+        if (code >= 0 && (info->flags & KBDLLHOOKSTRUCT.LLKHF_INJECTED) == 0 && Volatile.Read(ref s_active) is { } monitor)
         {
-            var info = (KBDLLHOOKSTRUCT*)data;
-            if ((info->flags & KBDLLHOOKSTRUCT.LLKHF_INJECTED) == 0 && Volatile.Read(ref s_active) is { } monitor)
+            if (message is NativeMethods.WM_KEYDOWN or NativeMethods.WM_SYSKEYDOWN)
             {
+                monitor._swallowed.Press(info->vkCode);
                 monitor._onInterrupt(info->vkCode == NativeMethods.VK_ESCAPE ? TypingOutcome.Cancelled : TypingOutcome.InterruptedByInput);
                 return 1; // Swallow: the key must not reach the target in the middle of the text.
+            }
+
+            if (monitor._swallowed.Release(info->vkCode))
+            {
+                return 1; // The target never saw the key go down.
             }
         }
 
@@ -107,7 +127,7 @@ internal sealed unsafe class UserInputMonitor : IDisposable
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
-    private static nint MouseProc(int code, nint message, nint data)
+    private static unsafe nint MouseProc(int code, nint message, nint data)
     {
         if (code >= 0 && message is NativeMethods.WM_LBUTTONDOWN or NativeMethods.WM_RBUTTONDOWN or NativeMethods.WM_MBUTTONDOWN or NativeMethods.WM_XBUTTONDOWN)
         {

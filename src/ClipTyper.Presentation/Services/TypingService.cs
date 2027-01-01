@@ -160,6 +160,11 @@ public sealed partial class TypingService : ObservableObject
         {
             result = await session(progress);
         }
+        catch
+        {
+            Unfinished = null; // How far it got is unknown, and resuming from the wrong place would repeat text.
+            throw;
+        }
         finally
         {
             isOver = true;
