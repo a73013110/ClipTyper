@@ -1,10 +1,13 @@
 <Project>
-  <!-- Everything under tests/ is a test project (xUnit v3, run with Microsoft.Testing.Platform), except InputLab. -->
+  <!-- Projects named *.Tests are test projects (xUnit v3, run with Microsoft.Testing.Platform); the others help them. -->
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
 
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
     <IsTestProject>true</IsTestProject>
-    <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 

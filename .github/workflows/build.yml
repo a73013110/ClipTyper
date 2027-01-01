@@ -1,8 +1,8 @@
 name: Build
 
 # Restores, builds and tests the solution on Windows, then publishes the single-file executables (publish.ps1 names
-# them) and uploads them as the ClipTyper-win-x64 artifact. CI (every push to main and every pull request) and
-# Release (version tags) both call it, so a release is built and tested exactly the way CI checks every commit.
+# them) and uploads them as the executables artifact. CI (every push to main and every pull request) and Release
+# (version tags) both call it, so a release is built and tested exactly the way CI checks every commit.
 on:
   workflow_call:
     inputs:
@@ -26,13 +26,13 @@ jobs:
           global-json-file: global.json
 
       - name: Restore
-        run: dotnet restore ClipTyper.slnx
+        run: dotnet restore
 
       - name: Build
-        run: dotnet build ClipTyper.slnx -c Release --no-restore
+        run: dotnet build -c Release --no-restore
 
       - name: Test
-        run: dotnet test --solution ClipTyper.slnx -c Release --no-build
+        run: dotnet test -c Release --no-build
 
       - name: Publish
         env:
@@ -41,6 +41,6 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ClipTyper-win-x64
+          name: executables
           path: publish/*.exe
           if-no-files-found: error

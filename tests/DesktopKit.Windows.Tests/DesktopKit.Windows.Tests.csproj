@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Interop layout (any OS), and starting at sign-in against a registry key of its own (Windows). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(KitRoot)DesktopKit.Windows\DesktopKit.Windows.csproj" />
+  </ItemGroup>
+</Project>

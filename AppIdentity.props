@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    Who this app is. The build writes these into the program, where the about page, the settings folder, the notification
+    area and the release read them (AppInfo); nothing repeats them elsewhere. They are all a new app has to fill in.
+  -->
+  <PropertyGroup>
+    <Product>ClipTyper</Product>
+    <Description>把剪貼簿的文字逐字打進目前的視窗。</Description>
+    <Copyright>Copyright © a73013110</Copyright>
+    <RepositoryUrl>https://github.com/a73013110/ClipTyper</RepositoryUrl>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+  </PropertyGroup>
+</Project>

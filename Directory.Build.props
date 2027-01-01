@@ -1,6 +1,8 @@
 <Project>
+  <Import Project="AppIdentity.props" />
+
   <PropertyGroup>
-    <LangVersion>latest</LangVersion>
+    <!-- The C# version is the one that belongs to the target framework; a newer one is not supported on it. -->
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -12,20 +14,19 @@
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
     <!-- Symbols live inside each assembly, so the single-file exe keeps line numbers in stack traces without loose .pdb files. -->
     <DebugType>embedded</DebugType>
-    <Product>ClipTyper</Product>
     <!-- Local and CI builds; a release takes its version from the git tag (release workflow, publish.ps1 -Version). -->
     <Version>0.0.0-dev</Version>
-    <Copyright>Copyright © a73013110</Copyright>
-    <!-- Written into every assembly like the properties above; the About page shows them from there (AppInfo). -->
-    <RepositoryUrl>https://github.com/a73013110/ClipTyper</RepositoryUrl>
-    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <!-- The repository root, so build output such as the release folder can live there. -->
-    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+    <!-- The language of the texts in the code's own resources. -->
+    <NeutralLanguage>zh-TW</NeutralLanguage>
+    <!-- Of the .NET runtime's own translations, keep only the one this app's users read. -->
+    <SatelliteResourceLanguages>zh-Hant</SatelliteResourceLanguages>
+    <!-- The parts every app shares (DesktopKit). -->
+    <KitRoot>$(MSBuildThisFileDirectory)kit\</KitRoot>
   </PropertyGroup>
 
-  <!-- Every project exposes its internals to its own test project (ClipTyper.Core -> ClipTyper.Core.Tests). -->
+  <!-- Every project exposes its internals to its own test project (MyApp.Core -> MyApp.Core.Tests). -->
   <ItemGroup Condition="'$(IsTestProject)' != 'true'">
-    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+    <InternalsVisibleTo Include="$(MSBuildProjectName).Tests" />
   </ItemGroup>
 
   <!-- The SDK writes the repository address by itself, but not the license. -->

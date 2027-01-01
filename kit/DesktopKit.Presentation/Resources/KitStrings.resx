@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- User-facing text (Traditional Chinese, the neutral language). Add KitStrings.<culture>.resx to translate. -->
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Page_Back" xml:space="preserve">
+    <value>返回</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>主題</value>
+  </data>
+  <data name="Settings_ThemeDescription" xml:space="preserve">
+    <value>Windows 使用高對比主題時，一律以高對比顯示。</value>
+  </data>
+  <data name="Settings_StartsAtLogin" xml:space="preserve">
+    <value>登入 Windows 時自動啟動</value>
+  </data>
+  <data name="Settings_StartsAtLoginDescription" xml:space="preserve">
+    <value>不開視窗，直接在右下角的通知區域待命。</value>
+  </data>
+  <data name="Settings_SavedNote" xml:space="preserve">
+    <value>設定變更後會立即儲存。</value>
+  </data>
+  <data name="Settings_GeneralGroup" xml:space="preserve">
+    <value>一般</value>
+  </data>
+  <data name="Settings_HotkeyGroup" xml:space="preserve">
+    <value>全域快捷鍵</value>
+  </data>
+  <data name="Settings_HotkeyDescription" xml:space="preserve">
+    <value>點一下後按下新的組合鍵。需搭配 Ctrl、Alt 或 Win，F1–F24 可單獨使用。</value>
+  </data>
+  <data name="Theme_System" xml:space="preserve">
+    <value>跟隨系統</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>淺色</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="Hotkey_Prompt" xml:space="preserve">
+    <value>請按下新的組合鍵</value>
+  </data>
+  <data name="Hotkey_ControlType" xml:space="preserve">
+    <value>快捷鍵欄位</value>
+  </data>
+  <data name="About_Title" xml:space="preserve">
+    <value>關於</value>
+  </data>
+  <data name="About_ProjectGroup" xml:space="preserve">
+    <value>專案資訊</value>
+  </data>
+  <data name="About_Version" xml:space="preserve">
+    <value>版本</value>
+  </data>
+  <data name="About_Commit" xml:space="preserve">
+    <value>建置自 commit {0}</value>
+  </data>
+  <data name="About_Repository" xml:space="preserve">
+    <value>原始碼</value>
+  </data>
+  <data name="About_OpenRepository" xml:space="preserve">
+    <value>開啟 GitHub</value>
+  </data>
+  <data name="About_License" xml:space="preserve">
+    <value>授權</value>
+  </data>
+  <data name="About_OpenLicense" xml:space="preserve">
+    <value>檢視條款</value>
+  </data>
+  <data name="About_ThirdParty" xml:space="preserve">
+    <value>第三方元件</value>
+  </data>
+  <data name="About_ThirdPartyDescription" xml:space="preserve">
+    <value>程式內含的開放原始碼元件與它們的授權。</value>
+  </data>
+  <data name="About_OpenThirdParty" xml:space="preserve">
+    <value>檢視清單</value>
+  </data>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>開啟 {0}</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>結束</value>
+  </data>
+  <data name="Status_Ready" xml:space="preserve">
+    <value>就緒。</value>
+  </data>
+  <data name="Status_HotkeySet" xml:space="preserve">
+    <value>快捷鍵已設為 {0}。</value>
+  </data>
+  <data name="Status_HotkeyInUse" xml:space="preserve">
+    <value>{0} 已經是另一個快捷鍵，請換一組。</value>
+  </data>
+  <data name="Status_HotkeyUnsupported" xml:space="preserve">
+    <value>不支援這組按鍵。請用 Ctrl、Alt 或 Win 搭配 A–Z、0–9、F1–F24、Space、Insert 或 Pause。</value>
+  </data>
+  <data name="Status_HotkeyUnavailable" xml:space="preserve">
+    <value>無法註冊快捷鍵 {0}，可能已被其他程式使用。請換一組快捷鍵。</value>
+  </data>
+  <data name="Status_SettingsNotSaved" xml:space="preserve">
+    <value>無法儲存設定：{0}</value>
+  </data>
+  <data name="Status_LoginStartupNotChanged" xml:space="preserve">
+    <value>無法變更自動啟動：{0}</value>
+  </data>
+  <data name="Status_BrowserUnavailable" xml:space="preserve">
+    <value>無法開啟瀏覽器，請自行前往 {0}</value>
+  </data>
+  <data name="Status_SettingsDamaged" xml:space="preserve">
+    <value>設定檔第 {0} 行讀不懂，已改用預設值。原本的檔案保留為 {1}</value>
+  </data>
+  <data name="Status_SettingsUnreadable" xml:space="preserve">
+    <value>無法讀取設定檔，已改用預設值：{0}</value>
+  </data>
+  <data name="Error_Unexpected" xml:space="preserve">
+    <value>發生未預期的錯誤：
+{0}
+
+詳細記錄在 {1}</value>
+  </data>
+</root>

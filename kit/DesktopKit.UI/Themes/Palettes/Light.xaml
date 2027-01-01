@@ -1,0 +1,38 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options"
+                    mc:Ignorable="po">
+  <!-- Light palette. Every palette defines the same keys; ThemeManager swaps the whole dictionary. Text has a contrast of at
+       least 4.5:1 on what it is used on, which the tests check. -->
+  <SolidColorBrush x:Key="Brush.Window" Color="#F3F3F6" po:Freeze="True" /> <!-- Behind everything where Windows has no backdrop material (Mica) to offer. -->
+  <SolidColorBrush x:Key="Brush.Surface" Color="#B3FFFFFF" po:Freeze="True" /> <!-- Cards, which let a little of the backdrop through. -->
+  <SolidColorBrush x:Key="Brush.Flyout" Color="#FFFFFF" po:Freeze="True" /> <!-- What floats: overlays, menus and tool tips. Opaque, as anything can be behind them. -->
+  <SolidColorBrush x:Key="Brush.Field" Color="#FFFFFF" po:Freeze="True" /> <!-- Where something is typed. -->
+  <SolidColorBrush x:Key="Brush.Stroke" Color="#14000000" po:Freeze="True" /> <!-- Hairlines around and inside cards. -->
+  <SolidColorBrush x:Key="Brush.StrokeStrong" Color="#24000000" po:Freeze="True" /> <!-- The edge of controls and of what floats. -->
+  <SolidColorBrush x:Key="Brush.ControlStroke" Color="#80808A" po:Freeze="True" /> <!-- Lines that alone show a control or its state, so they stand out from any surface (3:1). -->
+  <SolidColorBrush x:Key="Brush.Control" Color="#CCFFFFFF" po:Freeze="True" /> <!-- Buttons. -->
+  <SolidColorBrush x:Key="Brush.ControlHover" Color="#0A000000" po:Freeze="True" /> <!-- Laid over a control under the pointer. -->
+  <SolidColorBrush x:Key="Brush.ControlPressed" Color="#12000000" po:Freeze="True" /> <!-- Laid over a control while it is pressed. -->
+  <SolidColorBrush x:Key="Brush.Text" Color="#1B1B1F" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.TextSecondary" Color="#56565E" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.TextPlaceholder" Color="#6A6A72" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.Accent" Color="#0A62CF" po:Freeze="True" /> <!-- Fills that carry OnAccent. -->
+  <SolidColorBrush x:Key="Brush.AccentHover" Color="#0B6BE0" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.AccentPressed" Color="#0955B5" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.OnAccent" Color="#FFFFFF" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.AccentText" Color="#0A5CC4" po:Freeze="True" /> <!-- The accent as text, icon or line on a surface. -->
+  <SolidColorBrush x:Key="Brush.AccentRing" Color="#400A62CF" po:Freeze="True" /> <!-- The soft ring around what has the focus. -->
+  <SolidColorBrush x:Key="Brush.AccentSubtle" Color="#170A62CF" po:Freeze="True" /> <!-- Behind a button that is on. -->
+  <SolidColorBrush x:Key="Brush.OnAccentSubtle" Color="#0954B3" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.Danger" Color="#C50F1F" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.SegmentTrack" Color="#0F000000" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.SegmentMarker" Color="#FFFFFF" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.OnSegmentMarker" Color="#1B1B1F" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.SwitchKnob" Color="#FFFFFF" po:Freeze="True" /> <!-- On the accent, while the switch is on. -->
+  <SolidColorBrush x:Key="Brush.MenuHighlight" Color="#0F000000" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.OnMenuHighlight" Color="#1B1B1F" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.ScrollThumb" Color="#40000000" po:Freeze="True" />
+  <SolidColorBrush x:Key="Brush.ScrollThumbHover" Color="#73000000" po:Freeze="True" />
+</ResourceDictionary>

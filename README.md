@@ -12,7 +12,7 @@
 - **隨時中斷**：輸入中按 `Esc`、任何按鍵、點滑鼠、切換視窗，或再按一次快捷鍵，都會立即停止。中斷時按下的按鍵會被攔下，直到全部放開，不會混進目標視窗。
 - **從中斷處續打**：誤碰滑鼠或按鍵而中斷時，不必整段重來。按 `Ctrl+Alt+V` 或浮動提示上的「續打」，就從停下的那個字接著打。
 - **浮動進度提示**：輸入時在螢幕右下角顯示進度、剩餘時間與停止的原因，不會搶走目標視窗的焦點。
-- **淺色／深色**：可以跟隨 Windows，也可以固定其中一種。
+- **淺色／深色**：可以跟隨 Windows，也可以固定其中一種。Windows 11 上，視窗背景會帶一點桌布的色調（Mica）；在 Windows 關掉動畫效果時，介面也不會有動畫。
 - **登入 Windows 時自動啟動**（預設關閉）：不開視窗，直接在通知區域待命。
 - **關於頁**：看得到目前的版號，也能直接前往 GitHub 專案與授權條款。
 - **不漏字、不亂碼、不誤觸組合鍵**：
@@ -32,7 +32,7 @@
   - 已安裝 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)（x64）的電腦，也可以改下載檔案小很多的 `ClipTyper-framework-dependent.exe`。兩者功能相同、共用設定；沒裝執行環境時它無法啟動，會提示前往下載。
   - 執行檔沒有程式碼簽章，第一次執行時 Windows SmartScreen 可能顯示「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」即可。
   - 想確認下載的檔案沒被竄改：用 `Get-FileHash` 算出的 SHA256 對照 Release 附的 `SHA256SUMS.txt`；或用 [GitHub CLI](https://cli.github.com/) 執行 `gh attestation verify <檔名> --repo a73013110/ClipTyper`，確認它是由本專案的發版流程從原始碼建置的。
-  - 還沒發版的最新程式碼：到 GitHub Actions 的 CI 執行結果下載 `ClipTyper-win-x64` 成品。
+  - 還沒發版的最新程式碼：到 GitHub Actions 的 CI 執行結果下載 `executables` 成品。
 - 自行建置執行檔（需要 [.NET 10 SDK](https://dotnet.microsoft.com/download)）：在專案根目錄執行
 
   ```powershell
@@ -118,11 +118,14 @@
 
 - **版本**：和 Release 的 tag 相同，下方附上建置自哪個 commit，回報問題時請一併提供。自行建置的版本是 `0.0.0-dev`。
 - **原始碼**、**授權**：用預設瀏覽器開啟 GitHub 上的專案與授權條款。
+- **第三方元件**：程式內含的開放原始碼元件與它們的授權。
 
-再按一次圖示就回到編輯區。
+按標題旁的「返回」，或再按一次圖示，就回到編輯區。
 
 ## 疑難排解
 
+- **程式出錯或突然結束**：詳細紀錄在 `%LOCALAPPDATA%\ClipTyper\logs\app.log`，回報問題時請一併提供。紀錄裡沒有剪貼簿或輸入的內容。
+- **設定變回預設值**：設定檔壞掉讀不懂時，會改用預設值，並把原檔改名成同資料夾的 `settings.damaged-<時間>.json`，狀態列也會說明。修好後改回 `settings.json` 即可。
 - **大小寫、符號不對或變成注音**：確認輸入方式是「Unicode」。「模擬按鍵」會經過目標的鍵盤配置與輸入法。
 - **遠端桌面裡的全形符號（例如「（」）出現虛線底線、跑到後面，換行也不見**：這是遠端那台的注音輸入法把收到的全形標點留在組字裡，後面的字打在它前面，下一個 Enter 被拿去確認組字；注音的「英」模式一樣會。ClipTyper 只能經由遠端桌面送出按鍵，碰不到遠端的輸入法（本機程式則會自動暫停輸入法）。能改遠端設定時，在遠端切到「英文（美國）」鍵盤（`Win+空白鍵`；沒有的話在遠端的「設定 → 時間與語言 → 語言」加入）再送出；不能改時，開啟「全形符號改成半形」，半形符號不會被輸入法攔住。
 - **SSMS 裡某些行的換行不見，下一行接在後面（例如 `a.CaseCodeINNER JOIN`）**：這些行都以「別名.欄位」結尾，打完時 IntelliSense 的自動完成清單還開著，送出的 Enter 被拿去選字，沒有換行。開啟「Enter／Tab 前關閉自動完成」；Esc 是一般按鍵，遠端桌面也會轉送到遠端的 SSMS。Esc 也會取消輸入法還沒確認的組字，所以遠端有注音時請一併開啟「全形符號改成半形」。
@@ -134,102 +137,45 @@
 
 ## 架構
 
-整個方案依「依賴只能往內指」的原則分成五個專案。內層不知道外層的存在，因此每一層都能單獨測試、單獨替換，也能整套拿去當新專案的範本。
+方案分成兩部分：`kit/` 是每個桌面程式都能用的 **DesktopKit**，`src/` 是 ClipTyper 自己的功能。兩邊用同一套分層，依賴只往內指，由 `tests/DesktopKit.Architecture.Tests` 自動檢查。
 
 ```
-                 ┌──────────────────────────────┐
-                 │ ClipTyper.App（組合根、畫面） │
-                 └──────┬──────────┬──────┬─────┘
-                        │          │      │
-      ┌─────────────────▼──┐  ┌────▼──────────────┐  ┌──────────────┐
-      │ ClipTyper.Windows  │  │ ClipTyper.        │  │ ClipTyper.UI │
-      │ （Win32 實作）      │  │ Presentation      │  │ （設計系統）  │
-      └─────────┬──────────┘  │ （服務、ViewModel）│  └──────────────┘
-                │             └────┬──────────────┘
-                │   ┌──────────────▼──┐
-                └──►│ ClipTyper.Core  │
-                    │（領域邏輯、介面）│
-                    └─────────────────┘
+  src/（ClipTyper）        ClipTyper.App ──► Windows、Presentation ──► Core
+        │ 每一層只用 DesktopKit 的同一層，以及規則允許的內層
+        ▼
+  kit/（DesktopKit）       DesktopKit.App ──► Windows、Presentation ──► Core
+                                 └──────────► UI（設計系統）
 ```
 
-| 專案 | 目標框架 | 職責 | 可以參考 |
-| --- | --- | --- | --- |
-| `ClipTyper.Core` | net10.0 | 領域邏輯與「連接埠」介面：文字整理、按鍵規劃、輸入引擎、設定模型與儲存。 | 無 |
-| `ClipTyper.Windows` | net10.0-windows | Core 介面的 Win32 實作：SendInput、鍵盤配置、輸入法、低階 hook、計時器、全域快捷鍵、通知區域圖示、剪貼簿、登入時啟動、開啟瀏覽器、單一執行個體。 | Core |
-| `ClipTyper.Presentation` | net10.0 | 應用服務與 ViewModel（MVVM，CommunityToolkit.Mvvm）、所有介面文字（`Strings.resx`）。不碰任何 UI 框架。 | Core |
-| `ClipTyper.UI` | net10.0-windows（WPF） | 可重複使用的設計系統：Tokens、淺色／深色／高對比色盤、控制項樣式、`SettingRow`、`OverlayWindow` 等小元件、`ThemeManager`。不認識 ClipTyper。 | 無 |
-| `ClipTyper.App` | net10.0-windows（WPF） | 組合根（`Composition`）、畫面（`Views/`）、通知區域（`Tray/`）、程式進入點。 | 全部 |
+| 專案 | 職責 |
+| --- | --- |
+| `ClipTyper.Core` | 文字整理（`Text/`）、按鍵規劃（`Input/`）、輸入引擎與續打（`Typing/`）、設定模型（`Settings/`）。任何平台都能測試。 |
+| `ClipTyper.Windows` | 用 Win32 實作打字：`SendInput`、鍵盤配置、輸入法、低階 hook、計時器。 |
+| `ClipTyper.Presentation` | `TypingService`（剪貼簿、倒數、輸入、停止、續打）、`HotkeyService`、各頁面的 ViewModel、介面文字（`Strings.resx`）。 |
+| `ClipTyper.App` | 畫面（`Views/`）與組合根（`Composition`）。 |
+| `DesktopKit.*` | 單一執行個體、通知區域、登入時啟動、全域快捷鍵、設定的儲存與備份、錯誤紀錄、主題與設計系統、設定頁與關於頁的共同部分。分層規則、擴充方式與設計系統寫在 [kit/README.md](kit/README.md)。 |
 
-這些規則由 `tests/ClipTyper.Architecture.Tests` 自動檢查：任何專案多參考了不該參考的層，或 Core、Presentation 用到 WPF，測試就會失敗。
-
-```
-src/
-  ClipTyper.Core
-    Text/            TextNormalizer（換行、控制字元、Tab、縮排、結尾空行）、FullWidth（全形轉半形）
-    Input/           KeystrokePlanner（Enter/Tab → 按鍵，其他字元 → Unicode 或模擬按鍵）、Hotkey、KeyCombination
-    Typing/          TypingEngine（節奏控制的輸入迴圈）、TypingCoordinator（一次一個工作階段：等放開按鍵 → 鎖定目標
-                     視窗 → 規劃 → 暫停目標輸入法並輸入 → 監看中斷）、TypingJob（文字與已輸入的位置，續打的依據）、
-                     ITypingPlatform
-    Desktop/         IClipboard、IGlobalHotkeys、ILoginStartup、IWebBrowser：桌面服務的介面
-    Settings/        AppSettings、ISettingsStore、JsonSettingsStore（原子寫入、讀得懂舊版設定）
-      Serialization/ System.Text.Json 原始碼產生器（不靠反射，啟動快、可 AOT）與轉換器
-  ClipTyper.Windows
-    Typing/          Win32TypingPlatform、Win32KeySender、Win32KeyboardLayout、InputMethodSuspension、
-                     UserInputMonitor（攔下中斷時按的鍵，直到全部放開）、WaitableTimerPacer
-    Desktop/         MessageWindow（隱藏的訊息視窗，承載快捷鍵與通知圖示）、GlobalHotkeys、NotifyIcon、
-                     Win32Clipboard、RunKeyLoginStartup（登入時啟動）、DefaultWebBrowser、SingleInstance
-    Native/          P/Invoke 宣告與結構（結構大小有測試把關）
-    ServiceCollectionExtensions   AddWindowsPlatform()
-  ClipTyper.Presentation
-    Services/        SettingsService（變更即存）、TypingService（剪貼簿、倒數、輸入、停止、續打；以 TypingActivity
-                     公布目前狀態）、HotkeyService、StatusService、TypingMessages、AppInfo（版號、授權、專案網址）
-    ViewModels/      ShellViewModel、ProgressOverlayViewModel，以及各頁面（PageViewModel）：EditorViewModel、
-                     SettingsViewModel（每個快捷鍵一個 HotkeySettingViewModel）、AboutViewModel
-    Resources/       Strings.resx（強型別，日後加語系只要加一個 Strings.<語系>.resx）
-    ServiceCollectionExtensions   AddPresentation()
-  ClipTyper.UI
-    Themes/          Tokens.xaml、Palettes/（Light、Dark、HighContrast）、Styles/（Foundation、Buttons、TextInput、
-                     Selection、Scrolling、Feedback、Menus、Layout）、DesignSystem.xaml（全部合併的入口）
-    Controls/        SettingRow、OverlayWindow（浮在角落、永不取得焦點的視窗）、ButtonAssist、TextFieldAssist
-    Theming/         ThemeManager（跟隨 Windows 主題或固定一種並即時切換，標題列一起變色）
-  ClipTyper.App
-    Program.cs       單一執行個體 → 建立服務 → 啟動 WPF
-    LaunchOptions.cs 命令列參數（登入時啟動用的 --background）
-    Composition.cs   唯一知道所有具體型別的地方
-    Views/           ShellWindow、ProgressOverlay、EditorView、SettingsView、AboutView（DataTemplate 依 ViewModel 型別自動挑畫面）
-    Tray/            TrayController、TrayMenu
-    Controls/        ShortcutRecorder（錄製快捷鍵）
-tests/
-  ClipTyper.Architecture.Tests   分層規則
-  ClipTyper.Core.Tests           領域邏輯（任何平台）
-  ClipTyper.Presentation.Tests   服務與 ViewModel，用假的剪貼簿、快捷鍵、時鐘（FakeTimeProvider）驅動（任何平台）
-  ClipTyper.Windows.Tests        Win32 結構大小（任何平台）、登入時啟動的登錄（Windows）
-  ClipTyper.UI.Tests             設計系統的程式碼（Windows）
-  ClipTyper.InputLab             實機輸入測試：把範例文字打進真正的文字框、記事本、Visual Studio 編輯器與遠端桌面
-                                 連線（可選擇開啟注音），比對實際收到的內容（GitHub Actions 的「Input lab」，手動執行）
-assets/
-  icon/              圖示原稿：16、24 px 各自對齊像素的 SVG 與 256 px 的 SVG，以及產生 .ico 的 build_ico.py
-```
+其他資料夾：`tests/`（單元測試、`Desktop/` 的桌面檢查、`ClipTyper.InputLab` 的實機輸入測試）、`eng/`（發佈設定、桌面檢查的共用部分、啟動量測、範本測試）、`starter/`（範本的起始程式）、`assets/icon/`（圖示原稿）。
 
 ### 設計原則
 
-- **依賴反轉**：Core 只定義介面（`ITypingPlatform`、`IClipboard`、`IGlobalHotkeys`、`ILoginStartup`、`IWebBrowser`、`ISettingsStore`），實作在外層，由 `Composition` 用 Microsoft.Extensions.DependencyInjection 組起來。時間一律經由 `TimeProvider`，測試可以快轉時鐘。
-- **單一職責的 ViewModel**：外殼與每個頁面各一個 ViewModel；跨畫面的狀態（設定、輸入進度、狀態列訊息）放在服務裡共用，而不是互相參考。
-- **狀態只有一份**：輸入的階段、進度與訊息由 `TypingService.Activity` 一次公布，主視窗與浮動提示都讀它；登入時啟動由 Windows 保存，程式每次都向系統查，不另存一份；版號、授權與專案網址只寫在 `Directory.Build.props`（發版時版號改由 git tag 帶入），建置時寫進執行檔，「關於」頁再從執行檔讀出來。
-- **畫面只有版面**：`Views/` 沒有邏輯，只有繫結；樣式一律來自 `ClipTyper.UI`。顏色用色盤裡的 `Brush.*`（DynamicResource），字級、圓角、間距用 `Tokens.xaml`（`Space.*`、`Inset.*`、`Gap.*`）；不要在畫面裡直接寫顏色或數字。
-- **文字集中管理**：介面上的每個字都在 `Strings.resx`，XAML 用 `{x:Static res:Strings.Xxx}` 取用。
-- **擴充點**：新的輸入方式擴充 `InputMode` 與 `KeystrokePlanner`；新的平台實作 `ITypingPlatform` 等介面並寫一個 `AddXxxPlatform()`；新的設定在 `AppSettings` 加欄位、在 `SettingsViewModel` 加屬性、在 `SettingsView` 加一列 `ui:SettingRow`；新的全域快捷鍵再到 `HotkeyService` 加一個 `Binding`（做什麼、何時需要）；新的頁面寫一個繼承 `PageViewModel` 的 ViewModel 與它的畫面，在 `App.xaml` 加 DataTemplate，再放進 `ShellViewModel` 的頁面清單與 `ShellWindow`（一個按鈕、一個 `ContentControl`），同時只開一頁由外殼負責。
+- **依賴反轉**：Core 只定義介面（`ITypingPlatform`、`IClipboard`、`IGlobalHotkeys` 等），實作在外層，由 `DesktopHost` 與 `Composition` 用 Microsoft.Extensions.DependencyInjection 組起來，啟動時檢查每個服務都建立得了。時間一律經由 `TimeProvider`，測試可以快轉時鐘。
+- **狀態只有一份**：輸入的階段、進度與訊息由 `TypingService.Activity` 一次公布，主視窗與浮動提示都讀它；登入時啟動由 Windows 保存，程式每次都向系統查；名稱、著作權、授權與網址只寫在 `AppIdentity.props`，版號由 git tag 帶入，「關於」頁再從執行檔讀出來。
+- **畫面只有版面**：`Views/` 沒有邏輯，只有繫結；顏色、字級、間距與動畫都來自設計系統。
+- **ClipTyper 的擴充點**：新的輸入方式擴充 `InputMode` 與 `KeystrokePlanner`；新的打字平台實作 `ITypingPlatform`。頁面、設定與快捷鍵的加法見 [kit/README.md](kit/README.md)。
 
-### 以本專案為範本開新專案
+### 用它開新專案
 
-1. 複製整個方案，把 `ClipTyper` 全部改成新名稱（專案資料夾、`.csproj`、命名空間、`ClipTyper.slnx`、`Composition` 裡的程式名稱）。
-2. 在 `Directory.Build.props` 填上新專案的名稱、著作權、專案網址與授權，「關於」頁就會跟著改。
-3. `ClipTyper.UI` 與 `Directory.Packages.props`、`tests/Directory.Build.props`、`.github/workflows` 可以原封不動沿用。
-4. 刪掉 Core 的 `Text/`、`Input/`、`Typing/` 與 Windows 的 `Typing/`，換成新專案的領域邏輯與實作；`Settings/`、`Desktop/` 視需要保留。
-5. 在 Presentation 寫新的服務與 ViewModel，在 App 的 `Views/` 寫對應畫面，並在 `App.xaml` 加一個 DataTemplate。
-6. 更新 `LayeringTests` 的專案清單，讓分層規則繼續受測試保護。
+這個儲存庫本身就是一個 `dotnet new` 範本。在根目錄安裝一次，之後一行指令就有一個能執行、測試與發版的新程式：
 
-CI 會在 Windows 上截下淺色與深色兩種主題的畫面（成品 `ClipTyper-screenshots`），並在真正的桌面上檢查：打進記事本，中途點別的視窗再續打，每次停下時最多只少最後一個字（浮動提示會請使用者確認），補上再續打後內容一字不差，過程中焦點都留在記事本；以及登入時啟動、主題、「關於」頁的版號與連結，以及通知區域的行為。
+```powershell
+dotnet new install .
+dotnet new desktopkit --name MyApp --owner 你的GitHub帳號 --description "一句話說明"
+```
+
+新專案有首頁、設定頁、關於頁、全域快捷鍵、通知區域、登入時啟動與整套 CI，沒有任何 ClipTyper 的內容。下一步寫在新專案的 README。更新範本：拉下新版後再執行一次 `dotnet new install . --force`；已經產生的專案不會跟著改。
+
+CI 的「Template」流程每次都會用範本做出一個新程式，建置、測試、發佈並實際操作它，所以範本不會和程式脫節。
 
 ## 開發
 
@@ -238,13 +184,15 @@ dotnet build ClipTyper.slnx
 dotnet test --solution ClipTyper.slnx
 ```
 
+推送到 `main` 或開 pull request 時，CI 會在 Windows 上建置與測試，再到真正的桌面上檢查：打進記事本，中途點別的視窗再續打，每次停下時最多只少最後一個字（浮動提示會請使用者確認），補上再續打後內容一字不差，過程中焦點都留在記事本；以及登入時啟動、主題、「關於」頁與通知區域。淺色與深色的畫面在成品 `screenshots`，執行檔大小、啟動時間與記憶體寫在該次執行的摘要。
+
 修改圖示時，編輯 `assets/icon` 裡的 SVG，再執行 `python assets/icon/build_ico.py`（需要 `pip install cairosvg pillow`）重新產生 `ClipTyper.ico`。視窗與工作列直接使用 exe 內的圖示，不需要另外設定；「關於」頁的圖示是 `App.xaml` 裡的向量圖 `AppIcon`，請照 `ClipTyper-256.svg` 一併修改。
 
 測試使用 Microsoft Testing Platform（設定在 `global.json`）。專案設定了 `EnableWindowsTargeting`，因此在 Linux 也能建置與執行單元測試，但實際輸入只能在 Windows 上驗證。
 
 ### 發布新版本
 
-每次發版由 GitHub Actions 的「Release」流程完成：在 Windows 上建置並跑完所有測試，產出帶有該版本號的兩個執行檔，再建立 GitHub Release，附上 `ClipTyper.exe`、`ClipTyper-framework-dependent.exe`、`SHA256SUMS.txt` 與建置來源證明（artifact attestation）。版本說明開頭是 `.github/release-notes.md` 的下載指引，後面接著自動產生的、上一版之後合併的 PR 清單。
+每次發版由 GitHub Actions 的「Release」流程完成：在 Windows 上建置並跑完所有測試，產出帶有該版本號的兩個執行檔，再建立 GitHub Release，附上 `ClipTyper.exe`、`ClipTyper-framework-dependent.exe`、`SHA256SUMS.txt`、`THIRD-PARTY-NOTICES.txt` 與建置來源證明（artifact attestation）。版本說明開頭是 `.github/release-notes.md` 的下載指引，後面接著自動產生的、上一版之後合併的 PR 清單。
 
 **從網頁或手機發版**（不需要 git）：
 

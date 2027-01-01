@@ -3,6 +3,8 @@ using ClipTyper.Presentation.Resources;
 using ClipTyper.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DesktopKit.Presentation.Resources;
+using DesktopKit.Presentation.ViewModels;
 
 namespace ClipTyper.Presentation.ViewModels;
 
@@ -16,6 +18,12 @@ public sealed partial class EditorViewModel : PageViewModel
         _typing = typing ?? throw new ArgumentNullException(nameof(typing));
         _typing.PropertyChanged += OnTypingPropertyChanged;
     }
+
+    public override string Id => "Editor";
+
+    public override string Title => Strings.Editor_Title;
+
+    public override string Icon => Glyphs.Edit;
 
     [ObservableProperty]
     public partial string Text { get; set; } = string.Empty;

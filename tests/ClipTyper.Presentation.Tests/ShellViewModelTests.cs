@@ -1,4 +1,9 @@
+using ClipTyper.Presentation.Resources;
 using ClipTyper.Presentation.ViewModels;
+using DesktopKit.Core.Input;
+using DesktopKit.Presentation.Resources;
+using DesktopKit.Presentation.ViewModels;
+using DesktopKit.Testing;
 
 namespace ClipTyper.Presentation.Tests;
 
@@ -6,74 +11,41 @@ public sealed class ShellViewModelTests
 {
     private static (TestApp App, ShellViewModel Shell) Create()
     {
-        var app = new TestApp();
+        var app = new TestApp(TestApp.NoStartDelay);
+        app.Hotkeys.Start();
+        var editor = new EditorViewModel(app.Typing);
         return (app, new ShellViewModel(
-            new EditorViewModel(app.Typing),
-            new SettingsViewModel(app.Settings, app.Hotkeys, app.LoginStartup, app.Status),
-            new AboutViewModel(app.Info, app.Browser, app.Status),
-            app.Typing,
-            app.Status,
-            app.Settings,
-            app.Hotkeys));
-    }
-
-    /// <summary>The pages open now, of which there is always exactly one.</summary>
-    private static PageViewModel OpenPage(ShellViewModel shell) =>
-        Assert.Single(new PageViewModel[] { shell.Editor, shell.SettingsPage, shell.AboutPage }, page => page.IsOpen);
-
-    [Fact]
-    public void Starts_with_the_editor()
-    {
-        var (_, shell) = Create();
-
-        Assert.Same(shell.Editor, OpenPage(shell));
+            new PageNavigator([editor]), editor, app.Typing, app.Status, app.Settings, app.Hotkeys));
     }
 
     [Fact]
-    public void Opening_a_page_closes_the_one_that_was_open()
-    {
-        var (_, shell) = Create();
-
-        shell.SettingsPage.IsOpen = true;
-        Assert.Same(shell.SettingsPage, OpenPage(shell));
-
-        shell.AboutPage.IsOpen = true;
-        Assert.Same(shell.AboutPage, OpenPage(shell));
-    }
-
-    [Fact]
-    public void Closing_a_page_goes_back_to_the_editor()
-    {
-        var (_, shell) = Create();
-        shell.SettingsPage.IsOpen = true;
-        shell.AboutPage.IsOpen = true;
-
-        shell.AboutPage.IsOpen = false;
-
-        Assert.Same(shell.Editor, OpenPage(shell));
-    }
-
-    [Fact]
-    public void The_editor_gives_way_only_to_another_page()
-    {
-        var (_, shell) = Create();
-
-        shell.Editor.IsOpen = false;
-
-        Assert.Same(shell.Editor, OpenPage(shell));
-    }
-
-    [Fact]
-    public void Opening_the_settings_reads_them_again()
+    public void The_hint_and_the_tool_tip_follow_the_hotkey()
     {
         var (app, shell) = Create();
-        var shown = shell.SettingsPage.StartsAtLogin;
-        shell.SettingsPage.PropertyChanged += (_, e) =>
-            shown = string.IsNullOrEmpty(e.PropertyName) ? shell.SettingsPage.StartsAtLogin : shown;
+        var changed = new List<string?>();
+        shell.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-        app.LoginStartup.IsEnabled = true; // Turned on in Windows.
-        shell.SettingsPage.IsOpen = true;
+        _ = app.Settings.Update(s => s with { Hotkey = Hotkey.Parse("Ctrl+Alt+F8") });
 
-        Assert.True(shown);
+        Assert.Equal(["Ctrl", "Alt", "F8"], shell.HotkeyKeys);
+        Assert.Equal(Strings.Tray_ToolTip.Format("Ctrl+Alt+F8"), shell.TrayToolTip);
+        Assert.Contains(nameof(ShellViewModel.HotkeyKeys), changed);
+        Assert.Contains(nameof(ShellViewModel.TrayToolTip), changed);
     }
+
+    [Fact]
+    public void The_tool_tip_offers_to_resume_only_while_that_works() => UiContext.Run(async () =>
+    {
+        var (app, shell) = Create();
+        var resume = Strings.Tray_ToolTipResume.Format(app.Settings.Current.ResumeHotkey);
+        Assert.DoesNotContain(resume, shell.TrayToolTip);
+
+        app.Clipboard.Text = "abcd";
+        app.InterruptAfter(1);
+        await app.Typing.ToggleClipboardTypingAsync();
+        Assert.EndsWith(resume, shell.TrayToolTip);
+
+        app.Typing.DiscardUnfinished();
+        Assert.DoesNotContain(resume, shell.TrayToolTip);
+    });
 }

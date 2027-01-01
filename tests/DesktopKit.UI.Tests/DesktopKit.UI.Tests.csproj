@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The design system. Needs the Windows Desktop runtime, so it runs on Windows (as CI does). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(KitRoot)DesktopKit.UI\DesktopKit.UI.csproj" />
+    <ProjectReference Include="..\DesktopKit.Testing.Wpf\DesktopKit.Testing.Wpf.csproj" />
+  </ItemGroup>
+</Project>

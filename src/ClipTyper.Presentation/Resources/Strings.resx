@@ -12,19 +12,14 @@
   <data name="Shell_LoadClipboard" xml:space="preserve">
     <value>從剪貼簿載入</value>
   </data>
-  <data name="Shell_Settings" xml:space="preserve">
-    <value>設定</value>
-    <comment>Toolbar toggle and the settings page title.</comment>
-  </data>
-  <data name="Shell_About" xml:space="preserve">
-    <value>關於</value>
-    <comment>Toolbar toggle and the about page title.</comment>
-  </data>
   <data name="Shell_Stop" xml:space="preserve">
     <value>停止</value>
   </data>
   <data name="Shell_Send" xml:space="preserve">
     <value>倒數後送出</value>
+  </data>
+  <data name="Editor_Title" xml:space="preserve">
+    <value>編輯</value>
   </data>
   <data name="Editor_Name" xml:space="preserve">
     <value>要輸入的文字</value>
@@ -58,64 +53,20 @@
     <value>按 {0} 從中斷處續打</value>
     <comment>A line added to Tray_ToolTip while there is something to resume; {0} is the hotkey.</comment>
   </data>
-  <data name="Tray_Open" xml:space="preserve">
-    <value>開啟 ClipTyper</value>
-  </data>
-  <data name="Tray_Exit" xml:space="preserve">
-    <value>結束</value>
-  </data>
-  <data name="Error_Unexpected" xml:space="preserve">
-    <value>發生未預期的錯誤：
-{0}</value>
-  </data>
-  <data name="Settings_GeneralGroup" xml:space="preserve">
-    <value>一般</value>
-  </data>
-  <data name="Settings_Theme" xml:space="preserve">
-    <value>主題</value>
-  </data>
-  <data name="Settings_ThemeDescription" xml:space="preserve">
-    <value>Windows 使用高對比主題時，一律以高對比顯示。</value>
-  </data>
   <data name="Settings_ShowProgressOverlay" xml:space="preserve">
     <value>浮動進度提示</value>
   </data>
   <data name="Settings_ShowProgressOverlayDescription" xml:space="preserve">
     <value>輸入時在螢幕右下角顯示進度、剩餘時間與停止的原因，不會搶走焦點。</value>
   </data>
-  <data name="Settings_StartsAtLogin" xml:space="preserve">
-    <value>登入 Windows 時自動啟動</value>
-  </data>
-  <data name="Settings_StartsAtLoginDescription" xml:space="preserve">
-    <value>不開視窗，直接在右下角的通知區域待命。</value>
-  </data>
-  <data name="Theme_System" xml:space="preserve">
-    <value>跟隨系統</value>
-  </data>
-  <data name="Theme_Light" xml:space="preserve">
-    <value>淺色</value>
-  </data>
-  <data name="Theme_Dark" xml:space="preserve">
-    <value>深色</value>
-  </data>
-  <data name="Settings_HotkeyGroup" xml:space="preserve">
-    <value>全域快捷鍵</value>
-  </data>
   <data name="Settings_Hotkey" xml:space="preserve">
     <value>輸入剪貼簿</value>
-  </data>
-  <data name="Settings_HotkeyDescription" xml:space="preserve">
-    <value>點一下後按下新的組合鍵。需搭配 Ctrl、Alt 或 Win，F1–F24 可單獨使用。</value>
   </data>
   <data name="Settings_ResumeHotkey" xml:space="preserve">
     <value>從中斷處續打</value>
   </data>
   <data name="Settings_ResumeHotkeyDescription" xml:space="preserve">
     <value>只在有文字沒打完時才會啟用，平常不占用這組按鍵。</value>
-  </data>
-  <data name="Settings_HotkeyPrompt" xml:space="preserve">
-    <value>請按下新的組合鍵</value>
-    <comment>Shown in the shortcut box while it records.</comment>
   </data>
   <data name="Settings_Countdown" xml:space="preserve">
     <value>倒數秒數</value>
@@ -204,34 +155,6 @@
   <data name="Settings_FullWidthToHalfWidthDescription" xml:space="preserve">
     <value>遠端的中文輸入法卡住（）、，。這類符號、換行也不見，又不能改遠端設定時使用。</value>
   </data>
-  <data name="Settings_SavedNote" xml:space="preserve">
-    <value>設定變更後會立即儲存。</value>
-  </data>
-  <data name="About_Tagline" xml:space="preserve">
-    <value>把剪貼簿的文字逐字打進目前的視窗。</value>
-  </data>
-  <data name="About_ProjectGroup" xml:space="preserve">
-    <value>專案資訊</value>
-  </data>
-  <data name="About_Version" xml:space="preserve">
-    <value>版本</value>
-  </data>
-  <data name="About_Commit" xml:space="preserve">
-    <value>建置自 commit {0}</value>
-    <comment>Under the version; {0} is the abbreviated git commit.</comment>
-  </data>
-  <data name="About_Repository" xml:space="preserve">
-    <value>原始碼</value>
-  </data>
-  <data name="About_OpenRepository" xml:space="preserve">
-    <value>開啟 GitHub</value>
-  </data>
-  <data name="About_License" xml:space="preserve">
-    <value>授權</value>
-  </data>
-  <data name="About_OpenLicense" xml:space="preserve">
-    <value>檢視條款</value>
-  </data>
   <data name="Unit_Seconds" xml:space="preserve">
     <value>秒</value>
   </data>
@@ -256,9 +179,6 @@
   <data name="InputMode_KeyboardDescription" xml:space="preserve">
     <value>每個字元都模擬成按鍵，只給不收 Unicode 的目標，例如虛擬機主控台。</value>
   </data>
-  <data name="Status_Ready" xml:space="preserve">
-    <value>就緒。</value>
-  </data>
   <data name="Status_ClipboardEmpty" xml:space="preserve">
     <value>剪貼簿沒有文字，或暫時無法讀取。</value>
   </data>
@@ -275,28 +195,6 @@
   </data>
   <data name="Status_Error" xml:space="preserve">
     <value>發生錯誤：{0}</value>
-  </data>
-  <data name="Status_HotkeySet" xml:space="preserve">
-    <value>快捷鍵已設為 {0}。</value>
-  </data>
-  <data name="Status_HotkeyInUse" xml:space="preserve">
-    <value>{0} 已經是另一個快捷鍵，請換一組。</value>
-  </data>
-  <data name="Status_HotkeyUnsupported" xml:space="preserve">
-    <value>不支援這組按鍵。請用 Ctrl、Alt 或 Win 搭配 A–Z、0–9、F1–F24、Space、Insert 或 Pause。</value>
-  </data>
-  <data name="Status_HotkeyUnavailable" xml:space="preserve">
-    <value>無法註冊快捷鍵 {0}，可能已被其他程式使用。請換一組快捷鍵。</value>
-  </data>
-  <data name="Status_SettingsNotSaved" xml:space="preserve">
-    <value>無法儲存設定：{0}</value>
-  </data>
-  <data name="Status_LoginStartupNotChanged" xml:space="preserve">
-    <value>無法變更自動啟動：{0}</value>
-  </data>
-  <data name="Status_BrowserUnavailable" xml:space="preserve">
-    <value>無法開啟瀏覽器，請自行前往 {0}</value>
-    <comment>{0} is a web address.</comment>
   </data>
   <data name="Status_WaitingForKeyRelease" xml:space="preserve">
     <value>請放開所有按鍵…</value>

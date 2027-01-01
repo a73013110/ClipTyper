@@ -1,43 +1,25 @@
 using System.Runtime.CompilerServices;
-using System.Security;
-using ClipTyper.Core.Desktop;
 using ClipTyper.Core.Input;
 using ClipTyper.Core.Settings;
 using ClipTyper.Core.Text;
 using ClipTyper.Core.Typing;
 using ClipTyper.Presentation.Resources;
-using ClipTyper.Presentation.Services;
+using DesktopKit.Core.Desktop;
+using DesktopKit.Presentation.Services;
+using DesktopKit.Presentation.ViewModels;
 
 namespace ClipTyper.Presentation.ViewModels;
 
-/// <summary>
-/// The settings page. Each property reads from and writes to <see cref="SettingsService"/>, which sanitizes and saves
-/// the change, so the page never holds a copy of the settings that could drift from the saved ones.
-/// </summary>
-public sealed partial class SettingsViewModel : PageViewModel
+/// <summary>The settings page: what every app has (<see cref="SettingsPageViewModel{TSettings}"/>) and ClipTyper's own.</summary>
+public sealed class SettingsViewModel : SettingsPageViewModel<AppSettings>
 {
-    private readonly SettingsService _settings;
-    private readonly ILoginStartup _loginStartup;
-    private readonly StatusService _status;
-
-    public SettingsViewModel(SettingsService settings, HotkeyService hotkeys, ILoginStartup loginStartup, StatusService status)
+    public SettingsViewModel(
+        SettingsService<AppSettings> settings, HotkeyManager hotkeys, ILoginStartup loginStartup, StatusService status)
+        : base(settings, hotkeys, loginStartup, status)
     {
-        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
-        _loginStartup = loginStartup ?? throw new ArgumentNullException(nameof(loginStartup));
-        _status = status ?? throw new ArgumentNullException(nameof(status));
-        TypeHotkey = new(settings, hotkeys, status, s => s.Hotkey, (s, hotkey) => s with { Hotkey = hotkey });
-        ResumeHotkey = new(settings, hotkeys, status, s => s.ResumeHotkey, (s, hotkey) => s with { ResumeHotkey = hotkey });
-
-        // A change from anywhere, including a value the sanitizer corrected, refreshes every field.
-        _settings.Changed += (_, _) => Refresh();
+        TypeHotkey = AddHotkey(s => s.Hotkey, (s, hotkey) => s with { Hotkey = hotkey });
+        ResumeHotkey = AddHotkey(s => s.ResumeHotkey, (s, hotkey) => s with { ResumeHotkey = hotkey });
     }
-
-    public static IReadOnlyList<ChoiceOption<ThemePreference>> Themes { get; } =
-    [
-        new(ThemePreference.System, Strings.Theme_System),
-        new(ThemePreference.Light, Strings.Theme_Light),
-        new(ThemePreference.Dark, Strings.Theme_Dark),
-    ];
 
     public static IReadOnlyList<ChoiceOption<InputMode>> InputModes { get; } =
     [
@@ -51,35 +33,10 @@ public sealed partial class SettingsViewModel : PageViewModel
     /// <summary>Resumes an interrupted text.</summary>
     public HotkeySettingViewModel ResumeHotkey { get; }
 
-    public ThemePreference Theme
-    {
-        get => Current.Theme;
-        set => Update(s => s with { Theme = value });
-    }
-
     public bool ShowProgressOverlay
     {
         get => Current.ShowProgressOverlay;
         set => Update(s => s with { ShowProgressOverlay = value });
-    }
-
-    /// <summary>Kept by the system rather than in the settings file, so it is always asked for afresh.</summary>
-    public bool StartsAtLogin
-    {
-        get => _loginStartup.IsEnabled;
-        set
-        {
-            try
-            {
-                _loginStartup.SetEnabled(value);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
-            {
-                _status.Report(Strings.Status_LoginStartupNotChanged.Format(ex.Message));
-            }
-
-            OnPropertyChanged();
-        }
     }
 
     public int CountdownSeconds
@@ -175,26 +132,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         set => UpdateText(t => t with { ConvertFullWidthToHalfWidth = value });
     }
 
-    /// <summary>The user can change starting at login in Windows too, so the fields are read again each time.</summary>
-    protected override void OnOpening() => Refresh();
-
-    private void Refresh() => OnPropertyChanged(string.Empty);
-
-    private AppSettings Current => _settings.Current;
-
     private TypingOptions Typing => Current.Typing;
-
-    /// <summary>
-    /// Applies a change. When the sanitized result equals the current settings (e.g. an out-of-range value clamped back to
-    /// the same number), no change event fires, so the edited field is refreshed here to show the value that applies.
-    /// </summary>
-    private void Update(Func<AppSettings, AppSettings> change, [CallerMemberName] string? property = null)
-    {
-        if (!_settings.Update(change))
-        {
-            OnPropertyChanged(property);
-        }
-    }
 
     private void UpdateTyping(Func<TypingOptions, TypingOptions> change, [CallerMemberName] string? property = null) =>
         Update(s => s with { Typing = change(s.Typing) }, property);

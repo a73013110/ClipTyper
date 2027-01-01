@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The host of a WPF desktop app: starting and ending it, one running copy, errors and their log, the theme, the
+    notification area, and the views of what every app has (about page, common settings, hotkey fields).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DesktopKit.Core\DesktopKit.Core.csproj" />
+    <ProjectReference Include="..\DesktopKit.Windows\DesktopKit.Windows.csproj" />
+    <ProjectReference Include="..\DesktopKit.Presentation\DesktopKit.Presentation.csproj" />
+    <ProjectReference Include="..\DesktopKit.UI\DesktopKit.UI.csproj" />
+  </ItemGroup>
+</Project>
