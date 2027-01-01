@@ -59,7 +59,7 @@ public static class DesktopHost
         ServiceProvider? services = null;
 
         WinRT.ComWrappersSupport.InitializeComWrappers();
-        Application.Start(_ =>
+        Application.Start(initialization =>
         {
             // Continuations of the view models' async work come back to this, the UI thread.
             var queue = DispatcherQueue.GetForCurrentThread();
