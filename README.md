@@ -9,7 +9,11 @@
 - **全域快捷鍵**（預設 `Ctrl+Shift+V`）：在任何視窗按下，就把剪貼簿文字打進目前的焦點視窗。
 - **編輯後倒數送出**：在 ClipTyper 視窗裡貼上或修改文字，按「倒數後送出」，在倒數期間點選目標視窗即可。
 - **在背景執行**：視窗縮到最小時會收進右下角的通知區域（系統匣），全域快捷鍵照常可用；按視窗右上角的 X 則是結束程式。
-- **隨時中斷**：輸入中按 `Esc`、任何按鍵、點滑鼠、切換視窗，或再按一次快捷鍵，都會立即停止。中斷時按下的按鍵會被攔下，不會混進目標視窗。
+- **隨時中斷**：輸入中按 `Esc`、任何按鍵、點滑鼠、切換視窗，或再按一次快捷鍵，都會立即停止。中斷時按下的按鍵會被攔下，直到全部放開，不會混進目標視窗。
+- **從中斷處續打**：誤碰滑鼠或按鍵而中斷時，不必整段重來。按 `Ctrl+Alt+V` 或浮動提示上的「續打」，就從停下的那個字接著打。
+- **浮動進度提示**：輸入時在螢幕右下角顯示進度、剩餘時間與停止的原因，不會搶走目標視窗的焦點。
+- **淺色／深色**：可以跟隨 Windows，也可以固定其中一種。
+- **登入 Windows 時自動啟動**（預設關閉）：不開視窗，直接在通知區域待命。
 - **不漏字、不亂碼、不誤觸組合鍵**：
   - 文字字元預設直接以 Unicode 字元送出，不經過鍵盤配置或 Shift，所以不會出現「# 變 3」、大小寫顛倒、字序錯亂；Enter、Tab 則是真正的按鍵。
   - 可選在每個 Enter、Tab 前先按 Esc，關掉 SSMS、Visual Studio、VS Code 的自動完成清單，避免 Enter 被拿去選字而沒換行。
@@ -54,6 +58,17 @@
 2. 按「倒數後送出」，在倒數期間點選目標視窗。
 3. 倒數結束後開始輸入。倒數期間可按「停止」或快捷鍵取消。
 
+### 從中斷處續打
+
+輸入中途停下來時（按到鍵盤、點到滑鼠、切換視窗，或自己按 `Esc`），沒打完的部分會留著，浮動提示也會一直顯示已輸入幾個字。
+
+1. 把游標放回目標視窗剛才停下的位置。
+2. 按 `Ctrl+Alt+V`，或點浮動提示上的「續打剩下的 N 字」；點它不會搶走焦點，會直接打進目前的視窗。也可以在 ClipTyper 視窗按同名的按鈕，倒數後再續打。
+
+- 續打的是當初那段文字（已套用當時的文字整理設定），剪貼簿之後換成別的內容也不影響。輸入方式與節奏則用最新的設定，所以掉字時可以先調慢再續打。
+- `Ctrl+Alt+V` 只在有東西可續打時才會註冊，平常不占用；可在設定換成別的組合。
+- 開始輸入另一段文字、或按浮動提示的 X，就會放棄沒打完的部分。沒打完的文字只放在記憶體，不會存檔，結束程式就消失。
+
 ### 在背景執行
 
 - 按視窗的「最小化」，視窗會離開工作列，收進通知區域的 ClipTyper 圖示；快捷鍵照常可用。Windows 11 預設把新圖示放在「顯示隱藏的圖示」（^）裡，可在 設定 → 個人化 → 工作列 → 其他系統匣圖示 把 ClipTyper 打開，讓它固定顯示。
@@ -63,11 +78,15 @@
 
 ## 設定
 
-按視窗右上角的齒輪開啟設定頁，每次變更都會立即套用並存到 `%APPDATA%\ClipTyper\settings.json`。介面跟隨 Windows 的淺色／深色模式（設定 → 個人化 → 色彩），切換後立即生效；也支援高對比主題。
+按視窗右上角的齒輪開啟設定頁，每次變更都會立即套用並存到 `%APPDATA%\ClipTyper\settings.json`。「登入 Windows 時自動啟動」例外：它記在 Windows 的啟動項目裡，所以在工作管理員或 設定 → 應用程式 → 啟動 關掉它，這裡也會顯示為關閉。
 
 | 設定 | 預設 | 說明 |
 | --- | --- | --- |
-| 全域快捷鍵 | `Ctrl+Shift+V` | 點一下欄位後直接按下新的組合鍵。需搭配 Ctrl、Alt 或 Win（F1–F24 可單獨使用）。 |
+| 主題 | 跟隨系統 | 跟隨 Windows 的淺色／深色模式（設定 → 個人化 → 色彩），或固定為淺色、深色，切換後立即生效。Windows 使用高對比主題時，一律以高對比顯示。 |
+| 浮動進度提示 | 開 | 輸入時在目標視窗所在螢幕的右下角顯示進度。完成後自動消失；還有文字可續打時會留著。 |
+| 登入 Windows 時自動啟動 | 關 | 登入後直接在通知區域待命，不開視窗。執行檔搬到別處後，手動開一次 ClipTyper 就會更新啟動項目。 |
+| 快捷鍵：輸入剪貼簿 | `Ctrl+Shift+V` | 點一下欄位後直接按下新的組合鍵。需搭配 Ctrl、Alt 或 Win（F1–F24 可單獨使用）。 |
+| 快捷鍵：從中斷處續打 | `Ctrl+Alt+V` | 只在有文字沒打完時啟用。不能和上一個相同。 |
 | 倒數秒數 | 3 | 「倒數後送出」的等待秒數。 |
 | 輸入方式 | Unicode | 見下方說明。 |
 | 最大字數 | 50000 | 超過就拒絕輸入，避免誤把超大的剪貼簿打出去。 |
@@ -98,7 +117,7 @@
 - **SSMS 裡某些行的換行不見，下一行接在後面（例如 `a.CaseCodeINNER JOIN`）**：這些行都以「別名.欄位」結尾，打完時 IntelliSense 的自動完成清單還開著，送出的 Enter 被拿去選字，沒有換行。開啟「Enter／Tab 前關閉自動完成」；Esc 是一般按鍵，遠端桌面也會轉送到遠端的 SSMS。Esc 也會取消輸入法還沒確認的組字，所以遠端有注音時請一併開啟「全形符號改成半形」。
 - **偶爾掉字**：調高「每字間隔」或「每批後暫停」。
 - **RDP 全螢幕時快捷鍵沒反應**：遠端桌面在全螢幕時會把組合鍵直接送到遠端。請在遠端桌面連線的「本機資源 → 鍵盤 → 套用 Windows 組合鍵」選「這台電腦」，或用視窗模式；也可改用「倒數後送出」。
-- **顯示「Windows 拒絕了模擬輸入」**：目標程式以系統管理員身分執行時，一般權限的程式無法送入按鍵（UIPI）。請以系統管理員身分執行 ClipTyper。
+- **顯示「Windows 拒絕了模擬輸入」**：目標程式以系統管理員身分執行時，一般權限的程式無法送入按鍵（UIPI）。請以系統管理員身分執行 ClipTyper（登入時自動啟動的是一般權限，需要時請先結束再以系統管理員身分開啟）。
 - **快捷鍵無法註冊**：該組合已被其他程式使用，請換一組。
 - **SSMS 等編輯器把縮排或括號弄亂**：開啟「移除每行開頭縮排」，或先關掉目標編輯器的自動縮排、自動補齊括號／引號。
 
@@ -125,9 +144,9 @@
 | 專案 | 目標框架 | 職責 | 可以參考 |
 | --- | --- | --- | --- |
 | `ClipTyper.Core` | net10.0 | 領域邏輯與「連接埠」介面：文字整理、按鍵規劃、輸入引擎、設定模型與儲存。 | 無 |
-| `ClipTyper.Windows` | net10.0-windows | Core 介面的 Win32 實作：SendInput、鍵盤配置、輸入法、低階 hook、計時器、全域快捷鍵、通知區域圖示、剪貼簿、單一執行個體。 | Core |
+| `ClipTyper.Windows` | net10.0-windows | Core 介面的 Win32 實作：SendInput、鍵盤配置、輸入法、低階 hook、計時器、全域快捷鍵、通知區域圖示、剪貼簿、登入時啟動、單一執行個體。 | Core |
 | `ClipTyper.Presentation` | net10.0 | 應用服務與 ViewModel（MVVM，CommunityToolkit.Mvvm）、所有介面文字（`Strings.resx`）。不碰任何 UI 框架。 | Core |
-| `ClipTyper.UI` | net10.0-windows（WPF） | 可重複使用的設計系統：Tokens、淺色／深色／高對比色盤、控制項樣式、`SettingRow` 等小元件、`ThemeManager`。不認識 ClipTyper。 | 無 |
+| `ClipTyper.UI` | net10.0-windows（WPF） | 可重複使用的設計系統：Tokens、淺色／深色／高對比色盤、控制項樣式、`SettingRow`、`OverlayWindow` 等小元件、`ThemeManager`。不認識 ClipTyper。 | 無 |
 | `ClipTyper.App` | net10.0-windows（WPF） | 組合根（`Composition`）、畫面（`Views/`）、通知區域（`Tray/`）、程式進入點。 | 全部 |
 
 這些規則由 `tests/ClipTyper.Architecture.Tests` 自動檢查：任何專案多參考了不該參考的層，或 Core、Presentation 用到 WPF，測試就會失敗。
@@ -138,39 +157,42 @@ src/
     Text/            TextNormalizer（換行、控制字元、Tab、縮排、結尾空行）、FullWidth（全形轉半形）
     Input/           KeystrokePlanner（Enter/Tab → 按鍵，其他字元 → Unicode 或模擬按鍵）、Hotkey、KeyCombination
     Typing/          TypingEngine（節奏控制的輸入迴圈）、TypingCoordinator（一次一個工作階段：等放開按鍵 → 鎖定目標
-                     視窗 → 規劃 → 暫停目標輸入法並輸入 → 監看中斷）、ITypingPlatform
-    Desktop/         IClipboard、IGlobalHotkey：桌面服務的介面
+                     視窗 → 規劃 → 暫停目標輸入法並輸入 → 監看中斷）、TypingJob（文字與已輸入的位置，續打的依據）、
+                     ITypingPlatform
+    Desktop/         IClipboard、IGlobalHotkeys、ILoginStartup：桌面服務的介面
     Settings/        AppSettings、ISettingsStore、JsonSettingsStore（原子寫入、讀得懂舊版設定）
       Serialization/ System.Text.Json 原始碼產生器（不靠反射，啟動快、可 AOT）與轉換器
   ClipTyper.Windows
     Typing/          Win32TypingPlatform、Win32KeySender、Win32KeyboardLayout、InputMethodSuspension、
-                     UserInputMonitor、WaitableTimerPacer
-    Desktop/         MessageWindow（隱藏的訊息視窗，承載快捷鍵與通知圖示）、GlobalHotkey、NotifyIcon、
-                     Win32Clipboard、SingleInstance
+                     UserInputMonitor（攔下中斷時按的鍵，直到全部放開）、WaitableTimerPacer
+    Desktop/         MessageWindow（隱藏的訊息視窗，承載快捷鍵與通知圖示）、GlobalHotkeys、NotifyIcon、
+                     Win32Clipboard、RunKeyLoginStartup（登入時啟動）、SingleInstance
     Native/          P/Invoke 宣告與結構（結構大小有測試把關）
     ServiceCollectionExtensions   AddWindowsPlatform()
   ClipTyper.Presentation
-    Services/        SettingsService（變更即存）、TypingService（剪貼簿、倒數、輸入、停止）、HotkeyService、
-                     StatusService、TypingMessages
-    ViewModels/      ShellViewModel、EditorViewModel、SettingsViewModel
+    Services/        SettingsService（變更即存）、TypingService（剪貼簿、倒數、輸入、停止、續打；以 TypingActivity
+                     公布目前狀態）、HotkeyService、StatusService、TypingMessages
+    ViewModels/      ShellViewModel、EditorViewModel、SettingsViewModel（每個快捷鍵一個 HotkeySettingViewModel）、
+                     ProgressOverlayViewModel
     Resources/       Strings.resx（強型別，日後加語系只要加一個 Strings.<語系>.resx）
     ServiceCollectionExtensions   AddPresentation()
   ClipTyper.UI
     Themes/          Tokens.xaml、Palettes/（Light、Dark、HighContrast）、Styles/（Foundation、Buttons、TextInput、
                      Selection、Scrolling、Feedback、Menus、Layout）、DesignSystem.xaml（全部合併的入口）
-    Controls/        SettingRow、ButtonAssist、TextFieldAssist
-    Theming/         ThemeManager（跟隨 Windows 主題並即時切換，標題列一起變色）
+    Controls/        SettingRow、OverlayWindow（浮在角落、永不取得焦點的視窗）、ButtonAssist、TextFieldAssist
+    Theming/         ThemeManager（跟隨 Windows 主題或固定一種並即時切換，標題列一起變色）
   ClipTyper.App
     Program.cs       單一執行個體 → 建立服務 → 啟動 WPF
+    LaunchOptions.cs 命令列參數（登入時啟動用的 --background）
     Composition.cs   唯一知道所有具體型別的地方
-    Views/           ShellWindow、EditorView、SettingsView（DataTemplate 依 ViewModel 型別自動挑畫面）
+    Views/           ShellWindow、ProgressOverlay、EditorView、SettingsView（DataTemplate 依 ViewModel 型別自動挑畫面）
     Tray/            TrayController、TrayMenu
     Controls/        ShortcutRecorder（錄製快捷鍵）
 tests/
   ClipTyper.Architecture.Tests   分層規則
   ClipTyper.Core.Tests           領域邏輯（任何平台）
   ClipTyper.Presentation.Tests   服務與 ViewModel，用假的剪貼簿、快捷鍵、時鐘（FakeTimeProvider）驅動（任何平台）
-  ClipTyper.Windows.Tests        Win32 結構大小（任何平台）
+  ClipTyper.Windows.Tests        Win32 結構大小（任何平台）、登入時啟動的登錄（Windows）
   ClipTyper.UI.Tests             設計系統的程式碼（Windows）
   ClipTyper.InputLab             實機輸入測試：把範例文字打進真正的文字框、記事本、Visual Studio 編輯器與遠端桌面
                                  連線（可選擇開啟注音），比對實際收到的內容（GitHub Actions 的「Input lab」，手動執行）
@@ -180,11 +202,12 @@ assets/
 
 ### 設計原則
 
-- **依賴反轉**：Core 只定義介面（`ITypingPlatform`、`IClipboard`、`IGlobalHotkey`、`ISettingsStore`），實作在外層，由 `Composition` 用 Microsoft.Extensions.DependencyInjection 組起來。時間一律經由 `TimeProvider`，測試可以快轉時鐘。
+- **依賴反轉**：Core 只定義介面（`ITypingPlatform`、`IClipboard`、`IGlobalHotkeys`、`ILoginStartup`、`ISettingsStore`），實作在外層，由 `Composition` 用 Microsoft.Extensions.DependencyInjection 組起來。時間一律經由 `TimeProvider`，測試可以快轉時鐘。
 - **單一職責的 ViewModel**：外殼、編輯器、設定各一個 ViewModel；跨畫面的狀態（設定、輸入進度、狀態列訊息）放在服務裡共用，而不是互相參考。
+- **狀態只有一份**：輸入的階段、進度與訊息由 `TypingService.Activity` 一次公布，主視窗與浮動提示都讀它；登入時啟動由 Windows 保存，程式每次都向系統查，不另存一份。
 - **畫面只有版面**：`Views/` 沒有邏輯，只有繫結；樣式一律來自 `ClipTyper.UI`。顏色用色盤裡的 `Brush.*`（DynamicResource），字級、圓角、間距用 `Tokens.xaml`（`Space.*`、`Inset.*`、`Gap.*`）；不要在畫面裡直接寫顏色或數字。
 - **文字集中管理**：介面上的每個字都在 `Strings.resx`，XAML 用 `{x:Static res:Strings.Xxx}` 取用。
-- **擴充點**：新的輸入方式擴充 `InputMode` 與 `KeystrokePlanner`；新的平台實作 `ITypingPlatform` 等介面並寫一個 `AddXxxPlatform()`；新的設定在 `AppSettings` 加欄位、在 `SettingsViewModel` 加屬性、在 `SettingsView` 加一列 `ui:SettingRow`。
+- **擴充點**：新的輸入方式擴充 `InputMode` 與 `KeystrokePlanner`；新的平台實作 `ITypingPlatform` 等介面並寫一個 `AddXxxPlatform()`；新的設定在 `AppSettings` 加欄位、在 `SettingsViewModel` 加屬性、在 `SettingsView` 加一列 `ui:SettingRow`；新的全域快捷鍵再到 `HotkeyService` 加一個 `Binding`（做什麼、何時需要）。
 
 ### 以本專案為範本開新專案
 
@@ -194,7 +217,7 @@ assets/
 4. 在 Presentation 寫新的服務與 ViewModel，在 App 的 `Views/` 寫對應畫面，並在 `App.xaml` 加一個 DataTemplate。
 5. 更新 `LayeringTests` 的專案清單，讓分層規則繼續受測試保護。
 
-CI 會在 Windows 上截下淺色與深色兩種主題的畫面（成品 `ClipTyper-screenshots`）。
+CI 會在 Windows 上截下淺色與深色兩種主題的畫面（成品 `ClipTyper-screenshots`），並在真正的桌面上檢查：打進記事本、中途打斷再續打後內容一字不差，過程中焦點都留在記事本；以及登入時啟動、主題與通知區域的行為。
 
 ## 開發
 

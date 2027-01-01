@@ -88,18 +88,51 @@ public class TypingEngineTests
     }
 
     [Fact]
-    public void Reports_progress_periodically_and_at_the_end()
+    public void Reports_progress_at_the_start_the_end_and_after_every_100_ms_of_waiting()
     {
-        var reports = new List<int>();
-        using var stop = new StopSignal();
+        var pacing = new PacingOptions { CharDelayMs = 40, ChunkSize = 0 };
 
-        TypingEngine.Run(Plan(new string('x', 20)), Pacing, new RecordingSender(), new RecordingPacer(), () => true, stop, new SyncProgress(reports));
+        var reports = ReportsOf(new string('x', 9), pacing);
 
-        Assert.Equal([8, 16, 20], reports);
+        Assert.Equal(
+            [(0, 320), (4, 200), (7, 80), (9, 0)],
+            reports.Select(report => (report.Typed, (int)report.TimeLeft.TotalMilliseconds)));
     }
 
-    private sealed class SyncProgress(List<int> reports) : IProgress<int>
+    [Fact]
+    public void Reports_progress_every_64_characters_when_there_are_no_waits()
     {
-        public void Report(int value) => reports.Add(value);
+        var pacing = new PacingOptions { CharDelayMs = 0, NewlineDelayMs = 0, ChunkSize = 0 };
+
+        var reports = ReportsOf(new string('x', 150), pacing);
+
+        Assert.Equal([0, 64, 128, 150], reports.Select(report => report.Typed));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("a")]
+    [InlineData("ab\ncde\n\nfghij")]
+    public void The_time_left_at_the_start_is_what_the_engine_then_waits(string text)
+    {
+        var pacer = new RecordingPacer();
+        using var stop = new StopSignal();
+
+        TypingEngine.Run(Plan(text), Pacing, new RecordingSender(), pacer, () => true, stop);
+
+        Assert.Equal(pacer.Waits.Sum(), Pacing.DurationOf(Plan(text)).TotalMilliseconds);
+    }
+
+    private static List<TypingEngineProgress> ReportsOf(string text, PacingOptions pacing)
+    {
+        var reports = new List<TypingEngineProgress>();
+        using var stop = new StopSignal();
+        TypingEngine.Run(Plan(text), pacing, new RecordingSender(), new RecordingPacer(), () => true, stop, new SyncProgress(reports));
+        return reports;
+    }
+
+    private sealed class SyncProgress(List<TypingEngineProgress> reports) : IProgress<TypingEngineProgress>
+    {
+        public void Report(TypingEngineProgress value) => reports.Add(value);
     }
 }

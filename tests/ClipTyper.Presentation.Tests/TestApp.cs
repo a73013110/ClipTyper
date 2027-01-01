@@ -14,7 +14,7 @@ internal sealed class TestApp
         Store = new InMemorySettingsStore(settings);
         Settings = new SettingsService(Store, Status);
         Typing = new TypingService(new TypingCoordinator(Platform, Time), Clipboard, Settings, Status, Time);
-        Hotkeys = new HotkeyService(GlobalHotkey, Settings, Typing, Status);
+        Hotkeys = new HotkeyService(GlobalHotkeys, Settings, Typing, Status);
     }
 
     public FakeTimeProvider Time { get; } = new();
@@ -23,7 +23,9 @@ internal sealed class TestApp
 
     public FakeClipboard Clipboard { get; } = new();
 
-    public FakeGlobalHotkey GlobalHotkey { get; } = new();
+    public FakeGlobalHotkeys GlobalHotkeys { get; } = new();
+
+    public FakeLoginStartup LoginStartup { get; } = new();
 
     public InMemorySettingsStore Store { get; }
 
@@ -34,6 +36,25 @@ internal sealed class TestApp
     public TypingService Typing { get; }
 
     public HotkeyService Hotkeys { get; }
+
+    /// <summary>Settings without the delay before typing, so a test need not advance the clock to get past it.</summary>
+    public static AppSettings NoStartDelay { get; } = new()
+    {
+        CountdownSeconds = 2,
+        Typing = new TypingOptions { Pacing = new PacingOptions { StartDelayMs = 0 } },
+    };
+
+    /// <summary>What has been typed into the target so far.</summary>
+    public string TypedText => string.Concat(Platform.Sender.Sent.Select(keystroke => keystroke.Character.ToString()));
+
+    /// <summary>The user presses a key after each of these numbers of typed characters.</summary>
+    public void InterruptAfter(params int[] counts) => Platform.Sender.AfterSend = count =>
+    {
+        if (counts.Contains(count))
+        {
+            Platform.Interrupt!(TypingOutcome.InterruptedByInput);
+        }
+    };
 
     /// <summary>
     /// Runs a test with no synchronization context, as the services would run without a UI dispatcher: whatever waits on

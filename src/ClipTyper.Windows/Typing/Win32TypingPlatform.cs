@@ -39,13 +39,20 @@ public sealed class Win32TypingPlatform : ITypingPlatform
             return null;
         }
 
-        NativeMethods.GetWindowThreadProcessId(handle, out var processId);
+        var threadId = NativeMethods.GetWindowThreadProcessId(handle, out var processId);
         var title = stackalloc char[MaxTitleLength];
         var length = NativeMethods.GetWindowText(handle, title, MaxTitleLength);
-        return new TargetWindow(handle, new string(title, 0, Math.Max(length, 0)), processId == Environment.ProcessId);
+        return new FocusedWindow(
+            handle,
+            new string(title, 0, Math.Max(length, 0)),
+            processId == Environment.ProcessId,
+            threadId,
+            HasFocusedControl: KeyboardFocus.Of(threadId) != 0);
     }
 
-    public bool IsForeground(TargetWindow target) => NativeMethods.GetForegroundWindow() == target.Handle;
+    public bool HasFocus(TargetWindow target) =>
+        NativeMethods.GetForegroundWindow() == target.Handle
+        && (target is not FocusedWindow { HasFocusedControl: true } window || KeyboardFocus.Of(window.ThreadId) != 0);
 
     public IKeyboardLayout GetKeyboardLayout(TargetWindow target)
     {
@@ -58,7 +65,13 @@ public sealed class Win32TypingPlatform : ITypingPlatform
 
     public IDisposable SuspendInputMethod(TargetWindow target) => InputMethodSuspension.Start(target.Handle);
 
-    public IDisposable MonitorUserInput(Action<TypingOutcome> onInterrupt) => new UserInputMonitor(onInterrupt);
+    public IAsyncDisposable MonitorUserInput(Action<TypingOutcome> onInterrupt) => new UserInputMonitor(onInterrupt);
+
+    /// <param name="HasFocusedControl">
+    /// <see langword="false"/> for a window that does not tell, such as a console; then only the foreground counts.
+    /// </param>
+    private sealed record FocusedWindow(nint Handle, string Title, bool IsOwnProcess, uint ThreadId, bool HasFocusedControl)
+        : TargetWindow(Handle, Title, IsOwnProcess);
 
     private static bool IsAnyKeyDown()
     {

@@ -2,8 +2,8 @@ using ClipTyper.Core.Input;
 
 namespace ClipTyper.Core.Typing;
 
-/// <summary>The window that receives the typed text.</summary>
-public sealed record TargetWindow(nint Handle, string Title, bool IsOwnProcess);
+/// <summary>The window that receives the typed text. A platform can derive from it to remember more about the window.</summary>
+public record TargetWindow(nint Handle, string Title, bool IsOwnProcess);
 
 /// <summary>Injects keystrokes.</summary>
 public interface IKeySender
@@ -29,7 +29,11 @@ public interface ITypingPlatform
 
     TargetWindow? GetForegroundWindow();
 
-    bool IsForeground(TargetWindow target);
+    /// <summary>
+    /// Whether a key pressed now reaches the target: it is the foreground window, and the control that had the focus in it
+    /// has not lost it, as happens just before another window comes forward.
+    /// </summary>
+    bool HasFocus(TargetWindow target);
 
     /// <summary>The keyboard layout (and lock-key state) the target window will interpret key presses with.</summary>
     IKeyboardLayout GetKeyboardLayout(TargetWindow target);
@@ -45,8 +49,9 @@ public interface ITypingPlatform
     IDisposable SuspendInputMethod(TargetWindow target);
 
     /// <summary>
-    /// Watches the user's real keyboard and mouse until disposed and reports any key press or click.
-    /// Injected input is ignored. Key presses are kept away from the target window.
+    /// Watches the user's real keyboard and mouse until disposed and reports any key press or click. Injected input is
+    /// ignored. Key presses are kept away from the target window; disposing waits until the keys kept away so far are
+    /// released, so the rest of a combination or a repeating key does not slip through once typing has stopped.
     /// </summary>
-    IDisposable MonitorUserInput(Action<TypingOutcome> onInterrupt);
+    IAsyncDisposable MonitorUserInput(Action<TypingOutcome> onInterrupt);
 }
