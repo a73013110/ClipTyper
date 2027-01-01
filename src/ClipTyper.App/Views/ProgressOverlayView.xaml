@@ -10,7 +10,7 @@
     What happens, how far it got, and, after an interruption, how to go on. Its buttons never take the focus, which belongs
     to the program being typed into.
   -->
-  <ui:OverlayCard x:Name="Card" Width="392" AutomationProperties.AutomationId="ProgressOverlay" IsOpen="{x:Bind ViewModel.IsOpen, Mode=OneWay}">
+  <ui:OverlayCard x:Name="Card" x:FieldModifier="internal" Width="392" AutomationProperties.AutomationId="ProgressOverlay" IsOpen="{x:Bind ViewModel.IsOpen, Mode=OneWay}">
     <Grid ColumnSpacing="14">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
