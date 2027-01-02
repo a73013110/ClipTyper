@@ -196,8 +196,8 @@ function Find-TrayMenu([int] $processId) {
 function Open-TrayMenu([int] $processId, [IntPtr] $hwnd, [string] $name) {
   Send-TrayMessage $hwnd $trayRightClick
   Send-TrayMessage $hwnd $trayContextMenu
+  Start-Sleep -Milliseconds 800 # Past the menu's way in, and that of the last one out, which would be found as well.
   $menu = Find-TrayMenu $processId
-  Start-Sleep -Milliseconds 800 # Past the menu's way in.
   $bounds = $menu.Current.BoundingRectangle
   Save-Rect ([int]$bounds.Left - 12) ([int]$bounds.Top - 12) ([int]$bounds.Right + 12) ([int]$bounds.Bottom + 12) $name
   return $menu
@@ -262,6 +262,7 @@ function Test-Tray($process) {
   Wait-Until $isShown 'Clicking the notification icon did not show the window.'
 
   # The icon's menu in both themes: 開啟 shows the window, a page's item shows that page, 結束 exits.
+  # The second is asked for right after the first was used, while that is still closing, as a quick right-click does.
   $window.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Minimized)
   Wait-Until { -not [Shot]::IsWindowVisible($hwnd) } 'Minimizing a third time did not hide the window.'
   Select-MenuItem (Open-TrayMenu $process.Id $tray 'dark-5-tray-menu') 'TrayOpen'

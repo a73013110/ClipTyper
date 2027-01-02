@@ -2,11 +2,9 @@ using DesktopKit.UI.Interop;
 using DesktopKit.UI.Motion;
 using DesktopKit.UI.Theming;
 using Microsoft.UI.Composition.SystemBackdrops;
-using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Foundation;
-using WinRT.Interop;
 
 namespace DesktopKit.UI.Controls;
 
@@ -42,21 +40,9 @@ public partial class OverlayWindow : Window
         var canvas = new Canvas();
         canvas.Children.Add(content);
         Content = canvas;
-        _handle = WindowNative.GetWindowHandle(this);
 
-        var presenter = OverlappedPresenter.Create();
-        presenter.IsAlwaysOnTop = true;
-        presenter.IsResizable = false;
-        presenter.IsMaximizable = false;
-        presenter.IsMinimizable = false;
-        presenter.SetBorderAndTitleBar(false, false);
-        AppWindow.SetPresenter(presenter);
-        AppWindow.IsShownInSwitchers = false;
-
-        // Never activated, not even by a click, and neither on the taskbar nor in Alt+Tab. Layered, so that it can fade.
-        var style = NativeMethods.GetWindowLongPtr(_handle, NativeMethods.GWL_EXSTYLE);
-        _ = NativeMethods.SetWindowLongPtr(
-            _handle, NativeMethods.GWL_EXSTYLE, style | NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_LAYERED);
+        // Never activated, not even by a click.
+        _handle = FloatingWindow.SetUp(this, NativeMethods.WS_EX_NOACTIVATE);
         WindowFrame.SetRoundCorners(_handle);
         WindowHook.Of(_handle).Add(OnMessage);
         _hooked.Add(_handle);
