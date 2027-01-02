@@ -5,7 +5,7 @@ namespace DesktopKit.Presentation.Tests;
 
 public sealed class AboutViewModelTests
 {
-    private static AboutViewModel Create(SampleApp app) => new(app.Info, app.Browser, app.Status);
+    private static AboutViewModel Create(SampleApp app) => new(app.Info, app.Licenses, app.Browser, app.Status);
 
     [Fact]
     public void Shows_the_abbreviated_commit_and_the_repository_without_its_scheme()
@@ -21,18 +21,35 @@ public sealed class AboutViewModelTests
     {
         var app = new SampleApp();
 
-        Assert.Null(new AboutViewModel(app.Info with { Commit = null }, app.Browser, app.Status).Build);
+        Assert.Null(new AboutViewModel(app.Info with { Commit = null }, app.Licenses, app.Browser, app.Status).Build);
     }
 
     [Fact]
-    public void A_link_opens_in_the_browser()
+    public void The_repository_opens_in_the_browser()
     {
         var app = new SampleApp();
 
-        Create(app).OpenLinkCommand.Execute(app.Info.LicensePage);
+        Create(app).OpenRepositoryCommand.Execute(null);
 
-        Assert.Equal([app.Info.LicensePage], app.Browser.Opened);
+        Assert.Equal([app.Info.Repository], app.Browser.Opened);
         Assert.Equal(KitStrings.Status_Ready, app.Status.Message);
+    }
+
+    [Fact]
+    public void Leads_to_the_licenses_and_back()
+    {
+        var app = new SampleApp();
+        var about = Create(app);
+        var navigator = new PageNavigator([new HomePage(), about, app.Licenses]);
+        Assert.Equal([about], navigator.Others);
+
+        about.IsOpen = true;
+        about.OpenLicensesCommand.Execute(null);
+        Assert.True(app.Licenses.IsOpen);
+        Assert.False(about.IsOpen);
+
+        app.Licenses.CloseCommand.Execute(null);
+        Assert.True(about.IsOpen);
     }
 
     [Fact]
@@ -41,8 +58,17 @@ public sealed class AboutViewModelTests
         var app = new SampleApp();
         app.Browser.IsMissing = true;
 
-        Create(app).OpenLinkCommand.Execute(app.Info.Repository);
+        Create(app).OpenRepositoryCommand.Execute(null);
 
         Assert.Equal(KitStrings.Status_BrowserUnavailable.Format(app.Info.Repository), app.Status.Message);
+    }
+
+    private sealed class HomePage : PageViewModel
+    {
+        public override string Id => "Home";
+
+        public override string Title => "Home";
+
+        public override string Icon => "?";
     }
 }

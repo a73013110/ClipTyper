@@ -111,11 +111,44 @@
     <Setter Property="Background" Value="{ThemeResource Brush.AccentSubtle}" />
   </Style>
 
+  <!-- The top of a card, over a divider, that says what its content is. -->
+  <Style x:Key="Card.Header" TargetType="Border">
+    <Setter Property="Padding" Value="20,12" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+  </Style>
+
   <!-- The last line of a card, under a divider, for figures about its content. -->
   <Style x:Key="Card.Footer" TargetType="Border">
     <Setter Property="Padding" Value="20,8" />
     <Setter Property="BorderThickness" Value="0,1,0,0" />
     <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+  </Style>
+
+  <!-- Text that fills a card, such as an editor's or a license: the card is its frame, so there is no field around it, in no
+       state. -->
+  <Style x:Key="TextBox.Surface" TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
+    <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+    <Setter Property="Padding" Value="20,16" />
+    <Setter Property="IsSpellCheckEnabled" Value="False" />
+    <Setter Property="IsTextPredictionEnabled" Value="False" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="TextBox">
+          <ScrollViewer x:Name="ContentElement" Padding="{TemplateBinding Padding}" IsTabStop="False" ZoomMode="Disabled"
+                        AutomationProperties.AccessibilityView="Raw"
+                        HorizontalScrollMode="{TemplateBinding ScrollViewer.HorizontalScrollMode}"
+                        HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                        VerticalScrollMode="{TemplateBinding ScrollViewer.VerticalScrollMode}"
+                        VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                        IsHorizontalRailEnabled="{TemplateBinding ScrollViewer.IsHorizontalRailEnabled}"
+                        IsVerticalRailEnabled="{TemplateBinding ScrollViewer.IsVerticalRailEnabled}"
+                        IsDeferredScrollingEnabled="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <!-- The bar along the bottom of a window with its status and its main actions, set off by a line. -->
@@ -153,6 +186,42 @@
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Foreground" Value="{ThemeResource Brush.OnAccentSubtle}" />
     <Setter Property="FontWeight" Value="{StaticResource Weight.Strong}" />
+  </Style>
+
+  <!-- Progress as a part of the content, such as an overlay's: WinUI's bar is a hairline, for the edge of a page. -->
+  <Style x:Key="ProgressBar.Thick" TargetType="ProgressBar">
+    <Setter Property="Height" Value="4" />
+    <Setter Property="MinHeight" Value="4" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Foreground" Value="{ThemeResource ProgressBarForeground}" />
+    <Setter Property="Background" Value="{ThemeResource ControlStrokeColorSecondaryBrush}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ProgressBar">
+          <Grid x:Name="LayoutRoot" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="Determinate" />
+                <VisualState x:Name="Updating" />
+                <VisualState x:Name="Error">
+                  <VisualState.Setters>
+                    <Setter Target="DeterminateProgressBarIndicator.Fill" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="UpdatingError">
+                  <VisualState.Setters>
+                    <Setter Target="DeterminateProgressBarIndicator.Fill" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+                  </VisualState.Setters>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Rectangle x:Name="DeterminateProgressBarIndicator" HorizontalAlignment="Left" RadiusX="2" RadiusY="2" Fill="{TemplateBinding Foreground}" />
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <!-- A badge that stands on its own, rather than beside a title. -->

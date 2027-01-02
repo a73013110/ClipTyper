@@ -49,7 +49,7 @@ public partial class OverlayWindow : Window
         presenter.IsResizable = false;
         presenter.IsMaximizable = false;
         presenter.IsMinimizable = false;
-        presenter.SetBorderAndTitleBar(false, false); // Windows still draws an edge and a shadow around rounded corners.
+        presenter.SetBorderAndTitleBar(false, false);
         AppWindow.SetPresenter(presenter);
         AppWindow.IsShownInSwitchers = false;
 
@@ -60,6 +60,11 @@ public partial class OverlayWindow : Window
         WindowFrame.SetRoundCorners(_handle);
         WindowHook.Of(_handle).Add(OnMessage);
         _hooked.Add(_handle);
+
+        // Has Windows ask for the frame again, now that OnMessage answers.
+        _ = NativeMethods.SetWindowPos(
+            _handle, 0, 0, 0, 0, 0,
+            NativeMethods.SWP_FRAMECHANGED | NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
 
         if (OverlayBackdrop.IsSupported)
         {
@@ -175,6 +180,11 @@ public partial class OverlayWindow : Window
             case NativeMethods.WM_MOUSEACTIVATE:
                 handled = true;
                 return NativeMethods.MA_NOACTIVATE;
+            case NativeMethods.WM_NCCALCSIZE when wParam != 0:
+                // No frame: without a border and a title bar there are still 3 pixels of one on each side, which would be cut off
+                // the card. The edge and the shadow come from Windows' rounded corners, not from the frame.
+                handled = true;
+                return 0;
             case NativeMethods.WM_DPICHANGED:
                 // Moved to a screen with other scaling: once WinUI has taken the new scale, size it again.
                 _ = DispatcherQueue.TryEnqueue(Place);

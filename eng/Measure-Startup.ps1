@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Measures what a user notices of an exe before using it: its size, the time from starting it until its window takes input,
   and the memory it then holds. CI writes the figures to the summary of each run, where a change that costs a lot shows.

@@ -71,17 +71,31 @@
   <data name="About_License" xml:space="preserve">
     <value>授權</value>
   </data>
-  <data name="About_OpenLicense" xml:space="preserve">
-    <value>檢視條款</value>
+  <data name="About_LicenseSummary" xml:space="preserve">
+    <value>{0}，以及程式內含的第三方元件</value>
+    <comment>{0} is the license, such as Apache-2.0.</comment>
   </data>
-  <data name="About_ThirdParty" xml:space="preserve">
-    <value>第三方元件</value>
+  <data name="About_OpenLicenses" xml:space="preserve">
+    <value>檢視授權</value>
   </data>
-  <data name="About_ThirdPartyDescription" xml:space="preserve">
-    <value>程式內含的開放原始碼元件與它們的授權。</value>
+  <data name="Licenses_Title" xml:space="preserve">
+    <value>授權</value>
   </data>
-  <data name="About_OpenThirdParty" xml:space="preserve">
-    <value>檢視清單</value>
+  <data name="Licenses_Components" xml:space="preserve">
+    <value>程式與內含的元件</value>
+    <comment>Accessible name of the list.</comment>
+  </data>
+  <data name="Licenses_OwnTerms" xml:space="preserve">
+    <value>專屬條款</value>
+    <comment>In place of a license's short name, for a component under terms of its own.</comment>
+  </data>
+  <data name="Licenses_OpenWebsite" xml:space="preserve">
+    <value>開啟網站</value>
+  </data>
+  <data name="Licenses_Elsewhere" xml:space="preserve">
+    <value>這個元件的授權條款公布在：
+{0}</value>
+    <comment>{0} is a web address.</comment>
   </data>
   <data name="Tray_Open" xml:space="preserve">
     <value>開啟 {0}</value>

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Opens ClipTyper, drives it as a user would and saves screenshots of its pages in the light and dark themes. Checks what
   only a real desktop can show: typing into Notepad, stopping and resuming it, with the progress overlay never taking the
@@ -42,13 +42,20 @@ function Save-Overlay([int] $processId, [string] $name) {
   if (-not $screen.Contains([System.Drawing.Rectangle]::FromLTRB($bounds.Left, $bounds.Top, $bounds.Right, $bounds.Bottom))) {
     throw "The overlay ($bounds) leaves the work area ($screen)."
   }
-  foreach ($id in 'OverlayHeadline', 'OverlayDetail', 'OverlayResume', 'OverlayDismiss') {
+  foreach ($id in 'OverlayHeadline', 'OverlayHint', 'OverlayProgress', 'OverlayFigures', 'OverlayResume', 'OverlayDismiss') {
     $element = Find-Overlay $processId $id
     if ($element) {
       Write-Host "  $id '$($element.Current.Name)' $($element.Current.BoundingRectangle)"
       if (-not $bounds.Contains($element.Current.BoundingRectangle)) { throw "$id does not fit in the overlay ($bounds)." }
     }
   }
+
+  # The progress bar spans the card: a window smaller than its card would cut off the right and the bottom.
+  $bar = Find-Overlay $processId 'OverlayProgress'
+  if (-not $bar) { return }
+  $left = $bar.Current.BoundingRectangle.Left - $bounds.Left
+  $right = $bounds.Right - $bar.Current.BoundingRectangle.Right
+  if ([Math]::Abs($left - $right) -gt 1) { throw "The overlay has $left pixels on the left of its progress bar, but $right on the right." }
 }
 
 # The edit control of Notepad: a direct child in the classic one, one level deeper in the one from the Store.
@@ -84,10 +91,11 @@ function Start-Notepad([string] $name, [switch] $Right) {
 # check the last one.
 function Wait-Stopped([int] $processId) {
   Wait-Until { Find-Overlay $processId 'OverlayResume' } 'The overlay does not offer to resume.'
-  $detail = (Find-Overlay $processId 'OverlayDetail').Current.Name
-  if ($detail -notmatch '([\d,]+)/[\d,]+') { throw "The overlay does not say how far typing got: '$detail'." }
+  $figures = (Find-Overlay $processId 'OverlayFigures').Current.Name
+  if ($figures -notmatch '([\d,]+)/[\d,]+') { throw "The overlay does not say how far typing got: '$figures'." }
   $typed = [int]($Matches[1] -replace ',', '')
-  if ($detail -notmatch '請確認最後一個字') { throw "The overlay does not say to check the last character: '$detail'." }
+  $hint = (Find-Overlay $processId 'OverlayHint').Current.Name
+  if ($hint -notmatch '請確認最後一個字') { throw "The overlay does not say to check the last character: '$hint'." }
   return $typed
 }
 

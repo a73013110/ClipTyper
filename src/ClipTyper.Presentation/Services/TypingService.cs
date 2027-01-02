@@ -72,7 +72,9 @@ public sealed partial class TypingService : ObservableObject
             async cancellationToken =>
             {
                 text = await _clipboard.GetTextAsync(cancellationToken);
-                _status.Report(text is null ? Strings.Status_ClipboardEmpty : Strings.Status_ClipboardLoaded.Format(TextSize.Characters(text)));
+                _status.Report(text is null
+                    ? new TypingMessage(Strings.Status_ClipboardEmpty).ToString()
+                    : Strings.Status_ClipboardLoaded.Format(TextSize.Characters(text)));
             },
             failure => _status.Report(failure.ToString()));
         return text;
@@ -135,7 +137,7 @@ public sealed partial class TypingService : ObservableObject
         var hint = Strings.Status_CountdownHint.Format(_settings.Current.Hotkey);
         for (var remaining = _settings.Current.CountdownSeconds; remaining > 0; remaining--)
         {
-            Publish(new TypingActivity(TypingStage.Countdown, new TypingMessage(Strings.Status_Countdown.Format(remaining), hint)));
+            Publish(new TypingActivity(TypingStage.Countdown, new TypingMessage(Strings.Status_Countdown.Format(remaining), Hint: hint)));
             await Task.Delay(CountdownStep, _time, cancellationToken);
         }
     }

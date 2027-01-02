@@ -15,7 +15,7 @@
 - **Windows 11 的外觀**：介面用 WinUI 3（Windows App SDK）照 Fluent Design 繪製，標題列與內容連成一片。
 - **淺色／深色**：可以跟隨 Windows，也可以固定其中一種。Windows 11 上，視窗背景會帶一點桌布的色調（Mica），浮動提示則是半透明的壓克力材質；在 Windows 關掉動畫效果時，介面也不會有動畫。
 - **登入 Windows 時自動啟動**（預設關閉）：不開視窗，直接在通知區域待命。
-- **關於頁**：看得到目前的版號，也能直接前往 GitHub 專案與授權條款。
+- **關於頁**：看得到目前的版號，也能直接前往 GitHub 專案，或查看程式與所有第三方元件的授權。
 - **不漏字、不亂碼、不誤觸組合鍵**：
   - 文字字元預設直接以 Unicode 字元送出，不經過鍵盤配置或 Shift，所以不會出現「# 變 3」、大小寫顛倒、字序錯亂；Enter、Tab 則是真正的按鍵。
   - 可選在每個 Enter、Tab 前先按 Esc，關掉 SSMS、Visual Studio、VS Code 的自動完成清單，避免 Enter 被拿去選字而沒換行。
@@ -118,8 +118,8 @@
 按視窗右上角齒輪旁的「關於」圖示，可以看到：
 
 - **版本**：和 Release 的 tag 相同，下方附上建置自哪個 commit，回報問題時請一併提供。自行建置的版本是 `0.0.0-dev`。
-- **原始碼**、**授權**：用預設瀏覽器開啟 GitHub 上的專案與授權條款。
-- **第三方元件**：程式內含的開放原始碼元件與它們的授權。
+- **原始碼**：用預設瀏覽器開啟 GitHub 上的專案。
+- **授權**：在程式裡開啟「授權」頁。左邊列出 ClipTyper 與內含的每一個元件，右邊是選取項目的授權全文，不需要連網；只在網站上公布條款的元件會附上連結。
 
 按標題旁的「返回」，或再按一次圖示，就回到編輯區。
 
@@ -193,7 +193,7 @@ dotnet test --solution ClipTyper.slnx
 
 ### 發布新版本
 
-每次發版由 GitHub Actions 的「Release」流程完成：在 Windows 上建置並跑完所有測試，產出帶有該版本號的執行檔，再建立 GitHub Release，附上 `ClipTyper.exe`、`SHA256SUMS.txt`、`THIRD-PARTY-NOTICES.txt` 與建置來源證明（artifact attestation）。版本說明開頭是 `.github/release-notes.md` 的下載指引，後面接著自動產生的、上一版之後合併的 PR 清單。
+每次發版由 GitHub Actions 的「Release」流程完成：在 Windows 上建置並跑完所有測試，產出帶有該版本號的執行檔，再建立 GitHub Release，附上 `ClipTyper.exe`、`SHA256SUMS.txt` 與建置來源證明（artifact attestation）。版本說明開頭是 `.github/release-notes.md` 的下載指引，後面接著自動產生的、上一版之後合併的 PR 清單。
 
 **從網頁或手機發版**（不需要 git）：
 

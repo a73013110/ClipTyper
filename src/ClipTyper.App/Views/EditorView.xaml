@@ -12,29 +12,11 @@
         <RowDefinition Height="*" />
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
-      <TextBox AutomationProperties.AutomationId="Editor" AutomationProperties.Name="{x:Bind res:Strings.Editor_Name}"
+      <TextBox Style="{StaticResource TextBox.Surface}" AutomationProperties.AutomationId="Editor"
+               AutomationProperties.Name="{x:Bind res:Strings.Editor_Name}"
                AutomationProperties.HelpText="{x:Bind res:Strings.Editor_EmptyHint}"
                Text="{x:Bind ViewModel.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-               AcceptsReturn="True" ui:TextInput.AcceptsTab="True" TextWrapping="NoWrap"
-               IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
-               FontFamily="{StaticResource Font.Mono}" FontSize="14" Padding="20,16" BorderThickness="0"
-               ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
-        <!-- A code surface with no field around it: the card is its frame, in every state of the field. -->
-        <TextBox.Resources>
-          <SolidColorBrush x:Key="TextControlBackground" Color="Transparent" />
-          <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
-          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
-          <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="Transparent" />
-          <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
-          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
-          <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
-          <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="Transparent" />
-          <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="Transparent" />
-          <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="Transparent" />
-          <Thickness x:Key="TextControlBorderThemeThickness">0</Thickness>
-          <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
-        </TextBox.Resources>
-      </TextBox>
+               AcceptsReturn="True" ui:TextInput.AcceptsTab="True" TextWrapping="NoWrap" />
       <ui:EmptyState Glyph="{x:Bind kitres:Glyphs.TextInput}" Header="{x:Bind res:Strings.Editor_EmptyHeadline}"
                      Description="{x:Bind res:Strings.Editor_EmptyHint}"
                      Visibility="{x:Bind ui:Show.WhenNoText(ViewModel.Text), Mode=OneWay}" />

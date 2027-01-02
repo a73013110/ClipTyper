@@ -15,12 +15,6 @@ namespace DesktopKit.Core;
 public sealed record AppInfo(
     string Name, string Description, string Version, string? Commit, string Copyright, string License, Uri Repository)
 {
-    /// <summary>The license's full text, on GitHub.</summary>
-    public Uri LicensePage => PageOf("LICENSE");
-
-    /// <summary>The licenses of the components the program contains, on GitHub.</summary>
-    public Uri ThirdPartyNoticesPage => PageOf("THIRD-PARTY-NOTICES.txt");
-
     /// <summary>Reads what the build wrote into an assembly. Throws when something is missing there.</summary>
     public static AppInfo FromAssembly(Assembly assembly)
     {
@@ -43,8 +37,6 @@ public sealed record AppInfo(
         var parts = informationalVersion.Split('+', 2);
         return (parts[0], parts.ElementAtOrDefault(1));
     }
-
-    private Uri PageOf(string file) => new($"{Repository}/blob/HEAD/{file}");
 
     private static T Read<T>(Assembly assembly)
         where T : Attribute =>

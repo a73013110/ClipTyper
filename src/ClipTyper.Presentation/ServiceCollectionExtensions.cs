@@ -3,7 +3,6 @@ using ClipTyper.Core.Typing;
 using ClipTyper.Presentation.Services;
 using ClipTyper.Presentation.ViewModels;
 using DesktopKit.Presentation;
-using DesktopKit.Presentation.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ClipTyper.Presentation;
@@ -26,6 +25,6 @@ public static class ServiceCollectionExtensions
             .AddSingleton<ShellViewModel>()
             .AddPage<EditorViewModel>()
             .AddPage<SettingsViewModel>()
-            .AddPage<AboutViewModel>();
+            .AddAboutPage();
     }
 }

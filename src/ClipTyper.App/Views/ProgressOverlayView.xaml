@@ -8,57 +8,72 @@
              Language="zh-TW"
              IsTabStop="False">
   <!--
-    What happens, how far it got, and, after an interruption, how to go on. Its buttons never take the focus, which belongs
-    to the program being typed into.
+    What happens, how far it got, and, after an interruption, how to go on, one below the other and all between the same two
+    edges. Its buttons never take the focus, which belongs to the program being typed into.
   -->
   <ui:OverlayCard x:Name="Card" x:FieldModifier="internal" Width="384" AutomationProperties.AutomationId="ProgressOverlay"
-                  IsOpen="{x:Bind ViewModel.IsOpen, Mode=OneWay}" IsPointerOver="{x:Bind ViewModel.IsPointerOver, Mode=TwoWay}"
-                  Progress="{x:Bind ViewModel.Typing.Activity.Progress, Mode=OneWay}"
-                  ShowsProgress="{x:Bind views:StageLook.ShowsProgress(ViewModel.Typing.Activity), Mode=OneWay}"
-                  IsStopped="{x:Bind ViewModel.Typing.Activity.IsFinished, Mode=OneWay}">
-    <Grid ColumnSpacing="16">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-      </Grid.RowDefinitions>
+                  IsOpen="{x:Bind ViewModel.IsOpen, Mode=OneWay}" IsPointerOver="{x:Bind ViewModel.IsPointerOver, Mode=TwoWay}">
+    <StackPanel>
+      <Grid ColumnSpacing="12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-      <!-- A countdown, typing, done, or stopped. -->
-      <ui:IconBadge Style="{StaticResource IconBadge.Large}" VerticalAlignment="Top"
-                    Tone="{x:Bind views:StageLook.BadgeTone(ViewModel.Typing.Activity.Stage), Mode=OneWay}"
-                    Glyph="{x:Bind views:StageLook.BadgeGlyph(ViewModel.Typing.Activity.Stage), Mode=OneWay}" />
+        <!-- A countdown, typing, done, or stopped. -->
+        <ui:IconBadge Style="{StaticResource IconBadge.Large}" VerticalAlignment="Top"
+                      Tone="{x:Bind views:StageLook.BadgeTone(ViewModel.Typing.Activity.Stage), Mode=OneWay}"
+                      Glyph="{x:Bind views:StageLook.BadgeGlyph(ViewModel.Typing.Activity.Stage), Mode=OneWay}" />
 
-      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-        <TextBlock Style="{StaticResource Text.Strong}" AutomationProperties.AutomationId="OverlayHeadline" TextWrapping="NoWrap"
-                   a11y:LiveRegion.News="{x:Bind ViewModel.Typing.Activity.Message.Headline, Mode=OneWay}"
-                   Text="{x:Bind ViewModel.Typing.Activity.Message.Headline, Mode=OneWay}" />
-        <TextBlock Style="{StaticResource Text.Caption}" AutomationProperties.AutomationId="OverlayDetail"
-                   Text="{x:Bind ViewModel.Typing.Activity.Message.Detail, Mode=OneWay}"
-                   Visibility="{x:Bind ViewModel.Typing.Activity.Message.HasDetail, Mode=OneWay}" />
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <!-- Short enough to leave the cross its corner. -->
+          <TextBlock Margin="0,0,28,0" Style="{StaticResource Text.Strong}" AutomationProperties.AutomationId="OverlayHeadline" TextWrapping="NoWrap"
+                     a11y:LiveRegion.News="{x:Bind ViewModel.Typing.Activity.Message.Headline, Mode=OneWay}"
+                     Text="{x:Bind ViewModel.Typing.Activity.Message.Headline, Mode=OneWay}" />
+          <TextBlock Style="{StaticResource Text.Caption}" AutomationProperties.AutomationId="OverlayHint"
+                     Text="{x:Bind ViewModel.Typing.Activity.Message.Hint, Mode=OneWay}"
+                     Visibility="{x:Bind views:StageLook.ShowsHint(ViewModel.Typing.Activity), Mode=OneWay}" />
+          <!-- What is done has no bar to stand under. -->
+          <TextBlock Style="{StaticResource Text.Caption}"
+                     Text="{x:Bind ViewModel.Typing.Activity.Message.Figures, Mode=OneWay}"
+                     Visibility="{x:Bind views:StageLook.ShowsFiguresAlone(ViewModel.Typing.Activity), Mode=OneWay}" />
+        </StackPanel>
+
+        <!-- Its cross ends where the card's content does, level with the headline. -->
+        <Button Grid.Column="1" Margin="0,-5,-10,0" HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource Button.Subtle}"
+                AllowFocusOnInteraction="False" IsTabStop="False"
+                AutomationProperties.AutomationId="OverlayDismiss" AutomationProperties.Name="{x:Bind ViewModel.DismissLabel, Mode=OneWay}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.DismissLabel, Mode=OneWay}" Command="{x:Bind ViewModel.DismissCommand}"
+                Visibility="{x:Bind ViewModel.Typing.Activity.IsFinished, Mode=OneWay}">
+          <FontIcon FontSize="12" Glyph="{x:Bind kitres:Glyphs.Close}" />
+        </Button>
+      </Grid>
+
+      <StackPanel Margin="0,14,0,0" Spacing="6" Visibility="{x:Bind views:StageLook.ShowsProgress(ViewModel.Typing.Activity), Mode=OneWay}">
+        <ProgressBar Style="{StaticResource ProgressBar.Thick}" AutomationProperties.AutomationId="OverlayProgress"
+                     AutomationProperties.Name="{x:Bind ViewModel.Typing.Activity.Message.Headline, Mode=OneWay}" Maximum="1"
+                     Value="{x:Bind ViewModel.Typing.Activity.Progress, Mode=OneWay}"
+                     ShowError="{x:Bind ViewModel.Typing.Activity.IsFinished, Mode=OneWay}" />
+        <Grid>
+          <TextBlock Style="{StaticResource Text.Caption}" AutomationProperties.AutomationId="OverlayFigures"
+                     Text="{x:Bind ViewModel.Typing.Activity.Message.Figures, Mode=OneWay}" />
+          <TextBlock Style="{StaticResource Text.Caption}" HorizontalAlignment="Right"
+                     Text="{x:Bind views:StageLook.Percent(ViewModel.Typing.Activity), Mode=OneWay}" />
+        </Grid>
       </StackPanel>
 
-      <!-- Its cross is as far from the corner as the badge is from the other one. -->
-      <Button Grid.Column="2" Margin="0,-8,-8,0" VerticalAlignment="Top" Style="{StaticResource Button.Subtle}"
-              AllowFocusOnInteraction="False" IsTabStop="False"
-              AutomationProperties.AutomationId="OverlayDismiss" AutomationProperties.Name="{x:Bind ViewModel.DismissLabel, Mode=OneWay}"
-              ToolTipService.ToolTip="{x:Bind ViewModel.DismissLabel, Mode=OneWay}" Command="{x:Bind ViewModel.DismissCommand}"
-              Visibility="{x:Bind ViewModel.Typing.Activity.IsFinished, Mode=OneWay}">
-        <FontIcon FontSize="12" Glyph="{x:Bind kitres:Glyphs.Close}" />
-      </Button>
-
-      <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Orientation="Horizontal" Spacing="12"
-                  Visibility="{x:Bind ViewModel.Typing.CanResume, Mode=OneWay}">
-        <Button Style="{StaticResource AccentButtonStyle}" AllowFocusOnInteraction="False" IsTabStop="False"
+      <Grid Margin="0,14,0,0" ColumnSpacing="12" Visibility="{x:Bind ViewModel.Typing.CanResume, Mode=OneWay}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Button HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" AllowFocusOnInteraction="False" IsTabStop="False"
                 AutomationProperties.AutomationId="OverlayResume" AutomationProperties.Name="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}"
                 Command="{x:Bind ViewModel.ResumeCommand}">
           <ui:IconLabel Glyph="{x:Bind kitres:Glyphs.Play}" Text="{x:Bind ViewModel.Typing.ResumeLabel, Mode=OneWay}" />
         </Button>
-        <ItemsControl Style="{StaticResource KeyCaps}" ItemsSource="{x:Bind ViewModel.ResumeKeys, Mode=OneWay}" />
-      </StackPanel>
-    </Grid>
+        <ItemsControl Grid.Column="1" Style="{StaticResource KeyCaps}" ItemsSource="{x:Bind ViewModel.ResumeKeys, Mode=OneWay}" />
+      </Grid>
+    </StackPanel>
   </ui:OverlayCard>
 </UserControl>

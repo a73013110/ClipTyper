@@ -188,7 +188,7 @@
     <value>每個字元都模擬成按鍵，只給不收 Unicode 的目標，例如虛擬機主控台。</value>
   </data>
   <data name="Status_ClipboardEmpty" xml:space="preserve">
-    <value>剪貼簿沒有文字，或暫時無法讀取。</value>
+    <value>剪貼簿沒有文字，或暫時無法讀取</value>
   </data>
   <data name="Status_ClipboardLoaded" xml:space="preserve">
     <value>已從剪貼簿載入 {0} 個字元。</value>
@@ -198,22 +198,25 @@
     <comment>{0} seconds left.</comment>
   </data>
   <data name="Status_CountdownHint" xml:space="preserve">
-    <value>按 {0} 取消。</value>
+    <value>按 {0} 取消</value>
     <comment>{0} is the hotkey.</comment>
   </data>
   <data name="Status_Error" xml:space="preserve">
     <value>發生錯誤：{0}</value>
   </data>
   <data name="Status_WaitingForKeyRelease" xml:space="preserve">
-    <value>請放開所有按鍵…</value>
+    <value>請放開所有按鍵</value>
   </data>
   <data name="Status_Typing" xml:space="preserve">
     <value>正在輸入到「{0}」</value>
     <comment>{0} window title.</comment>
   </data>
-  <data name="Status_TypingDetail" xml:space="preserve">
-    <value>{0:N0}/{1:N0} 字 · 約剩 {2} · 按任意鍵中斷</value>
+  <data name="Status_TypingFigures" xml:space="preserve">
+    <value>{0:N0}/{1:N0} 字 · 約剩 {2}</value>
     <comment>{0} typed, {1} total, {2} a duration.</comment>
+  </data>
+  <data name="Status_TypingHint" xml:space="preserve">
+    <value>按任意鍵中斷</value>
   </data>
   <data name="Duration_Seconds" xml:space="preserve">
     <value>{0} 秒</value>
@@ -225,64 +228,67 @@
     <value>{0} 小時 {1} 分</value>
   </data>
   <data name="Outcome_TypedCount" xml:space="preserve">
-    <value>已輸入 {0:N0}/{1:N0} 字。</value>
+    <value>已輸入 {0:N0}/{1:N0} 字</value>
     <comment>After the reason for a stop.</comment>
   </data>
   <data name="Outcome_Completed" xml:space="preserve">
-    <value>完成：已輸入 {0:N0} 字。</value>
+    <value>輸入完成</value>
+  </data>
+  <data name="Outcome_CompletedCount" xml:space="preserve">
+    <value>已輸入 {0:N0} 字</value>
   </data>
   <data name="Outcome_Cancelled" xml:space="preserve">
-    <value>已取消。</value>
+    <value>已取消</value>
   </data>
   <data name="Outcome_InterruptedByInput" xml:space="preserve">
-    <value>偵測到鍵盤或滑鼠操作，已中斷。</value>
+    <value>偵測到鍵盤或滑鼠操作，已中斷</value>
   </data>
   <data name="Outcome_FocusChanged" xml:space="preserve">
-    <value>焦點視窗已改變，已中斷。</value>
+    <value>焦點視窗已改變，已中斷</value>
   </data>
   <data name="Outcome_CheckLastCharacterHint" xml:space="preserve">
-    <value>停在「{0}」，續打前請確認最後一個字有打進去。</value>
+    <value>停在「{0}」，續打前請確認最後一個字</value>
     <comment>{0} is the end of the typed text. The target may have dropped the last character as it lost the focus.</comment>
   </data>
   <data name="Outcome_InputBlocked" xml:space="preserve">
-    <value>Windows 拒絕了模擬輸入。</value>
+    <value>Windows 拒絕了模擬輸入</value>
   </data>
   <data name="Outcome_InputBlockedHint" xml:space="preserve">
-    <value>目標視窗可能以系統管理員身分執行，請以相同權限執行 ClipTyper。</value>
+    <value>目標視窗可能以系統管理員身分執行，請以相同權限執行 ClipTyper</value>
   </data>
   <data name="Outcome_KeysStillHeld" xml:space="preserve">
-    <value>仍有按鍵被按住，已放棄輸入。</value>
+    <value>仍有按鍵被按住，已放棄輸入</value>
   </data>
   <data name="Outcome_KeysStillHeldHint" xml:space="preserve">
-    <value>請放開所有按鍵後再試。</value>
+    <value>請放開所有按鍵後再試</value>
   </data>
   <data name="Outcome_Busy" xml:space="preserve">
-    <value>正在輸入中。</value>
+    <value>正在輸入中</value>
   </data>
   <data name="Outcome_EmptyText" xml:space="preserve">
-    <value>沒有可輸入的文字。</value>
+    <value>沒有可輸入的文字</value>
   </data>
   <data name="Outcome_TooLong" xml:space="preserve">
-    <value>文字太長，已拒絕輸入。</value>
+    <value>文字太長，已拒絕輸入</value>
   </data>
   <data name="Outcome_TooLongHint" xml:space="preserve">
-    <value>共 {0} 字元，可在設定中調高「最大字數」。</value>
+    <value>共 {0} 字元，可在設定中調高「最大字數」</value>
     <comment>{0} is the length and the limit, e.g. 60000/50000.</comment>
   </data>
   <data name="Outcome_NoTargetWindow" xml:space="preserve">
-    <value>找不到目前的焦點視窗。</value>
+    <value>找不到目前的焦點視窗</value>
   </data>
   <data name="Outcome_TargetIsSelf" xml:space="preserve">
-    <value>焦點仍在 ClipTyper 上。</value>
+    <value>焦點仍在 ClipTyper 上</value>
   </data>
   <data name="Outcome_TargetIsSelfHint" xml:space="preserve">
-    <value>倒數送出時請在倒數期間點選目標視窗；使用快捷鍵時請先點選目標視窗。</value>
+    <value>倒數送出時請在倒數期間點選目標視窗；使用快捷鍵時請先點選目標視窗</value>
   </data>
   <data name="Outcome_UnsupportedCharacters" xml:space="preserve">
-    <value>目前的鍵盤配置打不出某些字元。</value>
+    <value>目前的鍵盤配置打不出某些字元</value>
   </data>
   <data name="Outcome_UnsupportedCharactersHint" xml:space="preserve">
-    <value>{0}。請在設定中把輸入方式改成「Unicode」。</value>
+    <value>{0}。請在設定中把輸入方式改成「Unicode」</value>
     <comment>{0} lists the characters.</comment>
   </data>
 </root>

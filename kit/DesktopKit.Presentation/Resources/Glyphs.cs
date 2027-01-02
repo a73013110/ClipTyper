@@ -44,6 +44,9 @@ public static class Glyphs
     /// <summary>The source code of the app.</summary>
     public static string Code => "\uE943";
 
+    /// <summary>The licenses of the app and of what is inside it.</summary>
+    public static string Certificate => "\uEB95";
+
     /// <summary>The filled form of an icon, for a button that is on; the icon itself where the fonts have none.</summary>
     public static string Filled(string glyph) =>
         glyph == Settings ? "\uF8B0"

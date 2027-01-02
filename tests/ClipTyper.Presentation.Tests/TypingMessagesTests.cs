@@ -23,12 +23,14 @@ public sealed class TypingMessagesTests
         var message = TypingMessages.Describe(new TypingResult(TypingOutcome.InputBlocked, 3, 8));
 
         Assert.Equal(Strings.Outcome_InputBlocked, message.Headline);
-        Assert.Equal($"{Strings.Outcome_TypedCount.Format(3, 8)}{Strings.Outcome_InputBlockedHint}", message.Detail);
+        Assert.Equal(Strings.Outcome_TypedCount.Format(3, 8), message.Figures);
+        Assert.Equal(Strings.Outcome_InputBlockedHint, message.Hint);
+        Assert.Equal($"{message.Headline}。{message.Figures}。{message.Hint}。", message.ToString());
     }
 
     [Fact]
     public void A_text_that_never_began_shows_no_count() =>
-        Assert.Null(TypingMessages.Describe(new TypingResult(TypingOutcome.Cancelled, 0, 8)).Detail);
+        Assert.Null(TypingMessages.Describe(new TypingResult(TypingOutcome.Cancelled, 0, 8)).Figures);
 
     [Fact]
     public void Every_outcome_has_its_own_text() =>

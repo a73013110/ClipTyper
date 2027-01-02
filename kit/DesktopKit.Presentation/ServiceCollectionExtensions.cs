@@ -48,4 +48,8 @@ public static class ServiceCollectionExtensions
             .AddSingleton<TPage>()
             .AddSingleton<PageViewModel>(provider => provider.GetRequiredService<TPage>());
     }
+
+    /// <summary>Adds the about page, and the licenses page it leads to.</summary>
+    public static IServiceCollection AddAboutPage(this IServiceCollection services) =>
+        services.AddPage<AboutViewModel>().AddPage<LicensesViewModel>();
 }

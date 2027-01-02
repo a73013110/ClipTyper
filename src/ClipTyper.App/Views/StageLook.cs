@@ -1,6 +1,7 @@
 using ClipTyper.Presentation.Services;
 using DesktopKit.Presentation.Resources;
 using DesktopKit.UI.Controls;
+using Microsoft.UI.Xaml;
 
 namespace ClipTyper.App.Views;
 
@@ -29,7 +30,18 @@ public static class StageLook
         : stage is TypingStage.Idle ? Tone.Neutral
         : BadgeTone(stage);
 
+    /// <summary>Such as 24%. Rounded down, so that it says 100 only once everything is typed.</summary>
+    public static string Percent(TypingActivity activity) => $"{Math.Floor(activity.Progress * 100)}%";
+
+    public static Visibility ShowsHint(TypingActivity activity) => Show.WhenText(activity.Message.Hint);
+
     /// <summary>On the overlay: how far typing is, or got before it stopped. What is done needs none.</summary>
-    public static bool ShowsProgress(TypingActivity activity) =>
+    public static Visibility ShowsProgress(TypingActivity activity) => HasBar(activity) ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>On the overlay: the figures, when there is no bar to stand under.</summary>
+    public static Visibility ShowsFiguresAlone(TypingActivity activity) =>
+        HasBar(activity) ? Visibility.Collapsed : Show.WhenText(activity.Message.Figures);
+
+    private static bool HasBar(TypingActivity activity) =>
         activity is { Stage: TypingStage.Typing } or { Stage: TypingStage.Stopped, Progress: > 0 };
 }

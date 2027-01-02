@@ -4,6 +4,7 @@ using DesktopKit.App.Tray;
 using DesktopKit.App.Views;
 using DesktopKit.Core;
 using DesktopKit.Core.Desktop;
+using DesktopKit.Core.Licensing;
 using DesktopKit.Core.Logging;
 using DesktopKit.Core.Settings;
 using DesktopKit.Presentation;
@@ -74,7 +75,7 @@ public static class DesktopHost
             {
                 try
                 {
-                    services = Compose<TWindow>(info, folders, logging, configure);
+                    services = Compose<TWindow>(info, LicenseCatalog.FromAssembly(typeof(TApp).Assembly), folders, logging, configure);
                     Start<TWindow>(app, services, context, instance, options, starting);
                 }
                 catch (Exception ex)
@@ -95,13 +96,14 @@ public static class DesktopHost
     /// <summary>The composition root: the services of DesktopKit, then the app's own.</summary>
     /// <remarks>Building checks that every service can be created, so a missing registration fails here and in the tests.</remarks>
     public static ServiceProvider Compose<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TWindow>(
-        AppInfo info, AppFolders folders, ILoggerFactory logging, Action<IServiceCollection> configure)
+        AppInfo info, LicenseCatalog licenses, AppFolders folders, ILoggerFactory logging, Action<IServiceCollection> configure)
         where TWindow : Window
     {
         ArgumentNullException.ThrowIfNull(configure);
         var services = new ServiceCollection()
             .AddSingleton(TimeProvider.System)
             .AddSingleton(info)
+            .AddSingleton(licenses)
             .AddSingleton(folders)
             .AddSingleton(logging)
             .AddSingleton(typeof(ILogger<>), typeof(Logger<>))
@@ -109,6 +111,7 @@ public static class DesktopHost
             .AddDesktopPresentation()
             .AddSingleton<PageViews>()
             .AddPageView<AboutViewModel, AboutView>()
+            .AddPageView<LicensesViewModel, LicensesView>()
             .AddSingleton<TWindow>();
         configure(services);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });

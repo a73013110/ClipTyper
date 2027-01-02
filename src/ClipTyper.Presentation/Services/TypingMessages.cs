@@ -11,7 +11,7 @@ public static class TypingMessages
 
     public static TypingMessage Describe(TypingResult result) => result.Outcome switch
     {
-        TypingOutcome.Completed => new(Strings.Outcome_Completed.Format(result.Total)),
+        TypingOutcome.Completed => new(Strings.Outcome_Completed, Strings.Outcome_CompletedCount.Format(result.Total)),
         TypingOutcome.Cancelled => Stopped(result, Strings.Outcome_Cancelled),
         TypingOutcome.InterruptedByInput => Stopped(result, Strings.Outcome_InterruptedByInput, CheckLastCharacter(result)),
         TypingOutcome.FocusChanged => Stopped(result, Strings.Outcome_FocusChanged, CheckLastCharacter(result)),
@@ -19,7 +19,7 @@ public static class TypingMessages
         TypingOutcome.KeysStillHeld => Stopped(result, Strings.Outcome_KeysStillHeld, Strings.Outcome_KeysStillHeldHint),
         TypingOutcome.Busy => new(Strings.Outcome_Busy),
         TypingOutcome.EmptyText => new(Strings.Outcome_EmptyText),
-        TypingOutcome.TooLong => new(Strings.Outcome_TooLong, Strings.Outcome_TooLongHint.Format(result.Detail)),
+        TypingOutcome.TooLong => new(Strings.Outcome_TooLong, Hint: Strings.Outcome_TooLongHint.Format(result.Detail)),
         TypingOutcome.NoTargetWindow => Stopped(result, Strings.Outcome_NoTargetWindow),
         TypingOutcome.TargetIsSelf => Stopped(result, Strings.Outcome_TargetIsSelf, Strings.Outcome_TargetIsSelfHint),
         TypingOutcome.UnsupportedCharacters =>
@@ -32,7 +32,8 @@ public static class TypingMessages
         TypingPhase.WaitingForKeyRelease => new(Strings.Status_WaitingForKeyRelease),
         _ => new(
             Strings.Status_Typing.Format(progress.TargetTitle),
-            Strings.Status_TypingDetail.Format(progress.Typed, progress.Total, DescribeTime(progress.TimeLeft ?? TimeSpan.Zero))),
+            Strings.Status_TypingFigures.Format(progress.Typed, progress.Total, DescribeTime(progress.TimeLeft ?? TimeSpan.Zero)),
+            Strings.Status_TypingHint),
     };
 
     /// <summary>A duration in its two largest units, rounded up to a whole second.</summary>
@@ -58,9 +59,6 @@ public static class TypingMessages
     }
 
     /// <summary>A stop, with how far typing got when it had begun.</summary>
-    private static TypingMessage Stopped(TypingResult result, string headline, string? hint = null)
-    {
-        var count = result.Typed > 0 ? Strings.Outcome_TypedCount.Format(result.Typed, result.Total) : null;
-        return new(headline, count is null || hint is null ? count ?? hint : count + hint);
-    }
+    private static TypingMessage Stopped(TypingResult result, string headline, string? hint = null) =>
+        new(headline, result.Typed > 0 ? Strings.Outcome_TypedCount.Format(result.Typed, result.Total) : null, hint);
 }

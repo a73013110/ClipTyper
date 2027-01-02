@@ -12,6 +12,7 @@ internal static unsafe partial class NativeMethods
     public const uint WM_SETTINGCHANGE = 0x001A;
     public const uint WM_MOUSEACTIVATE = 0x0021;
     public const uint WM_NCDESTROY = 0x0082;
+    public const uint WM_NCCALCSIZE = 0x0083;
     public const uint WM_DPICHANGED = 0x02E0;
     public const uint WM_THEMECHANGED = 0x031A;
     public const nint MA_NOACTIVATE = 3;
@@ -23,7 +24,10 @@ internal static unsafe partial class NativeMethods
     public const uint LWA_ALPHA = 0x2;
 
     public const nint HWND_TOPMOST = -1;
+    public const uint SWP_NOSIZE = 0x0001;
+    public const uint SWP_NOMOVE = 0x0002;
     public const uint SWP_NOACTIVATE = 0x0010;
+    public const uint SWP_FRAMECHANGED = 0x0020;
 
     public const uint MONITOR_DEFAULTTOPRIMARY = 1;
 

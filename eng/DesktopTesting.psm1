@@ -1,7 +1,7 @@
-<#
+﻿<#
   What the desktop checks of every app share: driving the app through UI Automation as a user would, screenshots, and the
   checks of what DesktopKit gives each app:
-  - the theme choice, the about page and its links, starting at sign-in, and running under another name;
+  - the theme choice, the about page, its link and the licenses, starting at sign-in, and running under another name;
   - the notification area: minimizing hides the window there, the icon and a second start bring it back, the icon's menu
     exits, and closing the window exits too.
   It switches the current user's app theme and what starts at sign-in, so use it on a build machine, not on your own desktop.
@@ -304,7 +304,7 @@ function Test-About([IntPtr] $hwnd, $root, [string] $theme) {
   $stamped = (Get-Item $Exe).VersionInfo.ProductVersion -replace '\+.*$', ''
   if ($version -cne $stamped) { throw "The about page shows version '$version', but the exe has '$stamped'." }
   $bounds = $root.Current.BoundingRectangle
-  foreach ($id in 'Version', 'OpenRepository', 'OpenLicense', 'OpenThirdParty') {
+  foreach ($id in 'Version', 'OpenRepository', 'OpenLicenses') {
     $element = (Find-Element $root $id).Current
     Write-Host "  $id '$($element.Name)' $($element.BoundingRectangle)"
     # What runs off the page is cut where the window ends, so it touches that edge rather than going beyond it.
@@ -313,20 +313,31 @@ function Test-About([IntPtr] $hwnd, $root, [string] $theme) {
   }
 
   Save-Window $hwnd "$theme-9-about"
+
+  # The licenses are inside the program: its own first, then those of its packages. Going back leads to the about page.
+  (Find-Element $root 'OpenLicenses').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  $list = Find-Element $root 'LicensedComponents'
+  $text = (Find-Element $root 'LicenseText').GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
+  Wait-Until { $text.DocumentRange.GetText(-1).Length -gt 500 } "The licenses page does not show the program's license."
+  $items = $list.FindAll([System.Windows.Automation.TreeScope]::Children,
+    (New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)))
+  if ($items.Count -lt 3) { throw "The licenses page lists only $($items.Count) components." }
+  Start-Sleep -Milliseconds 400
+  Save-Window $hwnd "$theme-10-licenses"
+  (Find-Element $root 'Back').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  Wait-Until { (Get-PageToggle $root 'About').Current.ToggleState -eq 'On' } 'The back button did not lead from the licenses to the about page.'
   (Find-Element $root 'Back').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
   Wait-Until { (Get-PageToggle $root 'About').Current.ToggleState -eq 'Off' } 'The back button did not close the about page.'
 }
 
-# The about page's links start the browser, which the status line would deny.
+# The about page's link starts the browser, which the status line would deny.
 function Test-Links($root) {
   Set-Page $root 'About' $true
-  foreach ($id in 'OpenRepository', 'OpenLicense', 'OpenThirdParty') {
-    (Find-Element $root $id).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-    Start-Sleep -Seconds 2
-    $status = (Find-Element $root 'Status').Current.Name
-    if ($status -match '無法開啟瀏覽器') { throw "$id did not open: '$status'." }
-  }
-  Write-Host 'The links of the about page open.'
+  (Find-Element $root 'OpenRepository').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  Start-Sleep -Seconds 2
+  $status = (Find-Element $root 'Status').Current.Name
+  if ($status -match '無法開啟瀏覽器') { throw "The repository did not open: '$status'." }
+  Write-Host 'The link of the about page opens.'
 }
 
 # The app is set to dark while Windows stays light, and back to following Windows.

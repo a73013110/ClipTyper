@@ -37,7 +37,9 @@ jobs:
       - name: Publish
         env:
           VERSION: ${{ inputs.version }}
-        run: ./publish.ps1 -SkipTests -Version $env:VERSION
+        # As on a developer's machine, which also checks that Windows' own PowerShell reads the script.
+        shell: cmd
+        run: .\publish.cmd -SkipTests -Version "%VERSION%"
 
       - uses: actions/upload-artifact@v7
         with:

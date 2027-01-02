@@ -13,14 +13,15 @@ public enum TypingStage
     Stopped,
 }
 
+/// <summary>What to tell the user, in parts that can each stand on a line of its own, so none ends with a full stop.</summary>
 /// <param name="Headline">What happens or happened, in one short line.</param>
-/// <param name="Detail">Figures, or what the user can do next.</param>
-public sealed record TypingMessage(string Headline, string? Detail = null)
+/// <param name="Figures">How far typing is, or got.</param>
+/// <param name="Hint">What the user can or should do now.</param>
+public sealed record TypingMessage(string Headline, string? Figures = null, string? Hint = null)
 {
-    public bool HasDetail => Detail is not null;
-
-    /// <summary>Both parts on one line. A full stop in Chinese has its space built in.</summary>
-    public override string ToString() => Detail is null ? Headline : Headline.EndsWith('。') ? Headline + Detail : $"{Headline} {Detail}";
+    /// <summary>All of it in one line, as sentences.</summary>
+    public override string ToString() =>
+        string.Concat(new[] { Headline, Figures, Hint }.OfType<string>().Select(part => part[^1] is '.' or '。' ? part : part + "。"));
 }
 
 /// <summary>What the typing operation is doing, or how the last one ended, ready to show.</summary>

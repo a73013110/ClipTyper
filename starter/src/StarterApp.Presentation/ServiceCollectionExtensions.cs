@@ -1,5 +1,4 @@
 using DesktopKit.Presentation;
-using DesktopKit.Presentation.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using StarterApp.Core.Settings;
 using StarterApp.Presentation.ViewModels;
@@ -17,6 +16,6 @@ public static class ServiceCollectionExtensions
             .AddSingleton<ShellViewModel>()
             .AddPage<HomeViewModel>()
             .AddPage<SettingsViewModel>()
-            .AddPage<AboutViewModel>();
+            .AddAboutPage();
     }
 }

@@ -41,12 +41,13 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 
 ## 常見的擴充
 
-- **新的頁面**：寫 ViewModel 與畫面，用 `AddPage<T>()` 註冊 ViewModel、在 `Composition` 用 `AddPageView<T, 畫面>()` 配上畫面。標題列的按鈕、通知區域選單的項目、切換與「返回」（`kit:PageHeader`）都會自己出現；第一個註冊的是首頁。每個畫面在第一次打開時才建立，而且只建立一次，切到別頁時保留內容與復原紀錄。
+- **新的頁面**：寫 ViewModel 與畫面，用 `AddPage<T>()` 註冊 ViewModel、在 `Composition` 用 `AddPageView<T, 畫面>()` 配上畫面。標題列的按鈕、通知區域選單的項目、切換與「返回」（`kit:PageHeader`）都會自己出現；第一個註冊的是首頁。由另一頁打開的頁面（例如「關於」裡的「授權」）覆寫 `Parent`，就沒有自己的按鈕，返回時回到那一頁。每個畫面在第一次打開時才建立，而且只建立一次，切到別頁時保留內容與復原紀錄。
 - **新的設定**：在設定模型加屬性（在 `Sanitized()` 修正超出範圍的值），在設定頁的 ViewModel 加屬性，在畫面的 `ui:SettingsGroup` 加一列 `ui:SettingRow`；新的一組要給 `Glyph`（名稱在 `Glyphs`）。開關用 `ToggleSwitch.Row` 樣式，數字用 `ui:NumberField`，幾個選項用 `SettingsPageViewModel.AddChoice` 加上 `ui:SegmentedControl`（`Segments` 是名稱、`SelectedIndex` 是選了哪個）。讀螢幕軟體需要的名稱由 `SettingRow` 帶給裡面的控制項。
 - **新的全域快捷鍵**：`HotkeyManager.Bind(動作)` 得到一個繫結，設定它的 `Hotkey` 就生效，設成 `null` 就停用。要讓使用者能改，用 `SettingsPageViewModel.AddHotkey` 加上畫面上的 `kit:ShortcutRecorder`；要在首頁提醒這組按鍵，用 `kit:HotkeyHint`。
-- **浮在其他視窗上的提示**：畫面的根是 `ui:OverlayCard`，繫結它的 `IsOpen`；再寫一個繼承 `ui:OverlayWindow` 的視窗包住畫面，用 `AddOverlay<T>()` 註冊。視窗大小跟著卡片的內容走，進出場的動畫也在裡面；底部的進度條用 `ShowsProgress`、`Progress` 與 `IsStopped`。會自己關掉的提示要繫結 `IsPointerOver`，滑鼠在上面時先別關。它永遠不會取得焦點，按鈕要設 `AllowFocusOnInteraction="False"`；圓角與陰影由 Windows 畫，不會擋住底下程式的點擊。
+- **浮在其他視窗上的提示**：畫面的根是 `ui:OverlayCard`，繫結它的 `IsOpen`；再寫一個繼承 `ui:OverlayWindow` 的視窗包住畫面，用 `AddOverlay<T>()` 註冊。視窗大小跟著卡片的內容走，進出場的動畫也在裡面；進度條用 `ProgressBar.Thick` 樣式放在內容裡。會自己關掉的提示要繫結 `IsPointerOver`，滑鼠在上面時先別關。它永遠不會取得焦點，按鈕要設 `AllowFocusOnInteraction="False"`；圓角與陰影由 Windows 畫，不會擋住底下程式的點擊。
 - **不在任何視窗裡的選單**：`ui:ScreenMenu` 在螢幕的某一點打開一個 WinUI 的 `MenuFlyout`，通知區域的選單就是它。
 - **要使用者知道的訊息**：呼叫 `StatusService.Report`；畫面把 `LiveRegion.News`（`DesktopKit.UI.Accessibility`）繫結到 `News`，讀螢幕軟體就會唸出來。有進度的訊息用第二個參數給不變的部分，才不會每一步都唸。
+- **關於與授權**：`AddAboutPage()` 加上「關於」頁與它打開的「授權」頁。授權頁的清單由 `kit/Licenses.targets` 在建置時從套件產生，文字嵌在程式裡：加了套件就會自己列出來。套件只寫授權名稱、沒有附全文時，建置會失敗並說明要把全文放在 `kit/licenses` 的哪個檔案；只在建置時用到的套件加進 `UnshippedPackage`。
 - **錯誤紀錄**：注入 `ILogger<T>`。紀錄寫在 `%LOCALAPPDATA%\<程式名稱>\logs\app.log`，沒有人處理的例外也在裡面。
 
 ## 設計系統
@@ -57,7 +58,7 @@ DesktopKit 不認識任何一個程式。改這裡的東西時，先想它是不
 - **背景材質**：Windows 11 上主視窗用 Mica、浮動提示用壓克力；舊版 Windows 與高對比主題用純色。`ThemeManager` 處理，也替標題列的按鈕配色，畫面不用管。
 - **標題列**：主視窗的內容延伸到標題列，用 WinUI 的 `TitleBar` 放圖示、名稱與頁面按鈕，由 `ShellChrome.Apply` 接好。
 - **版面**：頁面用 `Page.Scroll`，裡面一個 `Grid`，再放 `Page.Column`（欄寬 720；直接放進 `ScrollViewer` 不會置中）。同一類的設定收在一張卡片裡：`ui:SettingsGroup` 畫圖示、標題與卡片，`ui:SettingRow` 是其中一列，列與列之間的線會自己出現。
-- **卡片**用 `Card`，填滿整頁、不捲動的用 `Card.Fill`，介紹頁面主角的第一張用 `Card.Hero`，最後一行的數字用 `Card.Footer`；還沒有內容時，在上面疊一個 `ui:EmptyState`（圖示、標題、該做什麼）。
+- **卡片**用 `Card`，填滿整頁、不捲動的用 `Card.Fill`，介紹頁面主角的第一張用 `Card.Hero`，說明內容的第一行用 `Card.Header`，最後一行的數字用 `Card.Footer`；填滿卡片的文字（編輯區、授權全文）用 `TextBox.Surface`；還沒有內容時，在上面疊一個 `ui:EmptyState`（圖示、標題、該做什麼）。
 - **狀態**用顏色加文字：`ui:IconBadge`（淡底上的圖示）與 `ui:StatusDot`（狀態列前的圓點）的 `Tone` 有中性、強調、成功、停止四種；版號這類短標籤用 `Pill`、`Pill.Accent`。
 - **按鈕**的圖示與文字用 `ui:IconLabel`。視窗底部的狀態與主要動作用 `BottomBar`，快捷鍵的字鍵用 `KeyCaps`，工具列的按鈕用 `Button.Subtle`、`ToggleButton.Subtle`，主要動作用 WinUI 的 `AccentButtonStyle`。
 

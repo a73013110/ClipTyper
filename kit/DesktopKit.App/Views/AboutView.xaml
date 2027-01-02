@@ -43,20 +43,14 @@
           </ui:SettingRow>
           <ui:SettingRow Header="{x:Bind res:KitStrings.About_Repository}" Description="{x:Bind ViewModel.RepositoryName}">
             <Button AutomationProperties.AutomationId="OpenRepository" AutomationProperties.Name="{x:Bind res:KitStrings.About_OpenRepository}"
-                    Command="{x:Bind ViewModel.OpenLinkCommand}" CommandParameter="{x:Bind ViewModel.App.Repository}">
+                    Command="{x:Bind ViewModel.OpenRepositoryCommand}">
               <ui:IconLabel Glyph="{x:Bind res:Glyphs.OpenLink}" Text="{x:Bind res:KitStrings.About_OpenRepository}" />
             </Button>
           </ui:SettingRow>
-          <ui:SettingRow Header="{x:Bind res:KitStrings.About_License}" Description="{x:Bind ViewModel.App.License}">
-            <Button AutomationProperties.AutomationId="OpenLicense" AutomationProperties.Name="{x:Bind res:KitStrings.About_OpenLicense}"
-                    Command="{x:Bind ViewModel.OpenLinkCommand}" CommandParameter="{x:Bind ViewModel.App.LicensePage}">
-              <ui:IconLabel Glyph="{x:Bind res:Glyphs.OpenLink}" Text="{x:Bind res:KitStrings.About_OpenLicense}" />
-            </Button>
-          </ui:SettingRow>
-          <ui:SettingRow Header="{x:Bind res:KitStrings.About_ThirdParty}" Description="{x:Bind res:KitStrings.About_ThirdPartyDescription}">
-            <Button AutomationProperties.AutomationId="OpenThirdParty" AutomationProperties.Name="{x:Bind res:KitStrings.About_OpenThirdParty}"
-                    Command="{x:Bind ViewModel.OpenLinkCommand}" CommandParameter="{x:Bind ViewModel.App.ThirdPartyNoticesPage}">
-              <ui:IconLabel Glyph="{x:Bind res:Glyphs.OpenLink}" Text="{x:Bind res:KitStrings.About_OpenThirdParty}" />
+          <ui:SettingRow Header="{x:Bind res:KitStrings.About_License}" Description="{x:Bind ViewModel.LicenseSummary}">
+            <Button AutomationProperties.AutomationId="OpenLicenses" AutomationProperties.Name="{x:Bind res:KitStrings.About_OpenLicenses}"
+                    Command="{x:Bind ViewModel.OpenLicensesCommand}">
+              <ui:IconLabel Glyph="{x:Bind res:Glyphs.Certificate}" Text="{x:Bind res:KitStrings.About_OpenLicenses}" />
             </Button>
           </ui:SettingRow>
         </ui:SettingsGroup>

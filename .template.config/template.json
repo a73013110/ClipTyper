@@ -46,10 +46,10 @@
         "global.json",
         "publish.cmd",
         "publish.ps1",
-        "LICENSE",
-        "THIRD-PARTY-NOTICES.txt"
+        "LICENSE"
       ],
-      "exclude": ["**/bin/**", "**/obj/**", "eng/Test-Template.ps1"]
+      "exclude": ["**/bin/**", "**/obj/**", "eng/Test-Template.ps1"],
+      "copyOnly": ["kit/**", "Directory.Build.props"]
     },
     {
       "source": "./starter/",

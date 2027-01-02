@@ -14,8 +14,6 @@ public sealed class AppInfoTests
         Assert.NotEmpty(info.Copyright);
         Assert.NotEmpty(info.License);
         Assert.Equal(Uri.UriSchemeHttps, info.Repository.Scheme);
-        Assert.Equal($"{info.Repository}/blob/HEAD/LICENSE", info.LicensePage.AbsoluteUri);
-        Assert.Equal($"{info.Repository}/blob/HEAD/THIRD-PARTY-NOTICES.txt", info.ThirdPartyNoticesPage.AbsoluteUri);
     }
 
     [Theory]

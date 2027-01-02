@@ -34,7 +34,7 @@ try {
 
   dotnet build -c Release
   dotnet test -c Release --no-build
-  ./publish.ps1 -SkipTests -Version 1.2.3
+  ./publish.cmd -SkipTests -Version 1.2.3
   if ($Desktop) { ./tests/Desktop/Test-Desktop.ps1 -Exe "publish/$Name.exe" -OutDir screenshots }
 }
 finally {

@@ -15,5 +15,7 @@ public static class Show
 
     public static Visibility WhenNoText(string? text) => When(string.IsNullOrEmpty(text));
 
+    public static Visibility WhenAny(object? value) => When(value is not null);
+
     private static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 }

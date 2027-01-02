@@ -1,0 +1,113 @@
+<Project>
+  <!--
+    Writes the licenses of the program, and of every package inside it, into the program, whose licenses page shows them
+    (LicenseCatalog). They come out of the packages that go into this very build, so the list is never out of date, and a new
+    package is on it without anyone having to think of it.
+
+    What is embedded: licenses/index.tsv, one line for each component (name, version, license, copyright, website, where the
+    license is when its package has no text of it, and the texts, separated by spaces), and each text once, as
+    licenses/<its hash>, since many packages come with the same one.
+  -->
+  <PropertyGroup>
+    <!-- Has the SDK list all packages, with their versions and folders (PackageDefinitions). -->
+    <EmitLegacyAssetsFileItems>true</EmitLegacyAssetsFileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Only work on the build, or are for other kinds of apps: nothing of them is in the program. -->
+    <UnshippedPackage Include="Microsoft.NET.ILLink.Tasks;Microsoft.Windows.SDK.BuildTools;Microsoft.Windows.SDK.BuildTools.MSIX" />
+    <UnshippedPackage Include="Microsoft.AspNetCore.App.Runtime.$(RuntimeIdentifier);Microsoft.WindowsDesktop.App.Runtime.$(RuntimeIdentifier)" />
+  </ItemGroup>
+
+  <Target Name="FindLicensedPackages" DependsOnTargets="RunResolvePackageDependencies;ResolveFrameworkReferences">
+    <ItemGroup>
+      <_Package Include="@(ResolvedRuntimePack)" Version="%(ResolvedRuntimePack.NuGetPackageVersion)" Folder="%(ResolvedRuntimePack.PackageDirectory)" />
+      <_Package Include="@(PackageDefinitions->'%(Name)')" Condition="'%(PackageDefinitions.Type)' == 'package'" Folder="%(PackageDefinitions.ResolvedPath)" />
+      <LicensedPackage Include="@(_Package)" Exclude="@(UnshippedPackage)" />
+    </ItemGroup>
+    <Error Condition="'@(LicensedPackage)' == ''" Text="No packages were found whose licenses the program has to show." />
+  </Target>
+
+  <!-- Runs once for each package. -->
+  <Target Name="ReadPackageLicenses" DependsOnTargets="FindLicensedPackages" Inputs="@(LicensedPackage)" Outputs="%(LicensedPackage.Identity).none">
+    <PropertyGroup>
+      <_Name>%(LicensedPackage.Identity)</_Name>
+      <_Folder>%(LicensedPackage.Folder)</_Folder>
+      <_Nuspec>$(_Folder)\$(_Name.ToLowerInvariant()).nuspec</_Nuspec>
+      <_Metadata>/*[local-name()='package']/*[local-name()='metadata']/*</_Metadata>
+      <_License />
+      <_LicenseUrl />
+      <_Copyright />
+      <_Website />
+    </PropertyGroup>
+    <XmlPeek XmlInputPath="$(_Nuspec)" Query="$(_Metadata)[local-name()='license' and @type='expression']/text()">
+      <Output TaskParameter="Result" PropertyName="_License" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="$(_Nuspec)" Query="$(_Metadata)[local-name()='licenseUrl']/text()">
+      <Output TaskParameter="Result" PropertyName="_LicenseUrl" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="$(_Nuspec)" Query="$(_Metadata)[local-name()='copyright']/text()">
+      <Output TaskParameter="Result" PropertyName="_Copyright" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="$(_Nuspec)" Query="$(_Metadata)[local-name()='projectUrl']/text()">
+      <Output TaskParameter="Result" PropertyName="_Website" />
+    </XmlPeek>
+
+    <!-- The license first, then the notices of what the package itself contains. A package that only names a well-known license
+         gets the text of it from the kit. -->
+    <ItemGroup>
+      <_Text Remove="@(_Text)" />
+      <_HashedText Remove="@(_HashedText)" />
+      <_Text Include="$(_Folder)\*licen?e*.txt;$(_Folder)\*licen?e*.md" />
+      <_Text Condition="'@(_Text)' == '' and '$(_License)' != ''" Include="$(MSBuildThisFileDirectory)licenses\$(_License).txt" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_LicenseUrl Condition="'@(_Text)' != ''" />
+    </PropertyGroup>
+    <ItemGroup>
+      <_Text Include="$(_Folder)\*notice*.txt" />
+    </ItemGroup>
+    <Error Condition="'@(_Text)' != '' and !Exists('%(_Text.FullPath)')"
+           Text="$(_Name) is under the license $(_License) but comes without its text. Add it as %(_Text.FullPath)." />
+    <Error Condition="'@(_Text)' == '' and '$(_LicenseUrl)' == ''"
+           Text="$(_Name) does not say under which license it is. If nothing of it is in the program, add it to UnshippedPackage." />
+    <GetFileHash Files="@(_Text)">
+      <Output TaskParameter="Items" ItemName="_HashedText" />
+    </GetFileHash>
+
+    <PropertyGroup>
+      <_Texts>@(_HashedText->'%(FileHash)', ' ')</_Texts>
+    </PropertyGroup>
+    <ItemGroup>
+      <LicenseText Include="@(_HashedText->'%(FileHash)')" File="%(_HashedText.FullPath)" />
+      <LicenseLine Include="$([MSBuild]::Escape('$(_Name)&#9;%(LicensedPackage.Version)&#9;$(_License)&#9;$(_Copyright)&#9;$(_Website)&#9;$(_LicenseUrl)&#9;$(_Texts)'))" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="EmbedLicenses" BeforeTargets="AssignTargetPaths" DependsOnTargets="ReadPackageLicenses">
+    <PropertyGroup>
+      <_ProgramLicense>$(MSBuildThisFileDirectory)..\LICENSE</_ProgramLicense>
+      <_LicenseIndex>$(IntermediateOutputPath)licenses.tsv</_LicenseIndex>
+    </PropertyGroup>
+    <GetFileHash Files="$(_ProgramLicense)">
+      <Output TaskParameter="Items" ItemName="_ProgramLicenseText" />
+    </GetFileHash>
+    <PropertyGroup>
+      <_ProgramText>@(_ProgramLicenseText->'%(FileHash)')</_ProgramText>
+    </PropertyGroup>
+    <ItemGroup>
+      <_IndexLine Include="$([MSBuild]::Escape('$(Product)&#9;$(Version)&#9;$(PackageLicenseExpression)&#9;$(Copyright)&#9;$(RepositoryUrl)&#9;&#9;$(_ProgramText)'))" />
+      <_IndexLine Include="@(LicenseLine)" />
+      <_UniqueText Include="@(_ProgramLicenseText->'%(FileHash)')" File="$(_ProgramLicense)" />
+      <_UniqueText Include="@(LicenseText)" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_LicenseIndex)" Lines="@(_IndexLine)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+    <RemoveDuplicates Inputs="@(_UniqueText)">
+      <Output TaskParameter="Filtered" ItemName="_EmbeddedText" />
+    </RemoveDuplicates>
+    <ItemGroup>
+      <EmbeddedResource Include="$(_LicenseIndex)" LogicalName="licenses/index.tsv" WithCulture="false" Type="Non-Resx" />
+      <EmbeddedResource Include="@(_EmbeddedText->'%(File)')" LogicalName="licenses/%(_EmbeddedText.Identity)" WithCulture="false" Type="Non-Resx" />
+      <FileWrites Include="$(_LicenseIndex)" />
+    </ItemGroup>
+  </Target>
+</Project>

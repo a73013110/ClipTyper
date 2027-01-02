@@ -12,12 +12,14 @@ public sealed partial class AboutViewModel : PageViewModel
     /// <summary>As many characters of a commit as GitHub shows; enough to find it.</summary>
     private const int ShortCommitLength = 7;
 
+    private readonly LicensesViewModel _licenses;
     private readonly IWebBrowser _browser;
     private readonly StatusService _status;
 
-    public AboutViewModel(AppInfo app, IWebBrowser browser, StatusService status)
+    public AboutViewModel(AppInfo app, LicensesViewModel licenses, IWebBrowser browser, StatusService status)
     {
         App = app ?? throw new ArgumentNullException(nameof(app));
+        _licenses = licenses ?? throw new ArgumentNullException(nameof(licenses));
         _browser = browser ?? throw new ArgumentNullException(nameof(browser));
         _status = status ?? throw new ArgumentNullException(nameof(status));
     }
@@ -38,12 +40,17 @@ public sealed partial class AboutViewModel : PageViewModel
     /// <summary>The repository's address as people write it, without the scheme.</summary>
     public string RepositoryName => App.Repository.Host + App.Repository.AbsolutePath;
 
+    public string LicenseSummary => KitStrings.About_LicenseSummary.Format(App.License);
+
     [RelayCommand]
-    private void OpenLink(Uri address)
+    private void OpenRepository()
     {
-        if (!_browser.Open(address))
+        if (!_browser.Open(App.Repository))
         {
-            _status.Report(KitStrings.Status_BrowserUnavailable.Format(address));
+            _status.Report(KitStrings.Status_BrowserUnavailable.Format(App.Repository));
         }
     }
+
+    [RelayCommand]
+    private void OpenLicenses() => _licenses.IsOpen = true;
 }

@@ -5,6 +5,7 @@
     the exe.
   -->
   <Import Project="$(MSBuildThisFileDirectory)WinUI.props" />
+  <Import Project="$(MSBuildThisFileDirectory)Licenses.targets" />
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>$(Product)</AssemblyName>

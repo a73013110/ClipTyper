@@ -293,8 +293,7 @@
     </Setter>
   </Style>
 
-  <!-- The content of an overlay, on Windows' acrylic when there is some, or on a color of its own. Progress runs along its
-       bottom edge, so the card is as high with it as without. -->
+  <!-- The content of an overlay, on Windows' acrylic when there is some, or on a color of its own. -->
   <Style TargetType="controls:OverlayCard">
     <Setter Property="Padding" Value="16" />
     <Setter Property="Background" Value="Transparent" />
@@ -304,20 +303,6 @@
         <ControlTemplate TargetType="controls:OverlayCard">
           <Grid x:Name="Surface" Background="{TemplateBinding Background}">
             <VisualStateManager.VisualStateGroups>
-              <VisualStateGroup x:Name="ProgressStates">
-                <VisualState x:Name="NoProgress" />
-                <VisualState x:Name="Progress">
-                  <VisualState.Setters>
-                    <Setter Target="Bar.Visibility" Value="Visible" />
-                  </VisualState.Setters>
-                </VisualState>
-                <VisualState x:Name="StoppedProgress">
-                  <VisualState.Setters>
-                    <Setter Target="Bar.Visibility" Value="Visible" />
-                    <Setter Target="Bar.ShowError" Value="True" />
-                  </VisualState.Setters>
-                </VisualState>
-              </VisualStateGroup>
               <VisualStateGroup x:Name="BackdropStates">
                 <VisualState x:Name="Backdrop" />
                 <VisualState x:Name="NoBackdrop">
@@ -328,7 +313,6 @@
               </VisualStateGroup>
             </VisualStateManager.VisualStateGroups>
             <ContentPresenter Margin="{TemplateBinding Padding}" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
-            <ProgressBar x:Name="Bar" VerticalAlignment="Bottom" CornerRadius="0" Maximum="1" Value="{TemplateBinding Progress}" Visibility="Collapsed" />
           </Grid>
         </ControlTemplate>
       </Setter.Value>

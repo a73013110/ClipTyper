@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     發佈程式：先跑測試，再在 publish 資料夾產出單一執行檔 <方案名稱>.exe，也就是 Release 附的檔案。檔名取自根目錄的方案檔。
     它內含 .NET 與 Windows App SDK 的執行環境，不需安裝任何東西。

@@ -82,7 +82,6 @@ jobs:
         with:
           sparse-checkout: |
             .github/release-notes.md
-            THIRD-PARTY-NOTICES.txt
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v8
@@ -108,7 +107,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
-          gh release create "$TAG" dist/*.exe dist/SHA256SUMS.txt THIRD-PARTY-NOTICES.txt \
+          gh release create "$TAG" dist/*.exe dist/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --notes-file .github/release-notes.md --generate-notes \
             --title "${GITHUB_REPOSITORY#*/} $VERSION" --prerelease="$PRERELEASE"

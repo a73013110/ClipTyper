@@ -7,6 +7,11 @@ indent_size = 4
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+# Windows' own PowerShell (5.1) takes a script without a byte order mark for the system's old encoding, in which Chinese text
+# breaks the script.
+[*.{ps1,psm1}]
+charset = utf-8-bom
+
 [*.{csproj,props,targets,slnx,xml,xaml,manifest,json,yml,yaml}]
 indent_size = 2
 

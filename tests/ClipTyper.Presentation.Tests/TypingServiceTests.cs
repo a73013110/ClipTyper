@@ -15,7 +15,7 @@ public sealed class TypingServiceTests
         var text = await app.Typing.ReadClipboardAsync();
 
         Assert.Null(text);
-        Assert.Equal(Strings.Status_ClipboardEmpty, app.Status.Message);
+        Assert.Equal(Strings.Status_ClipboardEmpty + "。", app.Status.Message);
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class TypingServiceTests
 
         Assert.False(app.Typing.IsBusy);
         Assert.Empty(app.Platform.Sender.Sent);
-        Assert.Equal(Strings.Outcome_Cancelled, app.Status.Message);
+        Assert.Equal(Strings.Outcome_Cancelled, app.Typing.Activity.Message.Headline);
     });
 
     [Fact]
@@ -102,7 +102,7 @@ public sealed class TypingServiceTests
 
         Assert.Equal([TypingStage.WaitingForKeyRelease, TypingStage.Typing, TypingStage.Completed], stages.Distinct());
         Assert.Equal(1, app.Typing.Activity.Progress);
-        Assert.Equal(Strings.Outcome_Completed.Format(4), app.Status.Message);
+        Assert.Equal(Strings.Outcome_CompletedCount.Format(4), app.Typing.Activity.Message.Figures);
         Assert.False(app.Typing.CanResume);
     });
 
@@ -152,7 +152,7 @@ public sealed class TypingServiceTests
         await app.Typing.ToggleClipboardTypingAsync();
 
         Assert.Equal(Strings.Outcome_FocusChanged, app.Typing.Activity.Message.Headline);
-        Assert.EndsWith(Strings.Outcome_CheckLastCharacterHint.Format(tail), app.Typing.Activity.Message.Detail);
+        Assert.Equal(Strings.Outcome_CheckLastCharacterHint.Format(tail), app.Typing.Activity.Message.Hint);
     });
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class TypingServiceTests
 
         await app.Typing.ToggleClipboardTypingAsync();
 
-        Assert.EndsWith(Strings.Outcome_CheckLastCharacterHint.Format("ab"), app.Typing.Activity.Message.Detail);
+        Assert.Equal(Strings.Outcome_CheckLastCharacterHint.Format("ab"), app.Typing.Activity.Message.Hint);
     });
 
     [Fact]
@@ -263,6 +263,6 @@ public sealed class TypingServiceTests
 
         Assert.True(progress.Count >= 2);
         Assert.Equal(3, news.Count); // It waits for the keys, types and is done.
-        Assert.Equal(Strings.Outcome_Completed.Format(Length), news[^1]);
+        Assert.Equal(app.Typing.Activity.Message.ToString(), news[^1]);
     });
 }
